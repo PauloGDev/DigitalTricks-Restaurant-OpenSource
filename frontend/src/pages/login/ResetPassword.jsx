@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -10,7 +12,7 @@ const ResetPassword = () => {
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-    const API_URL = import.meta.env.VITE_API_URL;
+    const API_URL = API_BASE_URL;
 
 
   const handleReset = async (e) => {

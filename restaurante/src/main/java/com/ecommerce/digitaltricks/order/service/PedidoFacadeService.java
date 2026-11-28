@@ -45,6 +45,7 @@ import java.util.stream.Collectors;
 public class PedidoFacadeService {
 
     private final PedidoRepository pedidoRepository;
+    private final FreteService freteService;
     private final UsuarioRepository usuarioRepository;
     private final ProdutoRepository produtoRepository;
     private final ProdutoService produtoService;
@@ -55,9 +56,11 @@ public class PedidoFacadeService {
     private final WhatsAppSenderService whatsAppSenderService;
     private final NumeroWhatsappRepository numeroWhatsappRepository;
     private final NotificacaoPedidoService notificacaoPedidoService;
+    private final MercadoPagoService mercadoPagoService;
 
     public PedidoFacadeService(
             PedidoRepository pedidoRepository,
+            FreteService freteService,
             UsuarioRepository usuarioRepository,
             ProdutoRepository produtoRepository,
             ProdutoService produtoService,
@@ -65,8 +68,11 @@ public class PedidoFacadeService {
             CupomService cupomService,
             ClienteEmpresaService clienteEmpresaService,
             PedidoStatusService pedidoStatusService,
-            WhatsAppSenderService whatsAppSenderService, NumeroWhatsappRepository numeroWhatsappRepository, NotificacaoPedidoService notificacaoPedidoService) {
+            WhatsAppSenderService whatsAppSenderService, NumeroWhatsappRepository numeroWhatsappRepository, NotificacaoPedidoService notificacaoPedidoService,
+            MercadoPagoService mercadoPagoService) {
+        this.mercadoPagoService = mercadoPagoService;
         this.pedidoRepository = pedidoRepository;
+        this.freteService = freteService;
         this.usuarioRepository = usuarioRepository;
         this.produtoRepository = produtoRepository;
         this.produtoService = produtoService;
@@ -79,14 +85,20 @@ public class PedidoFacadeService {
         this.notificacaoPedidoService = notificacaoPedidoService;
     }
 
-    private ItemPedido criarItemPedido(Empresa empresa, ItemPedidoRequestDTO i) {
+    public ItemPedido criarItemPedido(Empresa empresa, ItemPedidoRequestDTO i) {
+        if (i == null || i.produtoId() == null || i.quantidade() < 1 || i.quantidade() > 100) {
+            throw new IllegalArgumentException("Quantidade deve estar entre 1 e 100");
+        }
         Produto produto = produtoRepository.findById(i.produtoId())
-                .orElseThrow(() -> new RuntimeException("Produto não encontrado: " + i.produtoId()));
+                .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado: " + i.produtoId()));
 
         if (produto.getEmpresa() == null || !produto.getEmpresa().getId().equals(empresa.getId())) {
-            throw new RuntimeException("Produto não pertence à empresa informada: " + produto.getId());
+            throw new IllegalArgumentException("Produto não pertence à empresa informada: " + produto.getId());
         }
 
+        if (!produto.isAtivo()) throw new IllegalArgumentException("Produto indisponível");
+        if (i.observacao() != null && (!produto.isPermiteObservacao() || i.observacao().length() > produto.getMaxObservacaoChars()))
+            throw new IllegalArgumentException("Observação não permitida ou muito longa");
         // O catalogo acompanha quantas vezes um produto aparece em pedidos para
         // alimentar analytics e ordenacoes internas.
         produtoService.atualizarPedidosProduto(empresa.getId(), i.produtoId());
@@ -101,7 +113,7 @@ public class PedidoFacadeService {
             variacaoSelecionada = produto.getVariacoes().stream()
                     .filter(v -> v.getId().equals(i.variacaoId()))
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Variação não encontrada: " + i.variacaoId()));
+                    .orElseThrow(() -> new IllegalArgumentException("Variação não encontrada: " + i.variacaoId()));
 
             precoUnitario = (variacaoSelecionada.getPreco() != null
                     && variacaoSelecionada.getPreco().compareTo(BigDecimal.ZERO) > 0)
@@ -110,13 +122,15 @@ public class PedidoFacadeService {
 
             nomeProduto = nomeProduto + " - " + variacaoSelecionada.getNome();
         } else {
+            if (!produto.getVariacoes().isEmpty()) throw new IllegalArgumentException("Selecione uma variação");
             precoUnitario = produto.getPrecoBase();
         }
 
         if (precoUnitario == null) {
-            throw new RuntimeException("Preço base não encontrado para o produto: " + produto.getId());
+            throw new IllegalArgumentException("Preço base não encontrado para o produto: " + produto.getId());
         }
 
+        precoUnitario = produto.calcularPrecoComPromocao(precoUnitario);
         validarGruposObrigatorios(produto, i.opcionais());
 
         ItemPedido item = new ItemPedido(
@@ -128,6 +142,7 @@ public class PedidoFacadeService {
         );
 
         item.setVariacao(variacaoSelecionada);
+        item.setNecessitaPreparo(produto.isNecessitaPreparo());
         item.setObservacao(i.observacao());
 
         if (i.opcionais() != null) {
@@ -141,7 +156,7 @@ public class PedidoFacadeService {
                 ProdutoOpcionalGrupo grupoProduto = produto.getGruposOpcionais().stream()
                         .filter(gr -> gr.getId().equals(grupoSelecionado.grupoId()))
                         .findFirst()
-                        .orElseThrow(() -> new RuntimeException(
+                        .orElseThrow(() -> new IllegalArgumentException(
                                 "Grupo de opcional inválido: " + grupoSelecionado.grupoId()
                         ));
 
@@ -149,7 +164,7 @@ public class PedidoFacadeService {
                     ProdutoOpcionalItem opcionalItem = grupoProduto.getItens().stream()
                             .filter(it -> it.getId().equals(itemSel.itemId()))
                             .findFirst()
-                            .orElseThrow(() -> new RuntimeException(
+                            .orElseThrow(() -> new IllegalArgumentException(
                                     "Opcional inválido para o grupo '" + grupoProduto.getNome() + "': " + itemSel.itemId()
                             ));
 
@@ -161,7 +176,7 @@ public class PedidoFacadeService {
                             ? opcionalItem.getPrecoExtra()
                             : BigDecimal.ZERO;
 
-                    TipoItemPedidoOpcional tipo = mapTipoOpcional(grupoSelecionado.tipoGrupo());
+                    TipoItemPedidoOpcional tipo = mapTipoOpcional(grupoProduto.getTipoGrupo());
 
                     ItemPedidoOpcional opc = new ItemPedidoOpcional(
                             opcionalItem.getId(),
@@ -174,6 +189,8 @@ public class PedidoFacadeService {
                             item
                     );
 
+                    opc.setRemovido(grupoProduto.isRemocao());
+                    if (grupoProduto.isRemocao()) opc.setPrecoExtra(BigDecimal.ZERO);
                     item.addOpcional(opc);
                 }
             }
@@ -187,28 +204,29 @@ public class PedidoFacadeService {
             Produto produto,
             List<GrupoOpcionalSelecionadoDTO> opcionaisSelecionados
     ) {
-        if (produto.getGruposOpcionais() == null || produto.getGruposOpcionais().isEmpty()) {
-            return;
+        var selecionados = opcionaisSelecionados == null ? List.<GrupoOpcionalSelecionadoDTO>of() : opcionaisSelecionados;
+        java.util.Set<Long> grupos = new java.util.HashSet<>();
+        for (var selecao : selecionados) {
+            if (selecao == null || selecao.grupoId() == null || !grupos.add(selecao.grupoId()))
+                throw new IllegalArgumentException("Grupo opcional duplicado ou inválido");
+            var grupo = produto.getGruposOpcionais().stream().filter(g -> g.getId().equals(selecao.grupoId()) && g.isAtivo())
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Grupo opcional indisponível"));
+            java.util.Set<Long> ids = new java.util.HashSet<>();
+            int quantidade = 0;
+            for (var opc : selecao.itens() == null ? List.<ItemSelecionadoDTO>of() : selecao.itens()) {
+                if (opc == null || opc.itemId() == null || !ids.add(opc.itemId()) || (opc.quantidade() != null && (opc.quantidade() < 1 || opc.quantidade() > 100)))
+                    throw new IllegalArgumentException("Opcional duplicado ou quantidade inválida");
+                if (grupo.getItens().stream().noneMatch(it -> it.getId().equals(opc.itemId()) && it.isAtivo()))
+                    throw new IllegalArgumentException("Opcional indisponível");
+                quantidade += opc.quantidade() == null ? 1 : opc.quantidade();
+            }
+            int minimo = Math.max(grupo.isObrigatorio() ? 1 : 0, grupo.getMinSelecionaveis() == null ? 0 : grupo.getMinSelecionaveis());
+            int maximo = grupo.getMaxSelecionaveis() == null ? 0 : grupo.getMaxSelecionaveis();
+            if (quantidade < minimo || (maximo > 0 && quantidade > maximo)) throw new IllegalArgumentException("Quantidade inválida no grupo " + grupo.getNome());
         }
-
-        for (ProdutoOpcionalGrupo grupoObrigatorio : produto.getGruposOpcionais()) {
-            if (!grupoObrigatorio.isObrigatorio()) {
-                continue;
-            }
-
-            boolean possui = opcionaisSelecionados != null &&
-                    opcionaisSelecionados.stream()
-                            .anyMatch(g ->
-                                    Objects.equals(g.grupoId(), grupoObrigatorio.getId())
-                                            && g.itens() != null
-                                            && !g.itens().isEmpty()
-                            );
-
-            if (!possui) {
-                throw new RuntimeException(
-                        "O grupo obrigatório '" + grupoObrigatorio.getNome() + "' não foi selecionado."
-                );
-            }
+        for (var grupo : produto.getGruposOpcionais()) {
+            if (grupo.isAtivo() && grupo.isObrigatorio() && !grupos.contains(grupo.getId()))
+                throw new IllegalArgumentException("Selecione o grupo obrigatório " + grupo.getNome());
         }
     }
 
@@ -237,7 +255,7 @@ public class PedidoFacadeService {
         ClientePerfil perfil = cliente.getPerfil();
 
         if (perfil == null) {
-            throw new RuntimeException("Perfil do cliente não encontrado");
+            throw new IllegalArgumentException("Perfil do cliente não encontrado");
         }
 
         String nomeCompleto = perfil.getNomeCompleto();
@@ -245,38 +263,44 @@ public class PedidoFacadeService {
         String email = perfil.getEmail();
 
         if (nomeCompleto == null || nomeCompleto.isBlank()) {
-            throw new RuntimeException("Nome obrigatório");
+            throw new IllegalArgumentException("Nome obrigatório");
         }
 
         if (telefone == null || telefone.isBlank()) {
-            throw new RuntimeException("Telefone obrigatório");
+            throw new IllegalArgumentException("Telefone obrigatório");
         }
 
         if (pedidoRequest == null) {
-            throw new RuntimeException("Body do pedido está vazio.");
+            throw new IllegalArgumentException("Body do pedido está vazio.");
         }
 
         if (empresa == null || empresa.getId() == null) {
-            throw new RuntimeException("Empresa não encontrada.");
+            throw new IllegalArgumentException("Empresa não encontrada.");
         }
 
         if (pedidoRequest.itens() == null || pedidoRequest.itens().isEmpty()) {
-            throw new RuntimeException("Nenhum item foi enviado no pedido.");
+            throw new IllegalArgumentException("Nenhum item foi enviado no pedido.");
         }
 
         TipoEntrega tipoEntrega = pedidoRequest.tipoEntrega() != null
                 ? pedidoRequest.tipoEntrega()
                 : TipoEntrega.DELIVERY;
 
+        if (tipoEntrega == TipoEntrega.RETIRADA && !Boolean.TRUE.equals(empresa.getAceitaRetirada()))
+            throw new IllegalArgumentException("Restaurante não aceita retirada");
         TipoPagamento tipoPagamento = pedidoRequest.tipoPagamento();
         if (tipoPagamento == null) {
-            throw new RuntimeException("tipoPagamento é obrigatório.");
+            throw new IllegalArgumentException("tipoPagamento é obrigatório.");
+        }
+        // Não criar pedido que não poderá ser pago: PIX/cartão exigem uma conta recebedora válida para esta loja.
+        if (tipoPagamento != TipoPagamento.PAY_ON_DELIVERY && !mercadoPagoService.recebeOnline(empresa.getMercadoPagoAccessToken())) {
+            throw new IllegalArgumentException(MercadoPagoService.SEM_PAGAMENTO_ONLINE);
         }
 
         // CPF: obrigatório para PIX, opcional para cartão (Brick MP ja coleta) e dinheiro
         if (tipoPagamento == TipoPagamento.PIX) {
             if (pedidoRequest.cpf() == null || pedidoRequest.cpf().isBlank()) {
-                throw new RuntimeException("CPF é obrigatório para pagamento via PIX.");
+                throw new IllegalArgumentException("CPF é obrigatório para pagamento via PIX.");
             }
         }
 
@@ -287,14 +311,14 @@ public class PedidoFacadeService {
                             ? e.getId().equals(pedidoRequest.enderecoId())
                             : e.isPadrao())
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Endereço inválido"));
+                    .orElseThrow(() -> new IllegalArgumentException("Endereço inválido"));
         }
 
         PagamentoNaEntrega pagamentoNaEntrega = null;
         if (tipoPagamento == TipoPagamento.PAY_ON_DELIVERY) {
             if (pedidoRequest.pagamentoNaEntrega() == null
                     || pedidoRequest.pagamentoNaEntrega().metodo() == null) {
-                throw new RuntimeException(
+                throw new IllegalArgumentException(
                         "pagamentoNaEntrega.metodo é obrigatório quando tipoPagamento=PAY_ON_DELIVERY."
                 );
             }
@@ -309,7 +333,7 @@ public class PedidoFacadeService {
 
                 if (precisaTroco) {
                     if (pneDto.trocoPara() == null || pneDto.trocoPara().compareTo(BigDecimal.ZERO) <= 0) {
-                        throw new RuntimeException("trocoPara deve ser > 0 quando precisaTroco=true (dinheiro).");
+                        throw new IllegalArgumentException("trocoPara deve ser > 0 quando precisaTroco=true (dinheiro).");
                     }
                     pagamentoNaEntrega.setTrocoPara(pneDto.trocoPara());
                 } else {
@@ -326,45 +350,37 @@ public class PedidoFacadeService {
         Carrinho carrinho = carrinhoRepository.findByClienteTelefoneAndEmpresaId(
                 perfil.getTelefone(), empresa.getId()).orElse(null);
 
-        BigDecimal descontoCupom = carrinho != null && carrinho.getDescontoCupom() != null
-                ? carrinho.getDescontoCupom()
-                : BigDecimal.ZERO;
-
-        List<ItemPedido> itens = pedidoRequest.itens().stream()
-                .map(i -> criarItemPedido(empresa, i))
-                .toList();
-
-        BigDecimal subtotal = itens.stream()
-                .map(ItemPedido::getTotalItem)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal total = subtotal.subtract(descontoCupom);
-
-        if (total.compareTo(BigDecimal.ZERO) < 0) {
-            total = BigDecimal.ZERO;
+        List<ItemPedido> itens = pedidoRequest.itens().stream().map(i -> criarItemPedido(empresa, i)).toList();
+        BigDecimal subtotal = itens.stream().map(ItemPedido::getTotalItem).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal descontoCupom = BigDecimal.ZERO;
+        if (carrinho != null && carrinho.getCupom() != null) {
+            if (!carrinho.getCupom().getEmpresa().getId().equals(empresa.getId())) throw new IllegalArgumentException("Cupom inválido");
+            cupomService.validarCupom(carrinho.getCupom(), cliente, subtotal,
+                itens.stream().mapToInt(ItemPedido::getQuantidade).sum(),
+                pedidoRepository.existsByClienteIdAndEmpresaId(cliente.getId(), empresa.getId()), tipoEntrega, tipoPagamento);
+            descontoCupom = cupomService.calcularDesconto(carrinho.getCupom(), subtotal);
         }
+        FreteDTO freteCalculado = tipoEntrega == TipoEntrega.DELIVERY
+            ? freteService.calcularFreteParaPedido(empresa, endereco, subtotal.doubleValue()) : null;
+        BigDecimal valorFrete = freteCalculado == null ? BigDecimal.ZERO : BigDecimal.valueOf(freteCalculado.valor());
+        if (carrinho != null && carrinho.getCupom() != null && Boolean.TRUE.equals(carrinho.getCupom().getFreteGratis())) valorFrete = BigDecimal.ZERO;
+        BigDecimal totalFinal = subtotal.subtract(descontoCupom).max(BigDecimal.ZERO).add(valorFrete);
+        if (pagamentoNaEntrega != null && Boolean.TRUE.equals(pagamentoNaEntrega.getPrecisaTroco())
+                && pagamentoNaEntrega.getTrocoPara().compareTo(totalFinal) < 0)
+            throw new IllegalArgumentException("Valor para troco inferior ao total");
 
-        // O frete entra apenas no fluxo de delivery. Retirada nao deve inflar
-        // o total com dados residuais do frontend.
-        BigDecimal valorFrete = BigDecimal.ZERO;
-        if (tipoEntrega == TipoEntrega.DELIVERY && pedidoRequest.frete() != null) {
-            valorFrete = pedidoRequest.frete().valor() != null
-                    ? BigDecimal.valueOf(pedidoRequest.frete().valor())
-                    : BigDecimal.ZERO;
-        }
-        BigDecimal totalFinal = total.add(valorFrete);
-
+        if (pedidoRequest.agendadoPara()!=null && (pedidoRequest.agendadoPara().isBefore(java.time.Instant.now().plusSeconds(1800)) || pedidoRequest.agendadoPara().isAfter(java.time.Instant.now().plusSeconds(604800))))
+            throw new IllegalArgumentException("Agende entre 30 minutos e 7 dias de antecedência");
         Pedido pedido = new Pedido();
+        pedido.setAgendadoPara(pedidoRequest.agendadoPara());
+        pedido.setAgendamentoNotificado(pedidoRequest.agendadoPara()==null);
         pedido.setEmpresa(empresa);
         pedido.setCliente(cliente);
         pedido.setItens(itens);
         pedido.setTotal(totalFinal);
 
-        if (tipoPagamento == TipoPagamento.PAY_ON_DELIVERY || tipoEntrega == TipoEntrega.RETIRADA) {
-            pedido.setStatus(StatusPedido.RECEBIDO);
-        } else {
-            pedido.setStatus(StatusPedido.AGUARDANDO_PAGAMENTO);
-        }
+        // Novos pedidos externos entram em aceite; pagamento é um estado separado.
+        pedido.setStatus(StatusPedido.RECEBIDO);
 
         pedido.setStatusPagamento(StatusPagamento.PENDENTE);
         pedido.setTipoEntrega(tipoEntrega);
@@ -373,9 +389,9 @@ public class PedidoFacadeService {
 
         if (tipoEntrega == TipoEntrega.DELIVERY) {
             pedido.setEnderecoEntrega(endereco);
-            pedido.setServicoFrete(pedidoRequest.frete() != null ? pedidoRequest.frete().servico() : null);
-            pedido.setValorFrete(pedidoRequest.frete() != null ? pedidoRequest.frete().valor() : null);
-            pedido.setPrazoFrete(pedidoRequest.frete() != null ? pedidoRequest.frete().prazo() : null);
+            pedido.setServicoFrete(freteCalculado.servico());
+            pedido.setValorFrete(valorFrete.doubleValue());
+            pedido.setPrazoFrete(freteCalculado.prazo());
         } else {
             pedido.setEnderecoEntrega(null);
             pedido.setServicoFrete(null);
@@ -384,6 +400,7 @@ public class PedidoFacadeService {
         }
 
         pedido.setNomeCompleto(nomeCompleto);
+        pedido.setObservacao(pedidoRequest.observacao());
         pedido.setTelefone(telefone);
         pedido.setEmail(email);
         pedido.setCpf(pedidoRequest.cpf());
@@ -471,7 +488,7 @@ public class PedidoFacadeService {
                 pedido.getServicoFrete(),
                 pedido.getValorFrete(),
                 pedido.getPrazoFrete(),
-                pedido.getNumeroMesa()
+                pedido.getNumeroMesa(), pedido.getAgendadoPara(), pedido.getEntregadorUsuarioId(), pedido.getObservacao()
         );
     }
 
@@ -501,7 +518,7 @@ public class PedidoFacadeService {
                                                     op.getQuantidade(),
                                                     op.getTipo(),
                                                     op.getGrupoId(),
-                                                    op.getGrupoNome()
+                                                    op.getGrupoNome(), op.isRemovido()
                                             ))
                                             .toList()
                             );

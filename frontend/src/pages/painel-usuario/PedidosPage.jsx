@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useNavigate } from "react-router-dom";
 import useMeusPedidos from "./useMeusPedidos";
 import PedidosView from "./PedidosView";
@@ -19,7 +20,7 @@ export default function PedidosPage() {
     setStatusFilter,
     setCurrentPage,
   } = useMeusPedidos({
-    apiUrlRaw: import.meta.env.VITE_API_URL || "",
+    apiUrlRaw: API_BASE_URL || "",
     itemsPerPage: 6,
   });
 

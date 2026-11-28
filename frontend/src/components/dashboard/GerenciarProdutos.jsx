@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import {
   Search,
@@ -91,7 +93,7 @@ const extrairVariacoes = (lista = []) => {
 };
 
 const GerenciarProdutos = ({user}) => {
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const [theme, setTheme] = useState(getThemeState());
   const [produtos, setProdutos] = useState([]);

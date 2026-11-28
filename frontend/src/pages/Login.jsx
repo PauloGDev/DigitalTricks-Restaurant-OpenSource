@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -61,7 +63,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const msgRef = useRef(null);
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
   const { login: authLogin } = useAuth();
 
   useEffect(() => {

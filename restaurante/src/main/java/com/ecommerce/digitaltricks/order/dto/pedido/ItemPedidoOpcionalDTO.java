@@ -11,5 +11,6 @@ public record ItemPedidoOpcionalDTO(
         Integer quantidade,
         TipoItemPedidoOpcional tipoGrupo,
         Long grupoId,
-        String grupoNome
+        String grupoNome,
+        boolean removido
 ) {}

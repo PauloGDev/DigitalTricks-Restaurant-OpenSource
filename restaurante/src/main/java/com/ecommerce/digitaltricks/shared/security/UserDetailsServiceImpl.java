@@ -23,6 +23,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         this.clienteRepository = clienteRepository;
     }
 
+    public UserDetails loadCliente(String telefone) {
+        Cliente cliente=clienteRepository.findByTelefone(telefone).orElseThrow(() -> new UsernameNotFoundException("Cliente não encontrado"));
+        return new User(cliente.getTelefone(),cliente.getPassword(),cliente.getStatus()==com.ecommerce.digitaltricks.admin.enums.StatusUsuario.ATIVO,true,true,true,List.of(new SimpleGrantedAuthority("ROLE_CLIENTE")));
+    }
+
     @Override
     public UserDetails loadUserByUsername(String login) {
 
@@ -35,6 +40,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             return new User(
                     usuario.getUsername(),
                     usuario.getPassword(),
+                    usuario.getStatus() == com.ecommerce.digitaltricks.admin.enums.StatusUsuario.ATIVO, true, true, true,
                     usuario.getRoles().stream()
                             .map(SimpleGrantedAuthority::new)
                             .collect(Collectors.toList())

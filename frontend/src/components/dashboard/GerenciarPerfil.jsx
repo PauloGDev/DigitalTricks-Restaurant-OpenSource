@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Store,
@@ -17,7 +19,7 @@ import {
 } from "lucide-react";
 import { useNotification } from "../../context/NotificationContext";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 
 function getToken() {
   return localStorage.getItem("token");

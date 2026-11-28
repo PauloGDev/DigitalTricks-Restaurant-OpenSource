@@ -63,6 +63,9 @@ import java.util.concurrent.ThreadLocalRandom;
 @Profile("!test")
 public class ProdutoInitializer implements CommandLineRunner {
 
+    @org.springframework.beans.factory.annotation.Value("${app.seed-geocoding-enabled:true}")
+    private boolean seedGeocodingEnabled;
+
     private final ProdutoRepository produtoRepository;
     private final EmpresaRepository empresaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -189,7 +192,7 @@ public class ProdutoInitializer implements CommandLineRunner {
                     empresa.setHorariosFuncionamento(HORARIOS_PADRAO);
 
                     try {
-                        enderecoGeocodingService.enriquecerEmpresa(empresa);
+                        if (seedGeocodingEnabled) enderecoGeocodingService.enriquecerEmpresa(empresa);
                     } catch (Exception ignored) {
                     }
 
@@ -238,7 +241,7 @@ public class ProdutoInitializer implements CommandLineRunner {
                     );
 
                     try {
-                        enderecoGeocodingService.enriquecerEmpresa(empresa);
+                        if (seedGeocodingEnabled) enderecoGeocodingService.enriquecerEmpresa(empresa);
                     } catch (Exception ignored) {
                     }
 

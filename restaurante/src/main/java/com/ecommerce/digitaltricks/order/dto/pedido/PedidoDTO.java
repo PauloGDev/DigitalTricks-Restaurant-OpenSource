@@ -33,5 +33,8 @@ public record PedidoDTO(
         String servicoFrete,
         Double valorFrete,
         String prazoFrete,
-        Integer numeroMesa
+        Integer numeroMesa,
+        java.time.Instant agendadoPara,
+        Long entregadorUsuarioId,
+        String observacao
 ) {}

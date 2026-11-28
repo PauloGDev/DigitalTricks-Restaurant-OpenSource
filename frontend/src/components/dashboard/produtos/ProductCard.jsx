@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../../context/http.js";
+import { API_BASE_URL } from "../../../config/apiConfig.js";
 // src/components/dashboard/produtos/ProductCard.jsx
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -623,7 +625,7 @@ function ProdutoDetalhesModal({ produto, open, onClose, isDark }) {
    Card principal
 --------------------------- */
 const ProductCard = ({ produto, onChange, onProdutoAtualizado }) => {
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
   const { showNotification } = useNotification();
 
   const [theme, setTheme] = useState(getThemeState());
@@ -712,7 +714,7 @@ const ProductCard = ({ produto, onChange, onProdutoAtualizado }) => {
       const token = localStorage.getItem("token");
 
       const res = await fetch(
-        `${API_URL}/api/empresas/${empresaId}/produtos/${id}/status`,
+        `${API_URL}/empresas/${empresaId}/produtos/${id}/status`,
         {
           method: "PUT",
           headers: {

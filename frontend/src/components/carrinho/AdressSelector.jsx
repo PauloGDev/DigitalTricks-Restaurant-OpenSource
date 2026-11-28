@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNotification } from "../../context/NotificationContext";
@@ -369,7 +371,7 @@ function EnderecoModal({ modal, onClose, onSave, onEdit, onDelete, apiUrl }) {
 
 export default function AddressSelector({ onSelect }) {
   const { showNotification } = useNotification();
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const [enderecos, setEnderecos] = useState([]);
   const [enderecoSelecionado, setEnderecoSelecionado] = useState(null);

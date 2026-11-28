@@ -14,7 +14,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/clientes/pedidos")
-@CrossOrigin(origins = "*")
 public class PedidoClienteController {
 
     private final PedidoRepository pedidoRepository;

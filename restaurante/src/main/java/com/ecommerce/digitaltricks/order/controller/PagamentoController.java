@@ -1,5 +1,7 @@
 package com.ecommerce.digitaltricks.order.controller;
 
+import com.ecommerce.digitaltricks.order.enums.StatusPagamento;
+import com.ecommerce.digitaltricks.order.enums.StatusPedido;
 import com.ecommerce.digitaltricks.order.enums.TipoPagamento;
 import com.ecommerce.digitaltricks.customer.model.Cliente;
 import com.ecommerce.digitaltricks.customer.model.ClientePerfil;
@@ -9,19 +11,26 @@ import com.ecommerce.digitaltricks.order.repository.PedidoRepository;
 import com.ecommerce.digitaltricks.order.service.MercadoPagoService;
 import com.ecommerce.digitaltricks.admin.repository.EmpresaRepository;
 import com.ecommerce.digitaltricks.admin.model.Empresa;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/pagamentos")
-@CrossOrigin(origins="*")
 public class PagamentoController {
+
+    private static final Logger log = LoggerFactory.getLogger(PagamentoController.class);
+    /** Situações do Mercado Pago em que uma cobrança de cartão já está aprovada ou em análise: não cobrar de novo. */
+    private static final Set<String> CARTAO_EM_ANDAMENTO = Set.of("approved", "authorized", "in_process", "in_mediation");
 
     private final PedidoRepository pedidoRepository;
     private final EmpresaRepository empresaRepository;
@@ -58,7 +67,28 @@ public class PagamentoController {
         return empresa.getMercadoPagoAccessToken();
     }
 
+    private static ResponseEntity<Map<String, Object>> erro(int status, String mensagem) {
+        return ResponseEntity.status(status).body(Map.of("erro", mensagem, "message", mensagem));
+    }
+
+    /**
+     * Carrega o pedido com bloqueio de linha (duas abas/cliques não cobram em paralelo) e aplica as regras comuns.
+     * Devolve a resposta de erro, ou null quando a cobrança pode seguir.
+     */
+    private ResponseEntity<Map<String, Object>> validarCobranca(Pedido pedido, Cliente cliente) {
+        if (pedido.getCliente() == null || !pedido.getCliente().getId().equals(cliente.getId()))
+            return erro(403, "Acesso negado");
+        if (pedido.getStatus() == StatusPedido.CANCELADO)
+            return erro(409, "Pedido cancelado não pode ser pago.");
+        if (pedido.getStatusPagamento() == StatusPagamento.APROVADO)
+            return erro(409, "Este pedido já está pago.");
+        if (!mercadoPagoService.recebeOnline(getEmpresaToken(pedido)))
+            return erro(409, MercadoPagoService.SEM_PAGAMENTO_ONLINE);
+        return null;
+    }
+
     @PostMapping("/{pedidoId}/pix")
+    @Transactional
     public ResponseEntity<?> pagarPix(
             @PathVariable Long pedidoId,
             Authentication auth
@@ -66,26 +96,27 @@ public class PagamentoController {
 
         Cliente cliente = getCliente(auth);
 
-        Pedido pedido = pedidoRepository.findById(pedidoId)
+        Pedido pedido = pedidoRepository.buscarParaAtualizar(pedidoId)
                 .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
 
-        // 🔥 valida dono do pedido
-        if (pedido.getCliente() == null ||
-                !pedido.getCliente().getId().equals(cliente.getId())) {
-            return ResponseEntity.status(403).body(Map.of("erro", "Acesso negado"));
-        }
+        var bloqueio = validarCobranca(pedido, cliente);
+        if (bloqueio != null) return bloqueio;
 
         if (pedido.getTipoPagamento() != TipoPagamento.PIX) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "erro", "Este pedido não está configurado para PIX."
-            ));
+            return erro(400, "Este pedido não está configurado para PIX.");
+        }
+
+        // PIX já gerado e ainda pendente: devolve o mesmo QR code em vez de criar outra cobrança.
+        if (pedido.getPixPayload() != null && !pedido.getPixPayload().isBlank() && pedido.getMpPaymentId() != null
+                && "pending".equalsIgnoreCase(pedido.getMpStatus())) {
+            return ResponseEntity.ok(respostaPix(pedido));
         }
 
         ClientePerfil perfil = cliente.getPerfil();
         if (perfil == null) throw new RuntimeException("Perfil não encontrado");
 
         String cpf = pedido.getCpf();
-        if (cpf == null || cpf.isBlank()) throw new RuntimeException("CPF obrigatório para pagamento via PIX.");
+        if (cpf == null || cpf.isBlank()) return erro(400, "CPF obrigatório para pagamento via PIX.");
 
         BigDecimal value = pedido.getTotal().setScale(2, RoundingMode.HALF_UP);
 
@@ -101,36 +132,41 @@ public class PagamentoController {
         String mpPaymentId = String.valueOf(payment.get("id"));
         String status = String.valueOf(payment.get("status"));
 
+        @SuppressWarnings("unchecked")
         Map<String, Object> poi = (Map<String, Object>) payment.get("point_of_interaction");
+        @SuppressWarnings("unchecked")
         Map<String, Object> tx = poi != null ? (Map<String, Object>) poi.get("transaction_data") : null;
 
-        String qrCode = tx != null ? (String) tx.get("qr_code") : null;
-        String qrBase64 = tx != null ? (String) tx.get("qr_code_base64") : null;
-        String ticketUrl = tx != null ? (String) tx.get("ticket_url") : null;
-
         pedido.setTipoPagamento(TipoPagamento.PIX);
-        pedido.setInvoiceUrl(ticketUrl);
-        pedido.setPixPayload(qrCode);
-        pedido.setPixQrCodeBase64(qrBase64);
+        pedido.setInvoiceUrl(tx != null ? (String) tx.get("ticket_url") : null);
+        pedido.setPixPayload(tx != null ? (String) tx.get("qr_code") : null);
+        pedido.setPixQrCodeBase64(tx != null ? (String) tx.get("qr_code_base64") : null);
         pedido.setMpPaymentId(mpPaymentId);
         pedido.setMpStatus(status);
         pedido.setPaymentProvider("MERCADO_PAGO");
 
         pedidoRepository.save(pedido);
 
-        return ResponseEntity.ok(Map.of(
-                "pedidoId", pedido.getId(),
-                "mpPaymentId", mpPaymentId,
-                "status", status,
-                "invoiceUrl", ticketUrl,
-                "pixPayload", qrCode,
-                "pixQrCodeBase64", qrBase64
-        ));
+        return ResponseEntity.ok(respostaPix(pedido));
     }
 
-    public record CartaoDTO(String token, Integer installments, String paymentMethodId, String paymentTypeId, String issuerId) {}
+    private static Map<String, Object> respostaPix(Pedido pedido) {
+        // HashMap: o Mercado Pago pode não devolver alguns campos (Map.of não aceita null).
+        Map<String, Object> resposta = new HashMap<>();
+        resposta.put("pedidoId", pedido.getId());
+        resposta.put("mpPaymentId", pedido.getMpPaymentId());
+        resposta.put("status", pedido.getMpStatus());
+        resposta.put("invoiceUrl", pedido.getInvoiceUrl());
+        resposta.put("pixPayload", pedido.getPixPayload());
+        resposta.put("pixQrCodeBase64", pedido.getPixQrCodeBase64());
+        return resposta;
+    }
+
+    /** cpf: número informado pelo comprador no formulário do cartão (Brick do Mercado Pago). */
+    public record CartaoDTO(String token, Integer installments, String paymentMethodId, String paymentTypeId, String issuerId, String cpf) {}
 
     @PostMapping("/{pedidoId}/cartao")
+    @Transactional
     public ResponseEntity<?> pagarCartao(
             @PathVariable Long pedidoId,
             Authentication auth,
@@ -139,40 +175,33 @@ public class PagamentoController {
 
         if (cartao == null || cartao.token() == null || cartao.token().isBlank()
                 || cartao.paymentMethodId() == null || cartao.paymentMethodId().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("erro", "token e paymentMethodId são obrigatórios"));
+            return erro(400, "token e paymentMethodId são obrigatórios");
         }
 
         Cliente cliente = getCliente(auth);
 
-        Pedido pedido = pedidoRepository.findById(pedidoId)
+        Pedido pedido = pedidoRepository.buscarParaAtualizar(pedidoId)
                 .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
 
-        if (pedido.getCliente() == null ||
-                !pedido.getCliente().getId().equals(cliente.getId())) {
-            return ResponseEntity.status(403).body(Map.of("erro", "Acesso negado"));
+        var bloqueio = validarCobranca(pedido, cliente);
+        if (bloqueio != null) return bloqueio;
+
+        // Débito também é cartão, mas só vale para pedidos criados para cartão (antes, débito passava em qualquer pedido).
+        if (pedido.getTipoPagamento() != TipoPagamento.CREDIT_CARD && pedido.getTipoPagamento() != TipoPagamento.DEBIT_CARD) {
+            return erro(400, "Este pedido não está configurado para Cartão.");
+        }
+        if (pedido.getMpPaymentId() != null && pedido.getMpStatus() != null
+                && CARTAO_EM_ANDAMENTO.contains(pedido.getMpStatus().toLowerCase())) {
+            return erro(409, "Já existe um pagamento aprovado ou em análise para este pedido.");
         }
 
         boolean isDebito = "debit_card".equalsIgnoreCase(cartao.paymentTypeId());
 
-        System.out.println("[CARTAO] pedidoId=" + pedidoId + ", paymentMethodId=" + cartao.paymentMethodId()
-                + ", installments=" + cartao.installments()
-                + ", paymentTypeId=" + cartao.paymentTypeId()
-                + ", isDebito=" + isDebito);
-
-        if (!isDebito && pedido.getTipoPagamento() != TipoPagamento.CREDIT_CARD) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "erro", "Este pedido não está configurado para Cartão."
-            ));
-        }
-
         ClientePerfil perfil = cliente.getPerfil();
         if (perfil == null) throw new RuntimeException("Perfil não encontrado");
 
-        // CPF: tenta do pedido; se nao vier, usa placeholder (o brick do MP ja valida)
-        String cpf = pedido.getCpf();
-        if (cpf == null || cpf.isBlank()) {
-            cpf = "00000000000"; // placeholder; validaçao real feita pelo Brick MP
-        }
+        // CPF real: o do formulário do cartão tem prioridade; senão, o do pedido. Nunca um valor fictício.
+        String cpf = cartao.cpf() != null && !cartao.cpf().isBlank() ? cartao.cpf() : pedido.getCpf();
 
         double value = pedido.getTotal().setScale(2, RoundingMode.HALF_UP).doubleValue();
 
@@ -206,18 +235,9 @@ public class PagamentoController {
         String mpPaymentId = String.valueOf(payment.get("id"));
         String status = String.valueOf(payment.get("status"));
         String statusDetail = String.valueOf(payment.get("status_detail"));
-        String statusCode = String.valueOf(payment.get("status_code"));
-        @SuppressWarnings("unchecked")
-        List<Object> causes = payment.get("cause") != null ? (List<Object>) payment.get("cause") : List.of();
 
-        // Log completo da resposta para debug de rejeicoes
-        System.out.println("[CARTAO RESPONSE] paymentId=" + mpPaymentId
-                + ", status=" + status
-                + ", status_detail=" + statusDetail
-                + ", status_code=" + statusCode);
-        if (!causes.isEmpty()) {
-            System.out.println("[CARTAO RESPONSE] cause=" + causes);
-        }
+        log.info("Cartão pedido={} pagamento={} status={} detalhe={} tipo={}",
+                pedidoId, mpPaymentId, status, statusDetail, isDebito ? "debito" : "credito");
 
         // Salva o tipo real (credito ou debito)
         pedido.setTipoPagamento(isDebito ? TipoPagamento.DEBIT_CARD : TipoPagamento.CREDIT_CARD);
@@ -227,11 +247,11 @@ public class PagamentoController {
 
         pedidoRepository.save(pedido);
 
-        return ResponseEntity.ok(Map.of(
-                "pedidoId", pedido.getId(),
-                "mpPaymentId", mpPaymentId,
-                "status", status,
-                "statusDetail", statusDetail
-        ));
+        Map<String, Object> resposta = new HashMap<>();
+        resposta.put("pedidoId", pedido.getId());
+        resposta.put("mpPaymentId", mpPaymentId);
+        resposta.put("status", status);
+        resposta.put("statusDetail", statusDetail);
+        return ResponseEntity.ok(resposta);
     }
 }

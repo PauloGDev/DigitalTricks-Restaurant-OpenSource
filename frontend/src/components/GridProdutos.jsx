@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -7,7 +9,7 @@ const SecoesProdutos = ({ onConteudoPronto }) => {
   const [categorias, setCategorias] = useState([]);
   const [produtosDestaque, setProdutosDestaque] = useState({});
   const [carregado, setCarregado] = useState(false);
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   useEffect(() => {
     const fetchCategorias = async () => {

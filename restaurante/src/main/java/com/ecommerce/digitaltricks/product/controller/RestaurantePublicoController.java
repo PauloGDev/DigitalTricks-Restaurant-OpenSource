@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/public/restaurantes")
-@CrossOrigin(origins = "*")
 public class RestaurantePublicoController {
 
     private final EmpresaRepository empresaRepository;

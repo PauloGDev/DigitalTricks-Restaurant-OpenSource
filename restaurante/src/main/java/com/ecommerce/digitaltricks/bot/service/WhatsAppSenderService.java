@@ -9,11 +9,15 @@ import java.util.Map;
 @Service
 public class WhatsAppSenderService {
 
+    @org.springframework.beans.factory.annotation.Value("${whatsapp.enabled:true}")
+    private boolean enabled;
+
     private final WebClient webClient = WebClient.builder()
             .baseUrl("https://graph.facebook.com")
             .build();
 
     public String sendText(NumeroWhatsapp numero, String to, String message) {
+        if (!enabled) return "{\"localOnly\":true,\"sent\":false}";
         return webClient.post()
                 .uri("/v19.0/{phoneNumberId}/messages", numero.getPhoneNumberId())
                 .header("Authorization", "Bearer " + numero.getToken())

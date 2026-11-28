@@ -15,11 +15,12 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/empresas")
-@CrossOrigin(origins = "*")
 public class MercadoPagoOAuthController {
 
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoOAuthController.class);
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ecommerce.digitaltricks.shared.security.OAuthStateService oauthStates;
     private final EmpresaRepository empresaRepository;
     private final MercadoPagoService mercadoPagoService;
 
@@ -42,7 +43,7 @@ public class MercadoPagoOAuthController {
     ) {
         Empresa empresa = validarAcesso(empresaId, authentication);
 
-        String authUrl = mercadoPagoService.getAuthorizationUrl(String.valueOf(empresaId));
+        String authUrl = mercadoPagoService.getAuthorizationUrl(oauthStates.issue(empresaId, authentication.getName()));
 
         return ResponseEntity.ok(Map.of("url", authUrl));
     }
@@ -64,16 +65,7 @@ public class MercadoPagoOAuthController {
             ));
         }
 
-        Long empresaId = null;
-        if (state != null) {
-            try { empresaId = Long.valueOf(state); } catch (NumberFormatException ignored) {}
-        }
-
-        if (empresaId == null) {
-            log.error("Callback OAuth MP sem empresaId no state");
-            return ResponseEntity.badRequest().body(
-                    "Empresa ID nao encontrado. Volte ao painel e tente novamente.");
-        }
+        Long empresaId = oauthStates.consume(state);
 
         try {
             Map<String, Object> oauth = mercadoPagoService.oauthToken(code);
@@ -200,28 +192,25 @@ public class MercadoPagoOAuthController {
     ) {
         Empresa empresa = validarAcesso(empresaId, authentication);
 
-        if (empresa.getMercadoPagoAccessToken() == null || empresa.getMercadoPagoAccessToken().isBlank()) {
-            // Se nao tem token proprio, retorna a global do .env
+        // pagamentoOnline=false: o checkout esconde PIX/cartão. A chave global só é entregue quando a
+        // conta da plataforma está autorizada como recebedora (mp.permitir-conta-global).
+        Map<String, Object> resposta = new java.util.HashMap<>();
+        String tokenLoja = empresa.getMercadoPagoAccessToken();
+        if (tokenLoja == null || tokenLoja.isBlank()) {
             String globalKey = System.getenv("MP_PUBLIC_KEY");
-            if (globalKey == null || globalKey.isBlank()) {
-                globalKey = System.getProperty("MP_PUBLIC_KEY");
-            }
-            if (globalKey == null) {
-                return ResponseEntity.status(503).body(Map.of(
-                        "error", "Chave pública MP não configurada"
-                ));
-            }
-            return ResponseEntity.ok(Map.of(
-                    "publicKey", globalKey,
-                    "usandoContaGlobal", true
-            ));
+            if (globalKey == null || globalKey.isBlank()) globalKey = System.getProperty("MP_PUBLIC_KEY");
+            boolean global = mercadoPagoService.usaContaGlobal(tokenLoja) && globalKey != null && !globalKey.isBlank();
+            resposta.put("publicKey", global ? globalKey : null);
+            resposta.put("usandoContaGlobal", global);
+            resposta.put("pagamentoOnline", global);
+            return ResponseEntity.ok(resposta);
         }
 
-        String pk = mercadoPagoService.getMpPublicKey(empresa.getMercadoPagoAccessToken());
-        return ResponseEntity.ok(Map.of(
-                "publicKey", pk,
-                "usandoContaGlobal", false
-        ));
+        String pk = mercadoPagoService.getMpPublicKey(tokenLoja);
+        resposta.put("publicKey", pk);
+        resposta.put("usandoContaGlobal", false);
+        resposta.put("pagamentoOnline", pk != null);
+        return ResponseEntity.ok(resposta);
     }
 
     private Empresa validarAcesso(Long empresaId, Authentication auth) {

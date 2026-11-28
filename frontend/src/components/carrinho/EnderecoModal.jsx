@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "../../context/http.js";
 function EnderecoModal({ modal, onClose, onSave, onEdit, onDelete, apiUrl }) {
   const { showNotification } = useNotification();
 

@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/cep")
-@CrossOrigin(origins = "*")
 public class CepController {
 
     private final ViaCepClient viaCepClient;

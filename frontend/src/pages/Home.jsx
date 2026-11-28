@@ -77,12 +77,12 @@ const Home = () => {
     {
       icon: CreditCard,
       label: "Checkout completo",
-      title: "PIX, cartão e boleto sem sair",
-      desc: "Seu cliente pede e paga na mesma experiência. Mercado Pago integrado com PIX instantâneo, cartão em até 12x e boleto. O restaurante recebe direto.",
+      title: "PIX e cartão sem sair",
+      desc: "Seu cliente pede e paga na mesma experiência. Mercado Pago integrado com PIX instantâneo, cartão em até 12x. O restaurante recebe direto.",
       points: [
         "PIX com QR code em tempo real",
         "Cartão com token seguro",
-        "Boleto para pedidos antecipados",
+        "Pagamento na entrega",
         "Pagamento na entrega (dinheiro/cartão)",
       ],
     },

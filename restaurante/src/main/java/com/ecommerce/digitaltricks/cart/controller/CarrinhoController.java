@@ -32,7 +32,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/restaurantes/{slug}/carrinho")
-@CrossOrigin(origins = "*")
 public class CarrinhoController {
 
     private final CarrinhoService carrinhoService;

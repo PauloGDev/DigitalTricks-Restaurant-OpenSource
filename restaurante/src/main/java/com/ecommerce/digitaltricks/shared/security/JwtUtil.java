@@ -19,10 +19,12 @@ import java.util.Set;
  */
 public class JwtUtil {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ecommerce.digitaltricks.admin.repository.UsuarioEmpresaRepository vinculos;
     private final SecretKey secretKey;
 
     // Mantem um tempo unico para simplificar a validade no frontend e no backend.
-    private static final long JWT_EXPIRATION = 1000 * 60 * 60 * 24;
+    private static final long JWT_EXPIRATION = 1000 * 60 * 15;
 
     public JwtUtil(@Value("${jwt.secret}") String secret) {
         this.secretKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
@@ -36,6 +38,7 @@ public class JwtUtil {
                 .claim("id", id)
                 .claim("roles", roles)
                 .claim("empresaId", empresaId)
+                .claim("papel", empresaId == null || vinculos == null ? null : vinculos.findByUsuarioIdAndEmpresaIdAndAtivoTrue(id, empresaId).map(v -> v.getPapel().name()).orElse(null))
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION))
                 .signWith(secretKey, SignatureAlgorithm.HS256)

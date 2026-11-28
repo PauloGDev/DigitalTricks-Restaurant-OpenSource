@@ -13,6 +13,8 @@ public class WhatsAppWebhookController {
 
     @Value("${whatsapp.verify.token}")
     private String verifyToken;
+    @Value("${whatsapp.app-secret:}")
+    private String appSecret;
 
     private final WhatsAppService whatsappService;
 
@@ -26,14 +28,17 @@ public class WhatsAppWebhookController {
             @RequestParam("hub.verify_token") String token,
             @RequestParam("hub.challenge") String challenge
     ) {
-        if ("subscribe".equals(mode) && verifyToken.equals(token)) {
+        if ("subscribe".equals(mode) && !verifyToken.isBlank() && verifyToken.equals(token)) {
             return ResponseEntity.ok(challenge);
         }
         return ResponseEntity.status(403).build();
     }
 
     @PostMapping
-    public ResponseEntity<Void> receive(@RequestBody Map<String, Object> payload) {
+    public ResponseEntity<Void> receive(@RequestBody byte[] raw, @RequestHeader(value="X-Hub-Signature-256", required=false) String signature) throws java.io.IOException {
+        if (signature == null || !signature.startsWith("sha256=") || !com.ecommerce.digitaltricks.shared.security.WebhookSignatures.matches(appSecret,raw,signature.substring(7)))
+            return ResponseEntity.status(401).build();
+        Map<String,Object> payload = new com.fasterxml.jackson.databind.ObjectMapper().readValue(raw, new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>() {});
         whatsappService.processWebhook(payload);
         return ResponseEntity.ok().build();
     }

@@ -11,6 +11,10 @@ import java.util.List;
 @Entity
 public class ItemPedido {
 
+    private Boolean necessitaPreparo = true;
+    public boolean isNecessitaPreparo() { return !Boolean.FALSE.equals(necessitaPreparo); }
+    public void setNecessitaPreparo(Boolean value) { necessitaPreparo = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

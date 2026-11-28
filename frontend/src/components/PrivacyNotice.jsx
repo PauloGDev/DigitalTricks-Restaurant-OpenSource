@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 
-const CookieConsent = () => {
+const PrivacyNotice = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -54,4 +54,4 @@ const CookieConsent = () => {
   );
 };
 
-export default CookieConsent;
+export default PrivacyNotice;

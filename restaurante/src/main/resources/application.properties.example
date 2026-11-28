@@ -14,8 +14,7 @@ spring.datasource.username=sa
 spring.datasource.password=
 spring.h2.console.enabled=true
 spring.h2.console.path=/h2-console
-spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
-spring.jpa.hibernate.ddl-auto=create
+spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:update}
 spring.jpa.show-sql=false
 spring.sql.init.mode=never
 spring.jpa.defer-datasource-initialization=true
@@ -31,6 +30,7 @@ jwt.expiration=86400000
 # MERCADO PAGO
 # ==============================
 mp.accessToken=${MP_ACCESS_TOKEN:COLOQUE_SEU_TOKEN_AQUI}
+mp.permitir-conta-global=${MP_PERMITIR_CONTA_GLOBAL:false}
 
 # ==============================
 # CLOUDINARY

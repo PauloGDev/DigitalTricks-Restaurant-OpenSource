@@ -22,6 +22,9 @@ import java.util.Optional;
 @RequestMapping("/api/webhooks/mercadopago")
 public class MercadoPagoWebhookController {
 
+    @org.springframework.beans.factory.annotation.Value("${mp.webhook-secret:}")
+    private String webhookSecret;
+
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoWebhookController.class);
 
     private final MercadoPagoService mercadoPagoService;
@@ -45,14 +48,20 @@ public class MercadoPagoWebhookController {
     }
 
     @PostMapping
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<String> receber(
+            @RequestHeader(value="x-signature", required=false) String signature,
+            @RequestHeader(value="x-request-id", required=false) String requestId,
+            @RequestParam(value="data.id", required=false) String dataId,
             @RequestParam(required = false) String topic,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String id,
             @RequestBody(required = false) Map<String, Object> body
     ) {
+        if (!com.ecommerce.digitaltricks.shared.security.WebhookSignatures.mercadoPago(webhookSecret,dataId,requestId,signature))
+            return ResponseEntity.status(401).body("Assinatura inválida");
         try {
-            String paymentId = extrairPaymentId(topic, type, id, body);
+            String paymentId = dataId;
 
             if (paymentId == null || paymentId.isBlank()) {
                 log.warn("Webhook MP: sem paymentId. topic={} type={} id={}", topic, type, id);
@@ -63,8 +72,9 @@ public class MercadoPagoWebhookController {
 
             Optional<Pedido> optPedido = encontrarPedidoPorPaymentId(paymentId);
 
+            if (optPedido.isEmpty()) throw new IllegalStateException("Pagamento ainda não associado a um pedido");
             if (optPedido.isPresent()) {
-                Pedido ped = optPedido.get();
+                Pedido ped = pedidoRepository.buscarParaAtualizar(optPedido.get().getId()).orElseThrow();
 
                 String token = ped.getEmpresa() != null
                         ? empresaRepository.findById(ped.getEmpresa().getId())
@@ -72,6 +82,10 @@ public class MercadoPagoWebhookController {
                         : null;
 
                 Map<String, Object> payment = mercadoPagoService.consultarPagamento(token, paymentId);
+                if (!String.valueOf(ped.getId()).equals(asString(payment.get("external_reference"))))
+                    throw new IllegalStateException("Referência do pagamento divergente");
+                if (payment.get("transaction_amount") == null || new java.math.BigDecimal(payment.get("transaction_amount").toString()).compareTo(ped.getTotal()) != 0)
+                    throw new IllegalStateException("Valor do pagamento divergente");
                 String mpStatus = asString(payment.get("status"));
 
                 ped.setMpPaymentId(paymentId);
@@ -79,35 +93,26 @@ public class MercadoPagoWebhookController {
                 ped.setPaymentProvider("MERCADO_PAGO");
                 ped.setStatusPagamento(mapearStatusPagamento(mpStatus));
 
-                StatusPedido novoStatus = mapearStatusPedido(mpStatus, ped);
-                if (novoStatus != null && ped.getStatus() != novoStatus) {
-                    if (novoStatus == StatusPedido.CANCELADO) {
-                        ped = pedidoStatusService.cancelar(ped,
-                                MotivoCancelamento.PAGAMENTO_NAO_APROVADO,
-                                OrigemCancelamento.GATEWAY_PAGAMENTO);
-                    } else {
-                        ped = pedidoStatusService.alterarStatus(ped, novoStatus);
-                    }
-                    log.info("Pedido {} -> {} (mpStatus={})", ped.getId(), ped.getStatus(), mpStatus);
-                } else {
-                    ped = pedidoRepository.save(ped);
-                }
-
-                if (ped.getStatus() == StatusPedido.CANCELADO) {
+                // O gateway atualiza o pagamento; aceite/cancelamento operacional pertence à loja.
+                if (ped.getStatus() == StatusPedido.CANCELADO || ped.getStatusPagamento() == StatusPagamento.REEMBOLSADO || ped.getStatusPagamento() == StatusPagamento.ESTORNADO) {
                     clienteEmpresaService.estornarFidelidadeSeNecessario(ped);
                 } else {
                     clienteEmpresaService.processarFidelidadeSeElegivel(ped);
                 }
 
                 pedidoRepository.save(ped);
+                notificacoes.notificarAtualizacao(ped,"PAGAMENTO");
             }
 
             return ResponseEntity.ok("ok");
         } catch (Exception e) {
             log.error("Erro no webhook MP: {}", e.getMessage(), e);
-            return ResponseEntity.ok("ok");
+            throw new IllegalStateException("Não foi possível processar o pagamento", e);
         }
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ecommerce.digitaltricks.order.service.NotificacaoPedidoService notificacoes;
 
     private Optional<Pedido> encontrarPedidoPorPaymentId(String paymentId) {
         // 1. Ja temos o pedido mapeado por nosso lado

@@ -19,6 +19,13 @@ import java.time.LocalTime;
         }
 )
 public class Cupom {
+    private Long clienteExclusivoId = null;
+    public Long getClienteExclusivoId() { return clienteExclusivoId; }
+    public void setClienteExclusivoId(Long value) { this.clienteExclusivoId = value; }
+
+
+    @jakarta.persistence.Version
+    private Long versao;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

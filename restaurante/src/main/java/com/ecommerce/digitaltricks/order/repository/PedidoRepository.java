@@ -12,6 +12,17 @@ import java.util.Optional;
 
 @Repository
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+    List<Pedido> findByEmpresaIdAndStatusOrderByDataAsc(Long empresaId, StatusPedido status);
+    Optional<Pedido> findByChaveLancamento(String chaveLancamento);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select p from Pedido p where p.id=:id")
+    Optional<Pedido> buscarParaAtualizar(@org.springframework.data.repository.query.Param("id") Long id);
+    List<Pedido> findByEmpresaIdAndStatusNotInOrderByDataAsc(Long empresaId, java.util.Collection<StatusPedido> finais);
+    Page<Pedido> findByEmpresaIdAndStatusInOrderByDataDesc(Long empresaId, java.util.Collection<StatusPedido> finais, Pageable pageable);
+
+    List<Pedido> findByAgendamentoNotificadoFalseAndAgendadoParaLessThanEqualAndStatus(java.time.Instant limite, StatusPedido status);
+    List<Pedido> findByEmpresaIdAndDataBetweenOrderByDataAsc(Long empresaId, java.time.LocalDateTime inicio, java.time.LocalDateTime fim);
 
     Page<Pedido> findByStatus(StatusPedido status, Pageable pageable);
 
@@ -22,6 +33,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     boolean existsByEnderecoEntrega_Id(Long enderecoId);
 
     boolean existsByClienteId(Long id);
+    boolean existsByClienteIdAndEmpresaId(Long clienteId, Long empresaId);
 
     List<Pedido> findByCliente(Cliente cliente);
 

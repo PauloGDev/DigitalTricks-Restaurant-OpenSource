@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Loader2 } from "lucide-react";
@@ -6,7 +8,7 @@ const ForgotPassword = () => {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
-    const API_URL = import.meta.env.VITE_API_URL;
+    const API_URL = API_BASE_URL;
 
 
   const handleSubmit = async (e) => {

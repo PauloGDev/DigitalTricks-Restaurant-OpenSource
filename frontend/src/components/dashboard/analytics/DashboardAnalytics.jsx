@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../../context/http.js";
+import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import AnalyticsHeader from "./AnalyticsHeader";
 import AnalyticsSummaryGrid from "./AnalyticsSummaryGrid";
@@ -9,7 +11,7 @@ import TopProdutosRanking from "./TopProdutosRanking";
 import { buildAnalyticsInsights } from "./AnalyticsInsights";
 import { hasAnalyticsData, normalizeAnalyticsData, mapTopProdutos } from "./AnalyticsUtils";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 
 export default function DashboardAnalytics({ empresaId, isDark = true }) {
   const [dados, setDados] = useState(normalizeAnalyticsData({}));

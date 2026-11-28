@@ -267,23 +267,47 @@ public class ProdutoService {
             }
         }
 
-        produto.getVariacoes().clear();
-        if (dto.variacoes() != null) {
-            for (VariacaoDTO vDto : dto.variacoes()) {
-                Variacao variacao = new Variacao();
-                variacao.setNome(vDto.nome());
-                variacao.setPreco(vDto.preco());
-                variacao.setPrecoPromocional(vDto.precoPromocional());
-                variacao.setEstoque(vDto.estoque());
-                variacao.setProduto(produto);
-                produto.getVariacoes().add(variacao);
-            }
-        }
+        syncVariacoes(produto, dto.variacoes());
 
         syncGruposOpcionais(produto, dto.gruposOpcionais());
 
         produto.atualizarPrecoMinimo();
         return produtoRepository.saveAndFlush(produto);
+    }
+
+    /**
+     * Atualiza as variações no lugar, pelo id. Antes todas eram apagadas e recriadas, o que falhava (409)
+     * sempre que alguma já tinha sido vendida: item_pedido referencia a variação.
+     * Ids que não pertencem a este produto são tratados como variação nova.
+     */
+    private void syncVariacoes(Produto produto, List<VariacaoDTO> recebidas) {
+        Map<Long, Variacao> existentes = new HashMap<>();
+        for (Variacao v : produto.getVariacoes()) if (v.getId() != null) existentes.put(v.getId(), v);
+
+        Set<Long> mantidas = new HashSet<>();
+        List<Variacao> novas = new ArrayList<>();
+        for (VariacaoDTO vDto : recebidas == null ? List.<VariacaoDTO>of() : recebidas) {
+            Variacao variacao = vDto.id() == null ? null : existentes.get(vDto.id());
+            if (variacao == null || !mantidas.add(variacao.getId())) {
+                variacao = new Variacao();
+                variacao.setProduto(produto);
+                novas.add(variacao);
+            }
+            variacao.setNome(vDto.nome());
+            variacao.setPreco(vDto.preco());
+            variacao.setPrecoPromocional(vDto.precoPromocional());
+            variacao.setEstoque(vDto.estoque());
+        }
+
+        for (Variacao removida : existentes.values()) {
+            if (mantidas.contains(removida.getId())) continue;
+            if (variacaoRepository.possuiPedidos(removida.getId())) {
+                throw new IllegalArgumentException("A variação \"" + removida.getNome()
+                        + "\" já foi vendida e não pode ser removida. Para deixar de vendê-la, zere o estoque dela.");
+            }
+            produto.getVariacoes().remove(removida);
+        }
+        produto.getVariacoes().addAll(novas);
     }
 
     public String excluirOuDesativarProduto(Long empresaId, Long id, String username) {
@@ -361,7 +385,7 @@ public class ProdutoService {
                                         i.getOrdem()
                                 ))
                                 .toList(),
-                        g.getTipoGrupo().name()
+                        g.getTipoGrupo().name(), g.isRemocao()
                 ))
                 .toList();
 
@@ -392,45 +416,69 @@ public class ProdutoService {
         );
     }
 
+    /**
+     * Atualiza grupos e itens de opcionais no lugar, pelo id. Antes tudo era apagado e recriado, o que
+     * derrubava o Hibernate ("collection owner not associated with session") ao editar produto com opcionais.
+     * Ids que não pertencem a este produto são tratados como registro novo.
+     */
     private void syncGruposOpcionais(Produto produto, List<ProdutoOpcionalGrupoDTO> gruposDto) {
-        produto.getGruposOpcionais().clear();
-        if (gruposDto == null || gruposDto.isEmpty()) return;
+        Map<Long, ProdutoOpcionalGrupo> existentes = new HashMap<>();
+        for (ProdutoOpcionalGrupo g : produto.getGruposOpcionais()) if (g.getId() != null) existentes.put(g.getId(), g);
 
-        for (ProdutoOpcionalGrupoDTO gDto : gruposDto) {
-            ProdutoOpcionalGrupo g = new ProdutoOpcionalGrupo();
-
-            g.setProduto(produto);
-            g.setNome(gDto.nome());
-            g.setDescricao(gDto.descricao());
-            g.setObrigatorio(gDto.obrigatorio());
-            g.setMinSelecionaveis(Math.max(0, gDto.minSelecionaveis() != null ? gDto.minSelecionaveis() : 0));
-            g.setMaxSelecionaveis(Math.max(0, gDto.maxSelecionaveis() != null ? gDto.maxSelecionaveis() : 0));
-            g.setTipoSelecao(gDto.tipoSelecao());
-            g.setAtivo(gDto.ativo());
-            g.setOrdem(gDto.ordem() != null ? gDto.ordem() : 0);
-            g.setTipoGrupo(
-                    gDto.tipoGrupo() != null && !gDto.tipoGrupo().isBlank()
-                            ? TipoGrupoProduto.valueOf(gDto.tipoGrupo().toUpperCase())
-                            : TipoGrupoProduto.OPCIONAL_SELECAO
-            );
-
-            if (gDto.itens() != null) {
-                for (ProdutoOpcionalItemDTO iDto : gDto.itens()) {
-                    ProdutoOpcionalItem item = new ProdutoOpcionalItem();
-
-                    item.setGrupo(g);
-                    item.setNome(iDto.nome());
-                    item.setPrecoExtra(iDto.precoExtra() != null ? iDto.precoExtra() : BigDecimal.ZERO);
-                    item.setAtivo(Boolean.TRUE.equals(iDto.ativo()));
-                    item.setEstoque(iDto.estoque());
-                    item.setOrdem(iDto.ordem() != null ? iDto.ordem() : 0);
-
-                    g.getItens().add(item);
-                }
+        Set<Long> mantidos = new HashSet<>();
+        List<ProdutoOpcionalGrupo> novos = new ArrayList<>();
+        for (ProdutoOpcionalGrupoDTO gDto : gruposDto == null ? List.<ProdutoOpcionalGrupoDTO>of() : gruposDto) {
+            ProdutoOpcionalGrupo g = gDto.id() == null ? null : existentes.get(gDto.id());
+            if (g == null || !mantidos.add(g.getId())) {
+                g = new ProdutoOpcionalGrupo();
+                g.setProduto(produto);
+                novos.add(g);
             }
-
-            produto.getGruposOpcionais().add(g);
+            preencherGrupo(g, gDto);
+            syncItensOpcionais(g, gDto.itens());
         }
+        produto.getGruposOpcionais().removeIf(g -> g.getId() != null && !mantidos.contains(g.getId()));
+        produto.getGruposOpcionais().addAll(novos);
+    }
+
+    private void syncItensOpcionais(ProdutoOpcionalGrupo g, List<ProdutoOpcionalItemDTO> itensDto) {
+        Map<Long, ProdutoOpcionalItem> existentes = new HashMap<>();
+        for (ProdutoOpcionalItem i : g.getItens()) if (i.getId() != null) existentes.put(i.getId(), i);
+
+        Set<Long> mantidos = new HashSet<>();
+        List<ProdutoOpcionalItem> novos = new ArrayList<>();
+        for (ProdutoOpcionalItemDTO iDto : itensDto == null ? List.<ProdutoOpcionalItemDTO>of() : itensDto) {
+            ProdutoOpcionalItem item = iDto.id() == null ? null : existentes.get(iDto.id());
+            if (item == null || !mantidos.add(item.getId())) {
+                item = new ProdutoOpcionalItem();
+                item.setGrupo(g);
+                novos.add(item);
+            }
+            item.setNome(iDto.nome());
+            item.setPrecoExtra(g.isRemocao() ? BigDecimal.ZERO : (iDto.precoExtra() != null ? iDto.precoExtra() : BigDecimal.ZERO));
+            item.setAtivo(Boolean.TRUE.equals(iDto.ativo()));
+            item.setEstoque(iDto.estoque());
+            item.setOrdem(iDto.ordem() != null ? iDto.ordem() : 0);
+        }
+        g.getItens().removeIf(i -> i.getId() != null && !mantidos.contains(i.getId()));
+        g.getItens().addAll(novos);
+    }
+
+    private void preencherGrupo(ProdutoOpcionalGrupo g, ProdutoOpcionalGrupoDTO gDto) {
+        g.setNome(gDto.nome());
+        g.setRemocao(gDto.remocao());
+        g.setDescricao(gDto.descricao());
+        g.setObrigatorio(gDto.obrigatorio());
+        g.setMinSelecionaveis(Math.max(0, gDto.minSelecionaveis() != null ? gDto.minSelecionaveis() : 0));
+        g.setMaxSelecionaveis(Math.max(0, gDto.maxSelecionaveis() != null ? gDto.maxSelecionaveis() : 0));
+        g.setTipoSelecao(gDto.tipoSelecao());
+        g.setAtivo(gDto.ativo());
+        g.setOrdem(gDto.ordem() != null ? gDto.ordem() : 0);
+        g.setTipoGrupo(
+                gDto.tipoGrupo() != null && !gDto.tipoGrupo().isBlank()
+                        ? TipoGrupoProduto.valueOf(gDto.tipoGrupo().toUpperCase())
+                        : TipoGrupoProduto.OPCIONAL_SELECAO
+        );
     }
 
     private List<Categoria> resolveCategorias(Long empresaId, List<String> nomes) {

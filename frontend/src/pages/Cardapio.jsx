@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -166,7 +167,7 @@ const getPrecoPromocional = (produto) => {
 };
 
 const Cardapio = () => {
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
   const USE_MOCK = String(import.meta.env.VITE_USE_MOCK) === "true";
 
   const api = useMemo(() => {
@@ -319,7 +320,7 @@ const produtosEmOferta = useMemo(() => {
     const token = localStorage.getItem("token");
     if (!token || !slug) return;
 
-    const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+    const base = (API_BASE_URL || "").replace(/\/$/, "");
     const apiUrl = base.endsWith("/api") ? base : `${base}/api`;
 
     axios

@@ -8,6 +8,10 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "item_pedido_opcional")
 public class ItemPedidoOpcional {
+    private Boolean removido = false;
+    public boolean isRemovido() { return Boolean.TRUE.equals(removido); }
+    public void setRemovido(Boolean value) { removido = value; }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -14,6 +14,9 @@ import java.time.LocalDateTime;
 )
 public class RecompensaFidelidade {
 
+    @jakarta.persistence.Version
+    private Long versao;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

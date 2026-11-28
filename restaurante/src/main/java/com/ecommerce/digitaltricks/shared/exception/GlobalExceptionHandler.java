@@ -16,6 +16,17 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler({org.springframework.dao.OptimisticLockingFailureException.class, org.springframework.dao.DataIntegrityViolationException.class})
+    public ResponseEntity<?> handleConflict(Exception ex) { return buildResponse(HttpStatus.CONFLICT, "Registro alterado por outra operação ou já existente. Atualize a tela antes de tentar novamente.", null); }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> handleInvalid(IllegalArgumentException ex) { return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), null); }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<?> handleDenied(Exception ex) { return buildResponse(HttpStatus.FORBIDDEN, "Acesso negado", null); }
+
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<?> handleAuthentication(Exception ex) { return buildResponse(HttpStatus.UNAUTHORIZED, "Credenciais inválidas", null); }
 
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<?> handleNotFound(NotFoundException ex) {

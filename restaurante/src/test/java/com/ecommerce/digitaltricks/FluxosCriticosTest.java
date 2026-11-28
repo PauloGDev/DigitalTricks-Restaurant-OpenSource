@@ -1,0 +1,156 @@
+package com.ecommerce.digitaltricks;
+import com.ecommerce.digitaltricks.admin.model.*;
+import com.ecommerce.digitaltricks.admin.enums.*;
+import com.ecommerce.digitaltricks.admin.repository.*;
+import com.ecommerce.digitaltricks.customer.model.*;
+import com.ecommerce.digitaltricks.customer.repository.*;
+import com.ecommerce.digitaltricks.product.model.*;
+import com.ecommerce.digitaltricks.product.repository.*;
+import com.ecommerce.digitaltricks.order.model.*;
+import com.ecommerce.digitaltricks.order.enums.*;
+import com.ecommerce.digitaltricks.order.repository.*;
+import com.ecommerce.digitaltricks.order.service.*;
+import com.ecommerce.digitaltricks.shared.security.*;
+import com.ecommerce.digitaltricks.customer.service.ClienteEmpresaService;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.MediaType;
+import java.math.BigDecimal;
+import java.util.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+@SpringBootTest @AutoConfigureMockMvc @Transactional
+class FluxosCriticosTest {
+    @Autowired MockMvc mvc;
+    @Autowired EmpresaRepository empresas; @Autowired UsuarioRepository usuarios; @Autowired UsuarioEmpresaRepository vinculos;
+    @Autowired ClienteRepository clientes; @Autowired ProdutoRepository produtos; @Autowired PedidoRepository pedidos;
+    @Autowired JwtUtil jwt; @Autowired ClienteEmpresaRepository relacionamentos; @Autowired ClienteEmpresaService fidelidade;
+    @Autowired SessionService sessions; @Autowired PedidoStatusService status; @Autowired RelatorioService reports;
+    @MockitoBean JavaMailSender mail;
+    @MockitoBean MercadoPagoService mercadoPago;
+    Empresa empresa,outra;Cliente cliente;Produto produto;String staff,client;
+    @BeforeEach void setup() {
+        String suffix=UUID.randomUUID().toString().substring(0,8);
+        empresa=empresa("a"+suffix);outra=empresa("b"+suffix);
+        Usuario u=new Usuario();u.setUsername("admin"+suffix);u.setPassword("password");u.setEmail(u.getUsername()+"@test.local");u.setRoles(Set.of("ROLE_ADMIN"));usuarios.save(u);
+        UsuarioEmpresa v=new UsuarioEmpresa();v.setUsuario(u);v.setEmpresa(empresa);v.setPapel(PapelEmpresa.DONO);v.setAtivo(true);vinculos.save(v);
+        staff=jwt.generateToken(u.getId(),u.getUsername(),u.getRoles(),empresa.getId());
+        cliente=new Cliente();cliente.setTelefone("85"+Math.abs(suffix.hashCode()));cliente.setPassword("test");
+        var perfil=new ClientePerfil();perfil.setCliente(cliente);perfil.setNomeCompleto("Teste");perfil.setTelefone(cliente.getTelefone());perfil.setEmail("cliente@test.local");cliente.setPerfil(perfil);
+        var endereco=new Endereco();endereco.setPerfil(perfil);endereco.setCliente(cliente);endereco.setPadrao(true);endereco.setLatitude(-3.7);endereco.setLongitude(-38.5);perfil.getEnderecos().add(endereco);clientes.saveAndFlush(cliente);
+        client=jwt.generateClienteToken(cliente.getId(),cliente.getTelefone());
+        produto=new Produto();produto.setEmpresa(empresa);produto.setNome("Pizza");produto.setPrecoBase(new BigDecimal("30.00"));produto.setSlug("pizza");produtos.saveAndFlush(produto);
+    }
+    Empresa empresa(String slug) {var e=new Empresa();e.setNomeFantasia(slug);e.setCnpj(slug);e.setSlug(slug);e.setLatitude(-3.7);e.setLongitude(-38.5);e.setTaxaEntregaFixa(8d);e.setAceitaDelivery(true);e.setAceitaRetirada(true);return empresas.saveAndFlush(e);}
+    String payload(int qty,double freight) {return "{\"tipoEntrega\":\"DELIVERY\",\"tipoPagamento\":\"PAY_ON_DELIVERY\",\"pagamentoNaEntrega\":{\"metodo\":\"CASH\",\"precisaTroco\":false},\"frete\":{\"valor\":"+freight+"},\"itens\":[{\"produtoId\":"+produto.getId()+",\"quantidade\":"+qty+"}]}";}
+    @Test void impedeAdministradorDeOutraEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+outra.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());}
+    @Test void permiteAdministradorDaEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+empresa.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isOk());}
+    @Test void clienteNaoAcessaPedidosAdmin() throws Exception {mvc.perform(get("/api/pedidos/admin?page=0&size=10").header("Authorization","Bearer "+client)).andExpect(status().isForbidden());}
+    @Test void freteDoNavegadorNaoDefineTotal() throws Exception {mvc.perform(post("/api/restaurantes/"+empresa.getSlug()+"/pedidos").header("Authorization","Bearer "+client).contentType(MediaType.APPLICATION_JSON).content(payload(2,-100))).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(68)).andExpect(jsonPath("$.valorFrete").value(8));}
+    @Test void rejeitaQuantidadeNegativa() throws Exception {mvc.perform(post("/api/restaurantes/"+empresa.getSlug()+"/pedidos").header("Authorization","Bearer "+client).contentType(MediaType.APPLICATION_JSON).content(payload(-2,0))).andExpect(status().isBadRequest());}
+    @Test void rejeitaProdutoDeOutraEmpresa() throws Exception {produto.setEmpresa(outra);produtos.saveAndFlush(produto);mvc.perform(post("/api/restaurantes/"+empresa.getSlug()+"/pedidos").header("Authorization","Bearer "+client).contentType(MediaType.APPLICATION_JSON).content(payload(1,0))).andExpect(status().is4xxClientError());}
+    @Test void salvaConfiguracaoFidelidade() throws Exception {mvc.perform(put("/api/admin/empresas/"+empresa.getId()+"/fidelidade/config").header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"pontosPorPedido\":3,\"pontosPorValor\":0.1,\"mensagemBoasVindas\":\"Olá\"}")).andExpect(status().isOk());assertEquals(3,empresas.findById(empresa.getId()).orElseThrow().getPontosPorPedido());}
+    @Test void rejeitaPontuacaoNegativa() throws Exception {mvc.perform(put("/api/admin/empresas/"+empresa.getId()+"/fidelidade/config").header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"pontosPorPedido\":-3,\"pontosPorValor\":0,\"mensagemBoasVindas\":\"Olá\"}")).andExpect(status().isBadRequest());}
+    @Test void pontosConfiguradosNaoDuplicamEEstornamValorOriginal() {
+        empresa.setPontosPorPedido(3);empresa.setPontosPorValor(new BigDecimal("0.1"));
+        var p=new Pedido();p.setEmpresa(empresa);p.setCliente(cliente);p.setTotal(new BigDecimal("45"));p.setStatus(StatusPedido.RECEBIDO);p.setStatusPagamento(StatusPagamento.APROVADO);p.setTipoPagamento(TipoPagamento.PIX);pedidos.save(p);
+        fidelidade.processarFidelidadeSeElegivel(p);fidelidade.processarFidelidadeSeElegivel(p);assertEquals(7,p.getPontosCreditados());
+        var ce=relacionamentos.findByClienteIdAndEmpresaId(cliente.getId(),empresa.getId()).orElseThrow();assertEquals(7,ce.getPontosFidelidade());
+        empresa.setPontosPorPedido(20);fidelidade.estornarFidelidadeSeNecessario(p);fidelidade.estornarFidelidadeSeNecessario(p);assertEquals(0,ce.getPontosFidelidade());
+    }
+    @Test void renovacaoRotacionaELogoutRevoga() {String original=sessions.create(client);var rotated=sessions.rotate(original);assertTrue(jwt.validateToken(rotated.token()));sessions.logout(rotated.refreshToken());assertThrows(org.springframework.security.authentication.BadCredentialsException.class,()->sessions.rotate(rotated.refreshToken()));}
+    @Test void reutilizarRefreshAntigoRevogaFamilia() {
+        String original=sessions.create(client);
+        var rotated=sessions.rotate(original);
+        assertThrows(org.springframework.security.authentication.BadCredentialsException.class,()->sessions.rotate(original));
+        assertThrows(org.springframework.security.authentication.BadCredentialsException.class,()->sessions.rotate(rotated.refreshToken()));
+    }
+    @Test void clienteInativoNaoRenovaSessao() {
+        String original=sessions.create(client);
+        cliente.setStatus(Arrays.stream(StatusUsuario.values()).filter(s -> s!=StatusUsuario.ATIVO).findFirst().orElseThrow());
+        clientes.saveAndFlush(cliente);
+        assertThrows(org.springframework.security.authentication.BadCredentialsException.class,()->sessions.rotate(original));
+    }
+    @Test void rejeitaWebhookSemAssinatura() throws Exception {mvc.perform(post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON).content("{\"data\":{\"id\":\"1\"}}")).andExpect(status().isUnauthorized());mvc.perform(post("/webhooks/whatsapp").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());}
+    @Test void exportaPdfValidoECsv() throws Exception {byte[] pdf=reports.pdf(empresa.getId(),java.time.LocalDate.now(),java.time.LocalDate.now());try(var doc=org.apache.pdfbox.Loader.loadPDF(pdf)){assertEquals(1,doc.getNumberOfPages());}assertTrue(new String(reports.csv(empresa.getId(),java.time.LocalDate.now(),java.time.LocalDate.now()),java.nio.charset.StandardCharsets.UTF_8).contains("Pedido;Data"));}
+    @Test void csvNeutralizaFormula() {assertTrue(RelatorioService.cell("=SUM(A1)").startsWith("\"'="));}
+    @Test void impedeAvancoSemPagamento() {var p=new Pedido();p.setTipoPagamento(TipoPagamento.PIX);p.setStatus(StatusPedido.AGUARDANDO_PAGAMENTO);p.setStatusPagamento(StatusPagamento.PENDENTE);assertThrows(IllegalArgumentException.class,()->status.avancarPara(p,StatusPedido.ENTREGUE));}
+    static String codificado(Long id) {var s=new StringBuilder();for(char c:String.valueOf(id).toCharArray())s.append('%').append(Integer.toHexString(c).toUpperCase());return s.toString();}
+    @Test void idDeEmpresaCodificadoNaUrlNaoEscapaDaVerificacao() throws Exception {
+        for(String rota:List.of("/api/empresas/"+codificado(outra.getId())+"/mp/status","/api/admin/empresas/"+codificado(outra.getId())+"/niveis-fidelidade"))
+            mvc.perform(get(java.net.URI.create(rota)).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        mvc.perform(post(java.net.URI.create("/api/empresas/"+codificado(outra.getId())+"/mp/disconnect")).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        mvc.perform(get(java.net.URI.create("/api/empresas/"+codificado(empresa.getId())+"/mp/status")).header("Authorization","Bearer "+staff)).andExpect(status().isOk());
+    }
+    @Test void idDeEmpresaEmFormatoAmbiguoERecusado() throws Exception {
+        for(String id:List.of("0x"+Long.toHexString(outra.getId()),"%2B"+outra.getId(),"%23"+outra.getId()))
+            mvc.perform(get(java.net.URI.create("/api/empresas/"+id+"/mp/status")).header("Authorization","Bearer "+staff)).andExpect(status().is4xxClientError()).andExpect(result->assertNotEquals(200,result.getResponse().getStatus()));
+    }
+    String produtoJson(String variacoes) {return "{\"nome\":\"Pizza\",\"precoBase\":30,\"estoque\":10,\"permiteObservacao\":true,\"maxObservacaoChars\":140,\"emOferta\":false,\"variacoes\":["+variacoes+"]}";}
+    @Test void editarProdutoPreservaVariacaoJaVendida() throws Exception {
+        var g=new Variacao();g.setNome("Grande");g.setPreco(new BigDecimal("40"));g.setEstoque(5);g.setProduto(produto);
+        var pq=new Variacao();pq.setNome("Pequena");pq.setPreco(new BigDecimal("25"));pq.setEstoque(5);pq.setProduto(produto);
+        produto.getVariacoes().addAll(List.of(g,pq));produto=produtos.saveAndFlush(produto);
+        var vendida=produto.getVariacoes().stream().filter(v->"Grande".equals(v.getNome())).findFirst().orElseThrow();
+        var outraVar=produto.getVariacoes().stream().filter(v->"Pequena".equals(v.getNome())).findFirst().orElseThrow();
+        var item=new ItemPedido(produto,"Pizza Grande",1,new BigDecimal("40"),null);item.setVariacao(vendida);
+        var p=new Pedido();p.setEmpresa(empresa);p.setStatus(StatusPedido.ENTREGUE);p.setTipoPagamento(TipoPagamento.PIX);p.setStatusPagamento(StatusPagamento.APROVADO);p.setTotal(new BigDecimal("40"));p.setItens(new ArrayList<>(List.of(item)));pedidos.saveAndFlush(p);
+        String rota="/api/empresas/"+empresa.getId()+"/produtos/"+produto.getId();
+        // Editar nome/estoque mantendo as duas variações: antes falhava com 409 (FK de item_pedido).
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON)
+                .content(produtoJson("{\"id\":"+vendida.getId()+",\"nome\":\"Grande\",\"preco\":42,\"estoque\":9},{\"id\":"+outraVar.getId()+",\"nome\":\"Pequena\",\"preco\":25,\"estoque\":5}")))
+            .andExpect(status().isOk());
+        var atual=produtos.findById(produto.getId()).orElseThrow();
+        assertEquals(2,atual.getVariacoes().size());
+        var grande=atual.getVariacoes().stream().filter(v->v.getId().equals(vendida.getId())).findFirst().orElseThrow();
+        assertEquals(0,new BigDecimal("42").compareTo(grande.getPreco()));assertEquals(9,grande.getEstoque());
+        // Remover a variação nunca vendida funciona; remover a vendida é recusado com mensagem clara (400, não 409).
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON)
+                .content(produtoJson("{\"id\":"+vendida.getId()+",\"nome\":\"Grande\",\"preco\":42,\"estoque\":9}")))
+            .andExpect(status().isOk());
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON)
+                .content(produtoJson("{\"nome\":\"Família\",\"preco\":60,\"estoque\":3}")))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("já foi vendida")));
+    }
+    @Test void editarProdutoComOpcionaisAtualizaNoLugar() throws Exception {
+        for (String nomeGrupo : List.of("Coberturas","Extras")) {
+            var grupo=new ProdutoOpcionalGrupo();grupo.setNome(nomeGrupo);grupo.setProduto(produto);
+            var item=new ProdutoOpcionalItem();item.setNome(nomeGrupo+" 1");item.setPrecoExtra(new BigDecimal("2"));item.setAtivo(true);item.setGrupo(grupo);grupo.getItens().add(item);
+            produto.getGruposOpcionais().add(grupo);
+        }
+        produto=produtos.saveAndFlush(produto);
+        var cob=produto.getGruposOpcionais().stream().filter(g->"Coberturas".equals(g.getNome())).findFirst().orElseThrow();
+        Long cobId=cob.getId(),itemId=cob.getItens().getFirst().getId();
+        String grupos="[{\"id\":"+cobId+",\"nome\":\"Coberturas\",\"ativo\":true,\"tipoSelecao\":\"MULTIPLE\",\"maxSelecionaveis\":3,\"itens\":["
+            +"{\"id\":"+itemId+",\"nome\":\"Chocolate\",\"precoExtra\":3,\"ativo\":true},{\"nome\":\"Morango\",\"precoExtra\":4,\"ativo\":true}]}]";
+        mvc.perform(put("/api/empresas/"+empresa.getId()+"/produtos/"+produto.getId()).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Pizza\",\"precoBase\":30,\"estoque\":10,\"permiteObservacao\":true,\"maxObservacaoChars\":140,\"emOferta\":false,\"variacoes\":[],\"gruposOpcionais\":"+grupos+"}"))
+            .andExpect(status().isOk());
+        var atual=produtos.findById(produto.getId()).orElseThrow();
+        assertEquals(1,atual.getGruposOpcionais().size());
+        var g=atual.getGruposOpcionais().getFirst();assertEquals(cobId,g.getId());assertEquals(2,g.getItens().size());
+        var chocolate=g.getItens().stream().filter(i->i.getId().equals(itemId)).findFirst().orElseThrow();
+        assertEquals("Chocolate",chocolate.getNome());assertEquals(0,new BigDecimal("3").compareTo(chocolate.getPrecoExtra()));
+    }
+    @Autowired EnderecoRepository enderecos;
+    @Test void novoEnderecoIgnoraIdECoordenadasDoCliente() throws Exception {
+        var vitima=new Cliente();vitima.setTelefone("86"+Math.abs(UUID.randomUUID().hashCode()));vitima.setPassword("test");
+        var perfilVitima=new ClientePerfil();perfilVitima.setCliente(vitima);perfilVitima.setNomeCompleto("Vítima");perfilVitima.setTelefone(vitima.getTelefone());perfilVitima.setEmail("vitima@test.local");vitima.setPerfil(perfilVitima);
+        var alvo=new Endereco();alvo.setPerfil(perfilVitima);alvo.setCliente(vitima);alvo.setLogradouro("Rua da Vítima");alvo.setPadrao(true);perfilVitima.getEnderecos().add(alvo);clientes.saveAndFlush(vitima);
+        Long alvoId=perfilVitima.getEnderecos().getFirst().getId();
+        mvc.perform(post("/api/enderecos").header("Authorization","Bearer "+client).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"id\":"+alvoId+",\"logradouro\":\"Rua do Atacante\",\"numero\":\"1\",\"latitude\":-3.7,\"longitude\":-38.5,\"ativo\":true}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.not(alvoId.intValue())));
+        var original=enderecos.findById(alvoId).orElseThrow();
+        assertEquals("Rua da Vítima",original.getLogradouro());assertEquals(vitima.getId(),original.getPerfil().getCliente().getId());
+        var novo=enderecos.findByPerfilClienteId(cliente.getId()).stream().filter(e->"Rua do Atacante".equals(e.getLogradouro())).findFirst().orElseThrow();
+        assertNull(novo.getLatitude());assertNull(novo.getLongitude());
+    }
+}

@@ -177,7 +177,9 @@ export default function PaymentAndDeliverySelector({
   trocoPara,
   setTrocoPara,
   enderecoId,
+  pagamentoOnline = null,
 }) {
+  const semOnline = pagamentoOnline === false;
   const [payOnModalOpen, setPayOnModalOpen] = useState(false);
   const [selectedPayOnTemp, setSelectedPayOnTemp] = useState(null); // DEBIT/CREDIT/CASH (temporário no modal)
 
@@ -278,7 +280,13 @@ export default function PaymentAndDeliverySelector({
         subtitle="Escolha como pagar"
         right={<Pill tone={tipoPagamento ? "ok" : "warn"}>{payTitle}</Pill>}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {semOnline && (
+          <p className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            Este restaurante ainda não aceita pagamento online. Pague na entrega ou na retirada.
+          </p>
+        )}
+        <div className={`grid grid-cols-1 gap-3 ${semOnline ? "" : "sm:grid-cols-3"}`}>
+          {!semOnline && <>
           <OptionButton
             active={tipoPagamento === "PIX"}
             onClick={() => {
@@ -304,6 +312,7 @@ export default function PaymentAndDeliverySelector({
             label="Cartão"
             tone="blue"
           />
+          </>}
 
           {/* Na entrega abre MODAL */}
           <OptionButton

@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -11,12 +13,12 @@ export default function PedidoSucessoPage() {
   const fetchPedido = async () => {
     try {
       const token = localStorage.getItem("token"); // JWT armazenado
-      const userRes = await fetch(`${import.meta.env.VITE_API_URL}/usuarios/me`, {
+      const userRes = await fetch(`${API_BASE_URL}/usuarios/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const usuario = await userRes.json();
 
-      const pedidoRes = await fetch(`${import.meta.env.VITE_API_URL}/pedidos/public/${pedidoId}`, {
+      const pedidoRes = await fetch(`${API_BASE_URL}/pedidos/public/${pedidoId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!pedidoRes.ok) throw new Error("Pedido não encontrado");

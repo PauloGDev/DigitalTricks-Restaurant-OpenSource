@@ -10,6 +10,10 @@ import java.util.List;
 @Entity
 @Table(name = "produto_opcional_grupo")
 public class ProdutoOpcionalGrupo {
+    private Boolean remocao = false;
+    public boolean isRemocao() { return Boolean.TRUE.equals(remocao); }
+    public void setRemocao(Boolean value) { remocao = value; }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

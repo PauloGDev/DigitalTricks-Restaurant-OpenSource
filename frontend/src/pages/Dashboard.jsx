@@ -309,15 +309,17 @@ const Dashboard = () => {
                       </span>
                     </div>
 
-                    <p
-                      className={[
-                        "mt-2 max-w-2xl text-sm leading-relaxed",
-                        isDark ? "text-white/55" : "text-zinc-600",
-                      ].join(" ")}
-                    >
-                      Gerencie {sectionDescription} com uma interface mais rápida,
-                      organizada e preparada para operação diária.
-                    </p>
+                    {section !== "pedidos" && (
+                      <p
+                        className={[
+                          "mt-2 max-w-2xl text-sm leading-relaxed",
+                          isDark ? "text-white/55" : "text-zinc-600",
+                        ].join(" ")}
+                      >
+                        Gerencie {sectionDescription} com uma interface mais rápida,
+                        organizada e preparada para operação diária.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -459,7 +461,7 @@ const Dashboard = () => {
                                       isDark ? "text-white/40" : "text-zinc-500",
                                     ].join(" ")}
                                   >
-                                    Total: {formatCurrency(n.total)}
+                                    {n.status ? `Status: ${n.status}` : "Consulte os detalhes do pedido"}
                                   </p>
                                 </div>
 
@@ -477,7 +479,7 @@ const Dashboard = () => {
                     )}
                   </div>
 
-                  <button
+                  {section !== "pedidos" && <button
                     type="button"
                     onClick={() => changeSection("pedidos")}
                     className={[
@@ -490,7 +492,7 @@ const Dashboard = () => {
                     ].join(" ")}
                   >
                     Ir para pedidos
-                  </button>
+                  </button>}
                 </div>
               </div>
             </div>
@@ -504,7 +506,7 @@ const Dashboard = () => {
                 : "border-zinc-200 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.06)]",
             ].join(" ")}
           >
-            <div
+            {section !== "pedidos" && <div
               className={[
                 "border-b px-5 py-4 sm:px-6",
                 isDark ? "border-white/10" : "border-zinc-100",
@@ -536,7 +538,7 @@ const Dashboard = () => {
                   {new Date().toLocaleDateString("pt-BR")}
                 </span>
               </div>
-            </div>
+            </div>}
 
             <div className="p-4 sm:p-6">{renderSection}</div>
           </div>

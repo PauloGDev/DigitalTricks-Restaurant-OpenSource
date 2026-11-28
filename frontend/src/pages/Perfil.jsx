@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,7 +18,7 @@ import { useAuth } from "../context/AuthContext";
 import PageTitle from "../context/PageTitle";
 import { toast } from "react-toastify";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 
 const formatPhone = (phone) => {
   if (!phone) return "";

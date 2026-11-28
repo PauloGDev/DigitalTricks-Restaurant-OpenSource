@@ -1,9 +1,11 @@
+import { apiFetch as fetch } from "./http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation, matchPath } from "react-router-dom";
 
 const CarrinhoContext = createContext();
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 const STORAGE_KEY = "carrinho_local";
 const SYNCED_FLAG = "carrinho_synced_flag";
 const MESA_KEY = "carrinho_mesa";

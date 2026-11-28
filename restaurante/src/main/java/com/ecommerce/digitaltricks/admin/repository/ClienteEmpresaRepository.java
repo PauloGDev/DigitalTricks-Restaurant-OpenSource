@@ -22,6 +22,10 @@ public interface ClienteEmpresaRepository extends JpaRepository<ClienteEmpresa, 
 
     Optional<ClienteEmpresa> findByClienteIdAndEmpresaId(Long clienteId, Long empresaId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select ce from ClienteEmpresa ce where ce.cliente.id = :clienteId and ce.empresa.id = :empresaId")
+    Optional<ClienteEmpresa> buscarParaAtualizar(@Param("clienteId") Long clienteId, @Param("empresaId") Long empresaId);
+
     boolean existsByClienteIdAndEmpresaId(Long clienteId, Long empresaId);
 
     List<ClienteEmpresa> findByEmpresaIdAndAtivoTrue(Long empresaId);

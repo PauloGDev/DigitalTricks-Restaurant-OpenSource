@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/clientes/auth")
-@CrossOrigin(origins = "*")
 public class ClienteAuthController {
 
     private final ClienteRepository clienteRepository;
@@ -101,9 +100,8 @@ public class ClienteAuthController {
         Cliente cliente = clienteRepository.findByTelefone(telefone)
                 .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
 
-        authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(telefone, req.password())
-        );
+        if (cliente.getStatus()!=com.ecommerce.digitaltricks.admin.enums.StatusUsuario.ATIVO || !passwordEncoder.matches(req.password(),cliente.getPassword()))
+            throw new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas");
 
         String token = jwtUtil.generateClienteToken(cliente.getId(), cliente.getTelefone());
 

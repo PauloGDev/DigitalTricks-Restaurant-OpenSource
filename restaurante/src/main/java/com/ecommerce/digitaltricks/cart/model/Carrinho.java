@@ -14,7 +14,8 @@ import java.util.Optional;
 @Table(
         name = "carrinho",
         uniqueConstraints = {
-                @UniqueConstraint(columnNames = {"cliente_id", "empresa_id"})
+                @UniqueConstraint(columnNames = {"cliente_id", "empresa_id"}),
+                @UniqueConstraint(columnNames = {"session_id", "empresa_id"})
         }
 )
 public class Carrinho {
@@ -25,8 +26,8 @@ public class Carrinho {
 
     private String sessionId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cliente_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

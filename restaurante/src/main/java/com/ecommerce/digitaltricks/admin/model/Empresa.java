@@ -17,6 +17,19 @@ import java.util.Map;
 @Entity
 @Table(name = "empresas")
 public class Empresa {
+    private Boolean fidelidadeAtiva = true;
+    public Boolean getFidelidadeAtiva() { return fidelidadeAtiva; }
+    public void setFidelidadeAtiva(Boolean value) { this.fidelidadeAtiva = value; }
+    private Integer pontosPorPedido = 1;
+    public Integer getPontosPorPedido() { return pontosPorPedido; }
+    public void setPontosPorPedido(Integer value) { this.pontosPorPedido = value; }
+    private java.math.BigDecimal pontosPorValor = java.math.BigDecimal.ZERO;
+    public java.math.BigDecimal getPontosPorValor() { return pontosPorValor; }
+    public void setPontosPorValor(java.math.BigDecimal value) { this.pontosPorValor = value; }
+    private String mensagemBoasVindas = "Bem-vindo ao nosso programa de fidelidade!";
+    public String getMensagemBoasVindas() { return mensagemBoasVindas; }
+    public void setMensagemBoasVindas(String value) { this.mensagemBoasVindas = value; }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

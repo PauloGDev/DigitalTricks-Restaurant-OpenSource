@@ -14,5 +14,6 @@ public record ProdutoOpcionalGrupoDTO(
         boolean ativo,
         Integer ordem,
         List<ProdutoOpcionalItemDTO> itens,
-        String tipoGrupo
+        String tipoGrupo,
+        boolean remocao
 ) {}

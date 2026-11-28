@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -69,7 +70,7 @@ export default function PedidosRestauranteModal({ slug, onClose }) {
       return;
     }
 
-    const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+    const base = (API_BASE_URL || "").replace(/\/$/, "");
     const apiUrl = base.endsWith("/api") ? base : `${base}/api`;
     const url = `${apiUrl}/restaurantes/${slug}/pedidos/me`;
     console.log("[PedidosRestauranteModal] slug:", slug, "| url:", url);

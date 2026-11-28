@@ -18,7 +18,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/empresas/{empresaId}/cupons")
-@CrossOrigin(origins = "*")
 public class CupomController {
 
     private final CupomRepository cupomRepository;

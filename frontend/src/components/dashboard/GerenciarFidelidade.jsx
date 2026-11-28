@@ -1,8 +1,10 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 ﻿import { useEffect, useMemo, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Star, Trophy, Target, Settings, RefreshCw, Save, Plus, Trash2, Award, Users, Gift, ToggleLeft, ToggleRight, Package, Percent, DollarSign, Calendar, Edit, Check, X } from "lucide-react";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+const API_URL = API_BASE_URL || "";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 14 },
@@ -93,12 +95,9 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
       const niveis = await response.json();
 
-      setConfig({
-        ativo: true,
-        pontosPorPedido: 1,
-        pontosPorValor: 0,
-        mensagemBoasVindas: "Bem-vindo ao nosso programa de fidelidade!",
-      });
+      const configRes = await fetch(`${API_URL}/admin/empresas/${empresaId}/fidelidade/config`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!configRes.ok) throw new Error("Falha ao carregar configuração");
+      setConfig(await configRes.json());
       setLevels(Array.isArray(niveis) && niveis.length > 0 ? niveis : initialLevels);
       setLoading(false);
     } catch (err) {
@@ -123,12 +122,14 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     try {
       const token = localStorage.getItem("token");
 
-      // TODO: Salvar configuracao na API quando endpoint existir
-      // Por enquanto, simular salvamento
-      setTimeout(() => {
-        setMensagem("Configuracao salva com sucesso!");
-        setSalvando(false);
-      }, 800);
+      const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+      const response = await fetch(`${API_URL}/admin/empresas/${empresaId}/fidelidade/config`, { method: "PUT", headers, body: JSON.stringify(config) });
+      if (!response.ok) throw new Error("Não foi possível salvar a configuração");
+      const niveisRes = await fetch(`${API_URL}/admin/empresas/${empresaId}/niveis-fidelidade`, { method: "PUT", headers, body: JSON.stringify(levels) });
+      if (!niveisRes.ok) throw new Error("Configuração salva, mas houve falha ao salvar níveis");
+      setLevels(await niveisRes.json());
+      setMensagem("Configuração e níveis salvos com sucesso!");
+      setSalvando(false);
     } catch (err) {
       setErro("Erro ao salvar: " + err.message);
       setSalvando(false);
@@ -199,44 +200,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     } catch (err) {
       console.error("Erro ao carregar recompensas:", err);
       setErro("Falha ao carregar recompensas. Verifique sua conexao.");
-      // Fallback para mock data em desenvolvimento
-      if (API_URL.includes('localhost') || API_URL === '') {
-        setRecompensas([
-          {
-            id: 1,
-            nome: "10% de desconto",
-            descricao: "Desconto em qualquer pedido",
-            tipo: "DESCONTO_PERCENTUAL",
-            valorPontos: 10,
-            descontoPercentual: 10,
-            descontoValorFixo: null,
-            produtoId: null,
-            imagemUrl: "",
-            ativo: true,
-            estoque: 0,
-            estoqueUtilizado: 5,
-            dataInicio: null,
-            dataFim: null
-          },
-          {
-            id: 2,
-            nome: "Coca-Cola Gratis",
-            descricao: "Refrigerante 350ml",
-            tipo: "PRODUTO_GRATIS",
-            valorPontos: 5,
-            descontoPercentual: null,
-            descontoValorFixo: null,
-            produtoId: 123,
-            produtoNome: "Coca-Cola 350ml",
-            imagemUrl: "",
-            ativo: true,
-            estoque: 50,
-            estoqueUtilizado: 12,
-            dataInicio: null,
-            dataFim: null
-          }
-        ]);
-      }
+      setRecompensas([]);
     } finally {
       setCarregandoRecompensas(false);
     }
@@ -512,24 +476,9 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      // TODO: Implementar endpoint de estatisticas
-      // Por enquanto, usar valores calculados das recompensas
-      // Quando endpoint existir:
-      // const response = await fetch(`${API_URL}/admin/empresas/${empresaId}/fidelidade/estatisticas`, {
-      //   headers: { 'Authorization': `Bearer ${token}` }
-      // });
-      // const data = await response.json();
-      // setEstatisticas(data);
-
-      // Calcular com base nas recompensas (temporario)
-      const recompensasResgatadas = recompensas.reduce((sum, r) => sum + (r.estoqueUtilizado || 0), 0);
-
-      setEstatisticas({
-        totalClientes: 124, // Mock - buscar do backend
-        clientesAtivos: 89, // Mock - buscar do backend
-        pontosDistribuidos: 456, // Mock - buscar do backend
-        recompensasResgatadas
-      });
+      const response = await fetch(`${API_URL}/admin/empresas/${empresaId}/fidelidade/estatisticas`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error("Não foi possível carregar as estatísticas");
+      setEstatisticas(await response.json());
     } catch (err) {
       console.error("Erro ao buscar estatisticas:", err);
     }

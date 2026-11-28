@@ -1,62 +1,23 @@
 package com.ecommerce.digitaltricks.order.service;
-
-import com.ecommerce.digitaltricks.order.dto.pedido.PedidoNotificacaoDTO;
 import com.ecommerce.digitaltricks.order.model.Pedido;
-import com.ecommerce.digitaltricks.admin.model.UsuarioEmpresa;
-import com.ecommerce.digitaltricks.admin.repository.UsuarioEmpresaRepository;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.support.*;
 import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
+import java.util.*;
 @Service
 public class NotificacaoPedidoService {
-
-    private final SimpMessagingTemplate messagingTemplate;
-    private final UsuarioEmpresaRepository usuarioEmpresaRepository;
-
-    public NotificacaoPedidoService(
-            SimpMessagingTemplate messagingTemplate,
-            UsuarioEmpresaRepository usuarioEmpresaRepository
-    ) {
-        this.messagingTemplate = messagingTemplate;
-        this.usuarioEmpresaRepository = usuarioEmpresaRepository;
-    }
-
-    public void notificarNovoPedido(Pedido pedido) {
-        PedidoNotificacaoDTO dto = new PedidoNotificacaoDTO(
-                UUID.randomUUID(),
-                pedido.getId(),
-                pedido.getEmpresa().getId(),
-                pedido.getNomeCompleto(),
-                pedido.getTotal(),
-                pedido.getStatus(),
-                "Novo pedido recebido!",
-                Instant.now()
-        );
-
-        List<UsuarioEmpresa> vinculados = usuarioEmpresaRepository
-                .findAllByEmpresaIdAndAtivoTrue(pedido.getEmpresa().getId());
-
-        System.out.println("=== WS NOVO PEDIDO ===");
-        System.out.println("Pedido: " + pedido.getId());
-        System.out.println("Empresa: " + pedido.getEmpresa().getId());
-        System.out.println("Vinculados ativos: " + vinculados.size());
-
-        for (UsuarioEmpresa ue : vinculados) {
-            if (ue.getUsuario() == null || ue.getUsuario().getUsername() == null) {
-                System.out.println("Usuário inválido no vínculo");
-                continue;
-            }
-
-            System.out.println("Enviando para username: " + ue.getUsuario().getUsername());
-
-            messagingTemplate.convertAndSend(
-                    "/topic/pedidos",
-                    dto
-            );
-        }
+    private final SimpMessagingTemplate messaging;
+    public NotificacaoPedidoService(SimpMessagingTemplate messaging) { this.messaging=messaging; }
+    public void notificarNovoPedido(Pedido pedido) { notificarAtualizacao(pedido,"NOVO"); }
+    public void notificarAtualizacao(Pedido pedido,String tipo) {
+        // Canal compartilhado pela equipe: eventos não transportam valores financeiros.
+        var dto=Map.of("notificationId",UUID.randomUUID().toString(),"pedidoId",pedido.getId(),"empresaId",pedido.getEmpresa().getId(),
+                "status",pedido.getStatus().name(),"tipo",tipo,"mensagem","Pedido atualizado","criadaEm",Instant.now().toString());
+        String destino="/topic/empresas/"+pedido.getEmpresa().getId()+"/pedidos";
+        Runnable enviar=() -> messaging.convertAndSend(destino,dto);
+        if(TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCommit() { enviar.run(); }
+        }); else enviar.run();
     }
 }

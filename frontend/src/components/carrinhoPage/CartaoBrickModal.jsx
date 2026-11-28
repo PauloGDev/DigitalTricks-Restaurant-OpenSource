@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL, MP_PUBLIC_KEY } from "../../config/apiConfig.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { initMercadoPago, CardPayment } from "@mercadopago/sdk-react";
@@ -25,16 +27,21 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
       if (empresaId) {
         try {
           const res = await fetch(
-            `${import.meta.env.VITE_API_URL}/empresas/${empresaId}/mp/public-key`,
+            `${API_BASE_URL}/empresas/${empresaId}/mp/public-key`,
             { headers: { Authorization: `Bearer ${tokenJwt}` } }
           );
           if (res.ok) {
             const data = await res.json();
+            if (data?.pagamentoOnline === false) {
+              showNotification("Este restaurante ainda não aceita pagamento online. Escolha pagar na entrega ou na retirada.", "error");
+              return;
+            }
             if (data?.publicKey) key = data.publicKey;
+            // A chave do .env do frontend é da conta da plataforma: só vale quando o backend usa essa mesma conta.
+            else if (data?.usandoContaGlobal) key = MP_PUBLIC_KEY;
           }
-        } catch (e) { /* fallback */ }
+        } catch (e) { /* sem chave: o Brick não é exibido */ }
       }
-      if (!key) key = import.meta.env.VITE_MP_PUBLIC_KEY;
       if (!key) return;
 
       mpKeyRef.current = key;
@@ -56,7 +63,7 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
       try {
         setLoading(true);
         const res = await fetch(
-          `${import.meta.env.VITE_API_URL}/pedidos/${pedidoId}`,
+          `${API_BASE_URL}/pedidos/${pedidoId}`,
           { headers: { Authorization: `Bearer ${tokenJwt}` } }
         );
 
@@ -105,21 +112,18 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
       // payment_type_id nativo do Brick (credit_card ou debit_card)
       const paymentTypeId = formData.payment_type_id || "credit_card";
 
-      console.log("[CARTAO] formData:", formData);
-      console.log("[CARTAO] paymentTypeId (do Brick):", paymentTypeId);
-
+      // Não registrar formData/payload no console: contêm o token do cartão e o CPF.
       const payload = {
         token: formData.token,
         installments: formData.installments || 1,
         paymentMethodId: formData.payment_method_id,
         paymentTypeId: paymentTypeId,
         issuerId: formData.issuer_id || null,
+        cpf: formData.payer?.identification?.number || null,
       };
 
-      console.log("[CARTAO] payload:", JSON.stringify(payload));
-
       const res = await fetch(
-        `${import.meta.env.VITE_API_URL}/pagamentos/${pedidoId}/cartao`,
+        `${API_BASE_URL}/pagamentos/${pedidoId}/cartao`,
         {
           method: "POST",
           headers: {
@@ -132,7 +136,9 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
 
       if (!res.ok) {
         const t = await res.text().catch(() => "");
-        throw new Error(t || "Erro ao processar cartão");
+        let mensagem = t;
+        try { const j = JSON.parse(t); mensagem = j.message || j.erro || t; } catch { /* texto simples */ }
+        throw new Error(mensagem || "Erro ao processar cartão");
       }
 
       const data = await res.json();

@@ -66,7 +66,11 @@ public class ClienteEmpresaService {
                 )
         );
         clienteEmpresa.setUltimoPedidoEm(pedido.getData());
-        clienteEmpresa.setPontosFidelidade(pontosAtual + 1);
+        int ganhos = Boolean.TRUE.equals(pedido.getEmpresa().getFidelidadeAtiva())
+            ? Math.addExact(pedido.getEmpresa().getPontosPorPedido(), pedido.getTotal()
+                .multiply(pedido.getEmpresa().getPontosPorValor()).setScale(0, java.math.RoundingMode.DOWN).intValueExact()) : 0;
+        clienteEmpresa.setPontosFidelidade(Math.addExact(pontosAtual, ganhos));
+        pedido.setPontosCreditados(ganhos);
 
         pedido.setFidelidadeProcessada(true);
         pedido.setFidelidadeEstornada(false);
@@ -103,7 +107,7 @@ public class ClienteEmpresaService {
         // tenha passado por mais de uma reconciliacao.
         clienteEmpresa.setTotalPedidos(Math.max(0, totalPedidosAtual - 1));
         clienteEmpresa.setTotalGasto(totalGastoAtual.subtract(valorPedido).max(BigDecimal.ZERO));
-        clienteEmpresa.setPontosFidelidade(Math.max(0, pontosAtual - 1));
+        clienteEmpresa.setPontosFidelidade(Math.max(0, pontosAtual - (pedido.getPontosCreditados() == null ? 1 : pedido.getPontosCreditados())));
         pedido.setFidelidadeEstornada(true);
 
         clienteEmpresaRepository.save(clienteEmpresa);

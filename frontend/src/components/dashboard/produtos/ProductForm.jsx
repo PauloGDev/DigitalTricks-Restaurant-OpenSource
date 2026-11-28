@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../../context/http.js";
+import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
 import {
   PlusCircle,
@@ -85,6 +87,7 @@ const normalizeGrupoFromApi = (grupo, index) => ({
       ? Number(grupo.ordem)
       : index + 1,
   tipoGrupo: grupo?.tipoGrupo || "OPCIONAL_SELECAO",
+  remocao: grupo?.remocao === true,
   itens: Array.isArray(grupo?.itens)
     ? grupo.itens.map((item, itemIndex) => ({
         id: item?.id ?? null,
@@ -117,6 +120,7 @@ const normalizeGrupoToPayload = (grupo, index) => ({
   ativo: grupo.ativo !== false,
   ordem: Number(grupo.ordem || index + 1),
   tipoGrupo: grupo.tipoGrupo || "OPCIONAL_SELECAO",
+  remocao: grupo.remocao === true,
   itens: Array.isArray(grupo.itens)
     ? grupo.itens.map((item, itemIndex) => ({
         id: item.id || null,
@@ -248,7 +252,7 @@ const clearDraft = () => {
 
 const ProductForm = ({ empresaId, produtoInicial = null, onSaved, onCancel }) => {
   const { showNotification } = useNotification();
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const [theme, setTheme] = useState(getThemeState());
   const [errors, setErrors] = useState([]);

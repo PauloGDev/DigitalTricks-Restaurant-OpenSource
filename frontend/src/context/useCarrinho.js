@@ -1,7 +1,9 @@
+import { apiFetch as fetch } from "./http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 // src/hooks/useCarrinho.js
 import { useState, useEffect } from "react";
 
-const API = `${import.meta.env.VITE_API_URL || "http://localhost:8080/api"}/carrinho`;
+const API = `${API_BASE_URL || "http://localhost:8080/api"}/carrinho`;
 
 // monta headers sempre que precisar
 const defaultOptions = (method = "GET") => ({
@@ -85,7 +87,7 @@ const finalizarCompra = async (usuarioId) => {
   if (!carrinhoId) return;
   try {
     const res = await fetch(
-      `${import.meta.env.VITE_API_URL || "http://localhost:8080/api"}/checkout/${usuarioId}`,
+      `${API_BASE_URL || "http://localhost:8080/api"}/checkout/${usuarioId}`,
       defaultOptions("POST")
     );
     if (!res.ok) throw new Error("Erro ao finalizar compra");

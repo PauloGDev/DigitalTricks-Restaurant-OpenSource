@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -49,7 +51,7 @@ export default function LoginAdmin() {
     authLogout();
     navigate("/dashboard/login", { replace: true });
   };
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   useEffect(() => {
     if (msg) msgRef.current?.scrollIntoView({ behavior: "smooth" });

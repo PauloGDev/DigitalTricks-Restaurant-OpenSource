@@ -1,118 +1,36 @@
 import { createContext, useContext, useEffect, useState } from "react";
-
+import { API_BASE_URL } from "../config/apiConfig.js";
+import { refreshSession } from "./http.js";
 const AuthContext = createContext();
-
-const parseJwt = (token) => {
-  try {
-    return JSON.parse(atob(token.split(".")[1]));
-  } catch {
-    return null;
-  }
-};
-
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loadingAuth, setLoadingAuth] = useState(true);
-
+function decode(token) { try { return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); } catch { return null; } }
+export function AuthProvider({ children }) {
+  const [user,setUser]=useState(null); const [loadingAuth,setLoadingAuth]=useState(true);
+  const apply = token => {
+    const d=decode(token); if (!d) return;
+    const next={ token, id:d.id, username:d.sub, roles:d.roles||[], empresaId:d.empresaId||null, papel:d.papel||null, exp:d.exp };
+    localStorage.setItem("token",token);localStorage.setItem("user",JSON.stringify(next));
+    if (next.empresaId) localStorage.setItem("empresaId",String(next.empresaId)); else localStorage.removeItem("empresaId");
+    setUser(next);
+  };
+  const clear = () => { for (const key of ["token","user","empresaId"]) localStorage.removeItem(key);setUser(null); };
+  const logout = async () => { clear(); await window.fetch(`${API_BASE_URL}/auth/logout`,{method:"POST",credentials:"include"}).catch(()=>{}); };
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      setLoadingAuth(false);
-      return;
-    }
-
-    const decoded = parseJwt(token);
-
-    if (!decoded || decoded.exp * 1000 <= Date.now()) {
-      logout();
-      setLoadingAuth(false);
-      return;
-    }
-
-    // Token localmente válido — validar no backend se o usuário ainda existe
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
-    const userData = {
-      token,
-      id: decoded.id,
-      username: decoded.sub,
-      roles: decoded.roles || [],
-      empresaId: decoded.empresaId || null,
-      exp: decoded.exp,
+    let active=true;
+    const restore=async()=>{
+      try { const token=localStorage.getItem("token"); const d=decode(token);
+        if (d && d.exp*1000>Date.now()) { if(active) apply(token); }
+        else { const fresh=await refreshSession();if(active)apply(fresh); }
+      } catch { if(active)clear(); } finally { if(active)setLoadingAuth(false); }
     };
-
-    fetch(`${apiUrl}/auth/validate`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "ngrok-skip-browser-warning": "true",
-      },
-      signal: controller.signal,
-    })
-      .then((res) => {
-        clearTimeout(timeout);
-        if (res.status === 401) {
-          // Token realmente inválido no backend → limpa sessão
-          logout();
-        } else {
-          // 500 ou outro erro do servidor → mantém sessão (backend pode estar instável)
-          setUser(userData);
-          localStorage.setItem("user", JSON.stringify(userData));
-          if (decoded.empresaId) {
-            localStorage.setItem("empresaId", String(decoded.empresaId));
-          }
-        }
-        return null;
-      })
-      .catch((_err) => {
-        // Erro de rede ou timeout → mantém sessão como fallback
-        setUser(userData);
-        localStorage.setItem("user", JSON.stringify(userData));
-        if (decoded.empresaId) {
-          localStorage.setItem("empresaId", String(decoded.empresaId));
-        }
-      })
-      .finally(() => {
-        setLoadingAuth(false);
-      });
-  }, []);
-
-  const login = (token) => {
-    localStorage.setItem("token", token);
-
-    const decoded = parseJwt(token);
-
-    const userData = {
-      token,
-      id: decoded?.id,
-      username: decoded?.sub,
-      roles: decoded?.roles || [],
-      empresaId: decoded?.empresaId || null,
-      exp: decoded?.exp,
-    };
-
-    localStorage.setItem("user", JSON.stringify(userData));
-    // Espelhar empresaId em chave própria para compatibilidade
-    if (decoded?.empresaId) {
-      localStorage.setItem("empresaId", String(decoded.empresaId));
-    }
-    setUser(userData);
-  };
-
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("empresaId");
-    setUser(null);
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, login, logout, loadingAuth }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-export const useAuth = () => useContext(AuthContext);
+    restore();const update=()=>{const token=localStorage.getItem("token");if(token)apply(token);else clear();};
+    window.addEventListener("auth-token",update);window.addEventListener("storage",update);
+    return()=>{active=false;window.removeEventListener("auth-token",update);window.removeEventListener("storage",update);};
+  },[]);
+  useEffect(()=>{
+    if(!user?.exp)return;
+    const timer=setTimeout(()=>refreshSession().catch(clear),Math.max(1000,user.exp*1000-Date.now()-60000));
+    return()=>clearTimeout(timer);
+  },[user?.exp]);
+  return <AuthContext.Provider value={{user,login:apply,logout,loadingAuth}}>{children}</AuthContext.Provider>;
+}
+export const useAuth=()=>useContext(AuthContext);

@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../../context/http.js";
+import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -1050,7 +1052,7 @@ const GerenciarCupons = ({ isDark = true, user }) => {
   const [cupomEdit, setCupomEdit] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
   const empresaId = user?.empresaId;
   const empresaIdValido =
     empresaId && empresaId !== "null" && empresaId !== "undefined";

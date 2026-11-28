@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
@@ -84,6 +85,7 @@ const normalizeGrupoFromApi = (grupo, index) => ({
       ? Number(grupo.ordem)
       : index + 1,
   tipoGrupo: grupo?.tipoGrupo || "OPCIONAL_SELECAO",
+  remocao: grupo?.remocao === true,
   itens: Array.isArray(grupo?.itens)
     ? grupo.itens.map((item, itemIndex) => ({
         id: item?.id ?? null,
@@ -116,6 +118,7 @@ const normalizeGrupoToPayload = (grupo, index) => ({
   ativo: grupo.ativo !== false,
   ordem: Number(grupo.ordem || index + 1),
   tipoGrupo: grupo.tipoGrupo || "OPCIONAL_SELECAO",
+  remocao: grupo.remocao === true,
   itens: Array.isArray(grupo.itens)
     ? grupo.itens.map((item, itemIndex) => ({
         id: item.id || null,
@@ -215,7 +218,7 @@ function Toggle({ checked, onChange, isDark, disabled = false }) {
 
 const EditProductModal = ({ produto, onClose, onSaved }) => {
   const { showNotification } = useNotification();
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const [theme, setTheme] = useState(getThemeState());
   const [categoriasDisponiveis, setCategoriasDisponiveis] = useState([]);
@@ -619,7 +622,7 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
       }
 
       const res = await axios.put(
-        `${API_URL}/api/empresas/${empresaId}/produtos/${produto.id}`,
+        `${API_URL}/empresas/${empresaId}/produtos/${produto.id}`,
         data,
         {
           headers: {

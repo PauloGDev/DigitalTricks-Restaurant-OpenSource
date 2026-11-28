@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -208,7 +210,7 @@ export default function RestaurantPanelContent({ empresa, actions }) {
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef(null);
 
-  const API_URL_RAW = import.meta.env.VITE_API_URL || "";
+  const API_URL_RAW = API_BASE_URL || "";
   const base = API_URL_RAW.replace(/\/$/, "");
   const API_URL = base.endsWith("/api") ? base : `${base}/api`;
 

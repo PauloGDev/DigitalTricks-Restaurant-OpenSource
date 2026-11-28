@@ -54,9 +54,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String username = jwtUtil.extractUsername(jwt);
 
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                UserDetails userDetails = "CLIENTE".equals(jwtUtil.extractAllClaims(jwt).get("type")) ? userDetailsService.loadCliente(username) : userDetailsService.loadUserByUsername(username);
 
-                if (!jwtUtil.validateToken(jwt)) {
+                if (!userDetails.isEnabled() || !userDetails.isAccountNonLocked() || !jwtUtil.validateToken(jwt)) {
                     writeUnauthorized(response, "Token inválido ou expirado");
                     return;
                 }

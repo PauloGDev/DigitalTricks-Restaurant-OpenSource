@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -16,14 +18,14 @@ import UsuarioModalEdicao from "./usuarios/UsuarioModalEdicao";
 import ConfirmDialog from "./ConfirmDialog";
 import UsuarioPerfilModal from "./usuarios/UsuarioPerfilDrawer";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 
 const fadeUp = {
   hidden: { opacity: 0, y: 14 },
   show: { opacity: 1, y: 0, transition: { duration: 0.35 } },
 };
 
-const papeisPermitidos = ["DONO", "GERENTE", "ATENDENTE"];
+const papeisPermitidos = ["DONO", "GERENTE", "ATENDENTE", "ENTREGADOR"];
 
 const cx = (...classes) => classes.filter(Boolean).join(" ");
 

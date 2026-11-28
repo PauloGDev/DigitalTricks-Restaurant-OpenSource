@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/apiConfig.js";
 // src/components/CarrosselCategoriaSwiper.jsx
 import React, { useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -9,7 +10,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import axios from "axios";
 
 const CarrosselCategoria = ({ categoria, title }) => {
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
   const [produtos, setProdutos] = useState([]);
   const prevRef = useRef(null);
   const nextRef = useRef(null);

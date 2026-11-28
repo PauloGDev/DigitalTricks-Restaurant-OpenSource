@@ -1,9 +1,11 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import QRCode from "qrcode";
 import { QrCode, Download, Copy, ExternalLink, Plus, Trash2, Armchair } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = API_BASE_URL;
 
 function MesaQRCard({ slug, mesa, isDark, onRemove }) {
   const canvasRef = useRef(null);

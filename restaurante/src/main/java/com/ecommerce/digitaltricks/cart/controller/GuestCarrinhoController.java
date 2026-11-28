@@ -31,9 +31,9 @@ import java.util.*;
  * Para que funcione, o Carrinho precisa suportar carrinho sem cliente.
  * Adicione um campo `sessionId` na entity Carrinho.
  */
+@jakarta.transaction.Transactional
 @RestController
 @RequestMapping("/api/public/restaurantes/{slug}/carrinho")
-@CrossOrigin(origins = "*")
 public class GuestCarrinhoController {
 
     private final CarrinhoRepository carrinhoRepository;
@@ -63,7 +63,7 @@ public class GuestCarrinhoController {
     }
 
     private Carrinho buscarCarrinhoSession(String sessionId, Long empresaId) {
-        return carrinhoRepository.findBySessionId(sessionId)
+        return carrinhoRepository.findBySessionIdAndEmpresaId(validarSessao(sessionId), empresaId)
                 .orElseGet(() -> {
                     Carrinho c = new Carrinho();
                     c.setSessionId(sessionId);
@@ -86,7 +86,8 @@ public class GuestCarrinhoController {
             @RequestParam String sessionId
     ) {
         Empresa empresa = getEmpresaOrThrow(slug);
-        Optional<Carrinho> opt = carrinhoRepository.findBySessionId(sessionId);
+        Long empresaId = empresa.getId();
+        Optional<Carrinho> opt = carrinhoRepository.findBySessionIdAndEmpresaId(validarSessao(sessionId), empresaId);
 
         return opt.map(carrinho -> ResponseEntity.ok(carrinhoMapper.toDTO(carrinho)))
                   .orElseGet(() -> ResponseEntity.ok(null));
@@ -103,6 +104,7 @@ public class GuestCarrinhoController {
             @RequestBody CarrinhoAdicionarRequest request
     ) {
         Empresa empresa = getEmpresaOrThrow(slug);
+        Long empresaId = empresa.getId();
         Carrinho carrinho = buscarCarrinhoSession(sessionId, empresa.getId());
 
         Produto produto = produtoRepository.findById(request.getProdutoId())
@@ -114,6 +116,9 @@ public class GuestCarrinhoController {
                     HttpStatus.BAD_REQUEST, "Produto não pertence ao restaurante.");
         }
 
+        if (!produto.isAtivo() || request.getQuantidade() < 1 || request.getQuantidade() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Produto ou quantidade inválida");
+        }
         Variacao variacao = null;
         if (request.getVariacaoId() != null) {
             variacao = variacaoRepository.findById(request.getVariacaoId())
@@ -121,6 +126,9 @@ public class GuestCarrinhoController {
                             HttpStatus.NOT_FOUND, "Variação não encontrada"));
         }
 
+        if (variacao != null && !variacao.getProduto().getId().equals(produto.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Variação não pertence ao produto");
+        }
         // Usa o serviço existente via reflexão no sessionId
         // Ou implementa direto aqui:
         BigDecimal precoBase = (variacao != null && variacao.getPreco() != null)
@@ -175,7 +183,7 @@ public class GuestCarrinhoController {
             @PathVariable Long itemId,
             @RequestParam String sessionId
     ) {
-        Carrinho carrinho = encontrarCarrinhoPorItem(sessionId, itemId);
+        Carrinho carrinho = encontrarCarrinhoPorItem(slug, sessionId, itemId);
         carrinho.getItens().stream()
                 .filter(i -> i.getId().equals(itemId))
                 .findFirst()
@@ -192,7 +200,7 @@ public class GuestCarrinhoController {
             @PathVariable Long itemId,
             @RequestParam String sessionId
     ) {
-        Carrinho carrinho = encontrarCarrinhoPorItem(sessionId, itemId);
+        Carrinho carrinho = encontrarCarrinhoPorItem(slug, sessionId, itemId);
         carrinho.getItens().removeIf(i -> {
             if (!i.getId().equals(itemId)) return false;
             if (i.getQuantidade() > 1) {
@@ -214,7 +222,7 @@ public class GuestCarrinhoController {
             @PathVariable Long itemId,
             @RequestParam String sessionId
     ) {
-        Carrinho carrinho = encontrarCarrinhoPorItem(sessionId, itemId);
+        Carrinho carrinho = encontrarCarrinhoPorItem(slug, sessionId, itemId);
         carrinho.getItens().removeIf(i -> i.getId().equals(itemId));
 
         carrinho.calcularTotal();
@@ -227,12 +235,13 @@ public class GuestCarrinhoController {
             @PathVariable String slug,
             @RequestParam String sessionId
     ) {
-        carrinhoRepository.findBySessionId(sessionId).ifPresent(c -> {
+        Long empresaId = getEmpresaOrThrow(slug).getId();
+        carrinhoRepository.findBySessionIdAndEmpresaId(validarSessao(sessionId), empresaId).ifPresent(c -> {
             c.limparCarrinho();
             carrinhoRepository.save(c);
         });
 
-        return carrinhoRepository.findBySessionId(sessionId)
+        return carrinhoRepository.findBySessionIdAndEmpresaId(validarSessao(sessionId), empresaId)
                 .map(c -> ResponseEntity.ok(carrinhoMapper.toDTO(c)))
                 .orElse(ResponseEntity.ok(null));
     }
@@ -240,13 +249,15 @@ public class GuestCarrinhoController {
     // ---------- Helpers ----------
 
     @DeleteMapping
-    public ResponseEntity<Void> deletarCarrinhoGuest(@RequestParam String sessionId) {
-        carrinhoRepository.findBySessionId(sessionId).ifPresent(carrinhoRepository::delete);
+    public ResponseEntity<Void> deletarCarrinhoGuest(@PathVariable String slug, @RequestParam String sessionId) {
+        Long empresaId = getEmpresaOrThrow(slug).getId();
+        carrinhoRepository.findBySessionIdAndEmpresaId(validarSessao(sessionId), empresaId).ifPresent(carrinhoRepository::delete);
         return ResponseEntity.ok().build();
     }
 
-    private Carrinho encontrarCarrinhoPorItem(String sessionId, Long itemId) {
-        Carrinho carrinho = carrinhoRepository.findBySessionId(sessionId)
+    private Carrinho encontrarCarrinhoPorItem(String slug, String sessionId, Long itemId) {
+        Long empresaId = getEmpresaOrThrow(slug).getId();
+        Carrinho carrinho = carrinhoRepository.findBySessionIdAndEmpresaId(validarSessao(sessionId), empresaId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Carrinho não encontrado"));
 
@@ -259,6 +270,11 @@ public class GuestCarrinhoController {
         }
 
         return carrinho;
+    }
+
+    private String validarSessao(String sessionId) {
+        try { return UUID.fromString(sessionId).toString(); }
+        catch (Exception e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sessão inválida"); }
     }
 
     private String serializeJson(Object obj) {

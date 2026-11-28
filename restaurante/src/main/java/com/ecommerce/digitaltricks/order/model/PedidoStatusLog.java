@@ -9,6 +9,18 @@ import java.time.LocalDateTime;
 @Table(name = "pedido_status_log")
 public class PedidoStatusLog {
 
+    private String responsavel;
+    @Enumerated(EnumType.STRING)
+    private StatusPedido statusAnterior;
+    @Column(length = 500)
+    private String motivo;
+    public String getResponsavel() { return responsavel; }
+    public void setResponsavel(String value) { responsavel = value; }
+    public StatusPedido getStatusAnterior() { return statusAnterior; }
+    public void setStatusAnterior(StatusPedido value) { statusAnterior = value; }
+    public String getMotivo() { return motivo; }
+    public void setMotivo(String value) { motivo = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -14,5 +14,7 @@ public record PedidoRequestDTO(
         PagamentoNaEntregaDTO pagamentoNaEntrega, // obrigatório se PAY_ON_DELIVERY
         Long empresaId,
         String cpf,                       // obrigatório para PIX/CREDIT_CARD, opcional para PAY_ON_DELIVERY
-        Integer numeroMesa                // opcional, null = nao usa
+        Integer numeroMesa,
+        java.time.Instant agendadoPara,
+        @jakarta.validation.constraints.Size(max=500) String observacao
 ) {}

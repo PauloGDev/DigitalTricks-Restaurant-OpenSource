@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -111,7 +113,7 @@ export default function Register() {
   const navigate = useNavigate();
   const msgRef = useRef(null);
   const { login: authLogin } = useAuth();
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const setMsg = useCallback((text, type = "info") => {
     setMensagem(text);

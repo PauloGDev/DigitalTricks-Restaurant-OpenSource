@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -17,7 +19,7 @@ export default function AguardandoPagamentoPage() {
   const location = useLocation();
   const pedido = location.state || {};
 
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const pedidoId = pedido?.pedidoId ?? pedido?.id ?? null;
   const total = pedido?.total || 0;

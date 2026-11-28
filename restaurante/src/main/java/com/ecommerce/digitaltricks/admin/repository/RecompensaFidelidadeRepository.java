@@ -40,5 +40,9 @@ public interface RecompensaFidelidadeRepository extends JpaRepository<Recompensa
 
     Optional<RecompensaFidelidade> findByEmpresaAndId(Empresa empresa, Long id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from RecompensaFidelidade r where r.empresa = :empresa and r.id = :id")
+    Optional<RecompensaFidelidade> buscarParaResgate(@Param("empresa") Empresa empresa, @Param("id") Long id);
+
     long countByEmpresa(Empresa empresa);
 }

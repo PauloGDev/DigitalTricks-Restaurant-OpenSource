@@ -1,9 +1,10 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import CarrinhoItensSection from "./carrinhoPage/CarrinhoItensSection";
 import EnderecoSection from "./carrinhoPage/EnderecoSection";
-import usePagamentoHandler from "../hooks/UsePagamentoHandler";
 import useUsuarioLogado from "../hooks/UseUsuarioLogado";
 import { useNotification } from "../context/NotificationContext";
 import { useCarrinho } from "../context/CarrinhoContext";
@@ -33,7 +34,7 @@ export default function CarrinhoPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { showNotification } = useNotification();
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
 
   const [empresaId, setEmpresaId] = useState(null);
 
@@ -223,22 +224,6 @@ export default function CarrinhoPage() {
     );
   }, [itens.length, tipoEntrega, enderecoEntrega?.id, freteInfo, loading, loadingFrete, empresaId]);
 
-  usePagamentoHandler({
-    API_URL,
-    carrinho,
-    total: totalComFrete,
-    freteInfo: tipoEntrega === "DELIVERY" ? freteInfo : null,
-    enderecoEntrega: tipoEntrega === "RETIRADA" ? null : enderecoEntrega,
-    tipoEntrega,
-    usuarioData: usuario || {},
-    cpf,
-    telefone,
-    showNotification,
-    limparCarrinho: () => limparCarrinho(slug),
-    setPagando,
-    restauranteSlug: slug,
-    numeroMesa,
-  });
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">

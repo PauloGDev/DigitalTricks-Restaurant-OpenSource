@@ -37,6 +37,43 @@ public class MercadoPagoService {
     @Value("${mp.accessToken}")
     private String fallbackAccessToken;
 
+    /**
+     * Conta global da plataforma como recebedora quando o restaurante não conectou o Mercado Pago.
+     * Desligada por padrão: sem isso, o dinheiro de um restaurante caía na conta da plataforma sem aviso.
+     * Ligar (MP_PERMITIR_CONTA_GLOBAL=true) só em sandbox ou quando a plataforma repassa os valores por contrato.
+     */
+    @Value("${mp.permitir-conta-global:false}")
+    private boolean permitirContaGlobal;
+
+    /** Mensagem exibida ao cliente quando a loja não pode receber online. */
+    public static final String SEM_PAGAMENTO_ONLINE =
+            "Este restaurante ainda não aceita pagamento online. Escolha pagar na entrega ou na retirada.";
+
+    /** Indica se o restaurante pode receber PIX/cartão: conta própria conectada ou conta global autorizada. */
+    public boolean recebeOnline(String restauranteToken) {
+        if (restauranteToken != null && !restauranteToken.isBlank()) return true;
+        return usaContaGlobal(restauranteToken);
+    }
+
+    public boolean usaContaGlobal(String restauranteToken) {
+        return (restauranteToken == null || restauranteToken.isBlank())
+                && permitirContaGlobal && fallbackAccessToken != null && !fallbackAccessToken.isBlank();
+    }
+
+    /**
+     * Mesma tentativa com o mesmo cartão gera a mesma chave: duplo clique, reenvio do navegador ou retry de rede
+     * não criam uma segunda cobrança. Um novo cartão (novo token do Brick) gera nova chave e permite nova tentativa.
+     */
+    static String chaveIdempotenciaCartao(String externalReference, String cardToken) {
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(cardToken.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return "card-" + externalReference + "-" + java.util.HexFormat.of().formatHex(hash, 0, 12);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public MercadoPagoService(RestTemplateBuilder builder) {
         int connectTimeoutMs = (int) Duration.ofSeconds(8).toMillis();
         int responseTimeoutMs = (int) Duration.ofSeconds(20).toMillis();
@@ -76,10 +113,11 @@ public class MercadoPagoService {
     }
 
     private String resolveToken(String restauranteToken) {
-        // Se a empresa tiver credencial propria, ela tem prioridade sobre o
-        // token padrao configurado para o ambiente.
-        return (restauranteToken != null && !restauranteToken.isBlank())
-                ? restauranteToken : fallbackAccessToken;
+        // Credencial do restaurante sempre tem prioridade. A conta da plataforma só é usada
+        // quando explicitamente autorizada (mp.permitir-conta-global).
+        if (restauranteToken != null && !restauranteToken.isBlank()) return restauranteToken;
+        if (usaContaGlobal(restauranteToken)) return fallbackAccessToken;
+        throw new IllegalStateException(SEM_PAGAMENTO_ONLINE);
     }
 
     @SuppressWarnings("rawtypes")
@@ -137,7 +175,7 @@ public class MercadoPagoService {
         body.put("payer", payer);
         body.put("external_reference", externalReference);
 
-        String idemKey = "pix-" + externalReference + "-" + System.currentTimeMillis();
+        String idemKey = "pix-" + externalReference;
         log.info("Criando PIX MP externalReference={} amount={} payerEmail={}", externalReference, value, email);
 
         return exchangeForMap(
@@ -185,14 +223,14 @@ public class MercadoPagoService {
 
         String accessToken = resolveToken(restauranteAccessToken);
 
-        // Payer completo com nome completo (obrigatorio pelo MP para aprovar)
-        Map<String, Object> identification = new HashMap<>();
-        identification.put("type", "CPF");
-        identification.put("number", cpf != null && !cpf.isBlank() ? cpf.replaceAll("\\D", "") : "");
-
+        // CPF real do comprador (coletado pelo Brick ou informado no pedido). Sem CPF, a identificação é omitida:
+        // nunca enviar um CPF fictício.
         Map<String, Object> payer = new HashMap<>();
         payer.put("email", email);
-        payer.put("identification", identification);
+        String cpfDigits = cpf == null ? "" : cpf.replaceAll("\\D", "");
+        if (cpfDigits.length() == 11 && !cpfDigits.chars().allMatch(c -> c == cpfDigits.charAt(0))) {
+            payer.put("identification", Map.of("type", "CPF", "number", cpfDigits));
+        }
         if (payerFirstName != null && !payerFirstName.isBlank()) {
             payer.put("first_name", payerFirstName);
         }
@@ -237,7 +275,7 @@ public class MercadoPagoService {
         }
         body.put("additional_info", additionalInfo);
 
-        String idemKey = "card-" + externalReference + "-" + System.currentTimeMillis();
+        String idemKey = chaveIdempotenciaCartao(externalReference, token);
         log.info("Criando CARTÃO MercadoPago externalReference={} value={} installments={} paymentType={}",
                 externalReference, value, installments, paymentTypeId != null ? paymentTypeId : "auto");
 

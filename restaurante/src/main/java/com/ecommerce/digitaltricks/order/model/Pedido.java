@@ -19,6 +19,43 @@ import java.util.List;
 @Entity
 @Table(name = "pedido")
 public class Pedido {
+    @Column(length = 500)
+    private String observacao;
+    public String getObservacao() { return observacao; }
+    public void setObservacao(String value) {
+        if (value != null && value.length() > 500) throw new IllegalArgumentException("Observação geral deve ter até 500 caracteres");
+        observacao = value == null || value.isBlank() ? null : value.trim();
+    }
+    @Column(unique = true, length = 90)
+    private String chaveLancamento;
+    public String getChaveLancamento() { return chaveLancamento; }
+    public void setChaveLancamento(String value) { chaveLancamento = value; }
+    private Long entregadorUsuarioId = null;
+    public Long getEntregadorUsuarioId() { return entregadorUsuarioId; }
+    public void setEntregadorUsuarioId(Long value) { entregadorUsuarioId=value; }
+    private Double entregaLatitude = null;
+    public Double getEntregaLatitude() { return entregaLatitude; }
+    public void setEntregaLatitude(Double value) { entregaLatitude=value; }
+    private Double entregaLongitude = null;
+    public Double getEntregaLongitude() { return entregaLongitude; }
+    public void setEntregaLongitude(Double value) { entregaLongitude=value; }
+    private java.time.Instant localizacaoAtualizadaEm = null;
+    public java.time.Instant getLocalizacaoAtualizadaEm() { return localizacaoAtualizadaEm; }
+    public void setLocalizacaoAtualizadaEm(java.time.Instant value) { localizacaoAtualizadaEm=value; }
+    private java.time.Instant agendadoPara = null;
+    public java.time.Instant getAgendadoPara() { return agendadoPara; }
+    public void setAgendadoPara(java.time.Instant value) { agendadoPara=value; }
+    private Boolean agendamentoNotificado = true;
+    public Boolean getAgendamentoNotificado() { return agendamentoNotificado; }
+    public void setAgendamentoNotificado(Boolean value) { agendamentoNotificado=value; }
+
+    private Integer pontosCreditados = 0;
+    public Integer getPontosCreditados() { return pontosCreditados; }
+    public void setPontosCreditados(Integer value) { this.pontosCreditados = value; }
+
+
+    @jakarta.persistence.Version
+    private Long versao;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

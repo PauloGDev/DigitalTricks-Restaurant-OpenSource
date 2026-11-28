@@ -27,6 +27,9 @@ public class Usuario {
     private String email;
 
     private String resetToken;
+    private java.time.Instant resetTokenExpiresAt;
+    public java.time.Instant getResetTokenExpiresAt() { return resetTokenExpiresAt; }
+    public void setResetTokenExpiresAt(java.time.Instant value) { resetTokenExpiresAt=value; }
 
     @Enumerated(EnumType.STRING)
     private StatusUsuario status = StatusUsuario.ATIVO;

@@ -167,6 +167,7 @@ public class CarrinhoService {
             throw new RuntimeException("Opcionais inválidos");
         }
 
+        precoBase = produto.calcularPrecoComPromocao(precoBase);
         BigDecimal extras = calcularExtras(produto, opcionais);
         BigDecimal precoFinal = precoBase.add(extras);
 

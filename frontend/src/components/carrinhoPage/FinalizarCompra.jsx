@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotification } from "../../context/NotificationContext";
@@ -22,6 +24,7 @@ export default function FinalizarCompra({
   const navigate = useNavigate();
 
   const [tipoEntrega, setTipoEntrega] = useState(tipoEntregaProp);
+  const [agendadoPara, setAgendadoPara] = useState("");
   const [tipoPagamento, setTipoPagamento] = useState(null);
 
   useEffect(() => {
@@ -47,7 +50,22 @@ export default function FinalizarCompra({
   const [showCartaoModal, setShowCartaoModal] = useState(false);
 
   const getToken = () => localStorage.getItem("token");
-  const PEDIDOS_API = `${import.meta.env.VITE_API_URL}/restaurantes/${slug}/pedidos`;
+  const PEDIDOS_API = `${API_BASE_URL}/restaurantes/${slug}/pedidos`;
+
+  // null = ainda não sabemos (opções ficam visíveis; o servidor valida de qualquer forma).
+  const [pagamentoOnline, setPagamentoOnline] = useState(null);
+  useEffect(() => {
+    if (!empresaId) return;
+    let ativo = true;
+    fetch(`${API_BASE_URL}/empresas/${empresaId}/mp/public-key`, { headers: { Authorization: `Bearer ${getToken()}` } })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => { if (ativo && data) setPagamentoOnline(data.pagamentoOnline !== false); })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [empresaId]);
+  useEffect(() => {
+    if (pagamentoOnline === false && (tipoPagamento === "PIX" || tipoPagamento === "CREDIT_CARD")) setTipoPagamento(null);
+  }, [pagamentoOnline, tipoPagamento]);
 
   const trocoNumber = useMemo(() => {
     if (!precisaTroco) return null;
@@ -168,6 +186,7 @@ export default function FinalizarCompra({
 
     return {
       empresaId,
+      agendadoPara: agendadoPara ? new Date(agendadoPara).toISOString() : null,
       tipoEntrega,
       enderecoId: tipoEntrega === "DELIVERY" ? enderecoId : null,
       frete:
@@ -240,7 +259,7 @@ export default function FinalizarCompra({
       }
 
       const res = await fetch(
-        `${import.meta.env.VITE_API_URL}/pagamentos/${id}/pix`,
+        `${API_BASE_URL}/pagamentos/${id}/pix`,
         {
           method: "POST",
           headers: {
@@ -391,7 +410,11 @@ export default function FinalizarCompra({
     <div className="mt-8 space-y-4">
       {!pedidoCriado ? (
         <>
-          <PaymentAndDeliverySelector
+          <label className="mb-4 block text-sm font-semibold">Agendar pedido (opcional)
+        <input aria-label="Agendar pedido" type="datetime-local" value={agendadoPara} onChange={e=>setAgendadoPara(e.target.value)} className="mt-2 block w-full rounded-xl border p-3" />
+        <span className="mt-1 block text-xs text-zinc-500">Antecedência de 30 minutos a 7 dias. Deixe vazio para pedir agora.</span>
+      </label>
+      <PaymentAndDeliverySelector
             tipoEntrega={tipoEntrega}
             setTipoEntrega={handleTipoEntrega}
             tipoPagamento={tipoPagamento}
@@ -403,6 +426,7 @@ export default function FinalizarCompra({
             trocoPara={trocoPara}
             setTrocoPara={setTrocoPara}
             enderecoId={enderecoId}
+            pagamentoOnline={pagamentoOnline}
           />
 
           {/* CPF: obrigatório para PIX e Cartão */}
@@ -504,7 +528,7 @@ export default function FinalizarCompra({
               tokenJwt={getToken()}
               tipoEntrega={tipoEntrega}
               enderecoEntrega={tipoEntrega === "DELIVERY" ? enderecoEntrega : null}
-              total={carrinho?.total ?? totalComFrete}
+              total={carrinho?.total ?? null}
             />
           )}
 

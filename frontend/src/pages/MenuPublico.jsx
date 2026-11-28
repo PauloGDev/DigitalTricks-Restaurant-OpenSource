@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -100,7 +101,7 @@ const getPrecoPromocional = (produto) => {
 };
 
 const MenuPublico = () => {
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = API_BASE_URL;
   const USE_MOCK = String(import.meta.env.VITE_USE_MOCK) === "true";
 
   const api = useMemo(() => {

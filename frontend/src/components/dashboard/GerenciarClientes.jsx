@@ -1,8 +1,10 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Users, Mail, ShoppingBag, Wallet } from "lucide-react";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+const API_URL = API_BASE_URL || "";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 14 },

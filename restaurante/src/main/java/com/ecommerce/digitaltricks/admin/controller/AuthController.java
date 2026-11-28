@@ -28,9 +28,10 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")
 public class AuthController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ecommerce.digitaltricks.shared.security.PasswordRecoveryService recovery;
     private final AuthenticationManager authManager;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
@@ -209,41 +210,13 @@ public class AuthController {
     // ============================================================
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@RequestParam String email) throws MessagingException {
-        Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
-
-        String token = UUID.randomUUID().toString();
-        usuario.setResetToken(token);
-        usuarioRepository.save(usuario);
-
-        String resetLink = "https://sublimeperfumes.com.br/reset-password?token=" + token;
-
-        return ResponseEntity.ok("Email de recuperação enviado!");
+    public ResponseEntity<?> forgotPassword(@RequestParam String email) {
+        recovery.request(email); return ResponseEntity.ok("Se o email estiver cadastrado, você receberá as instruções.");
     }
-
     @PostMapping("/reset-password")
-    public ResponseEntity<?> resetPassword(@RequestParam String token,
-                                           @RequestParam String novaSenha) {
-        Optional<Usuario> optionalUsuario = usuarioRepository.findByResetToken(token);
-
-        if (optionalUsuario.isEmpty()) {
-            return ResponseEntity
-                    .badRequest()
-                    .body("Token inválido ou expirado.");
-        }
-
-        Usuario usuario = optionalUsuario.get();
-        usuario.setPassword(passwordEncoder.encode(novaSenha));
-        usuario.setResetToken(null);
-        usuarioRepository.save(usuario);
-
-        return ResponseEntity.ok("Senha alterada com sucesso!");
+    public ResponseEntity<?> resetPassword(@RequestParam String token,@RequestParam String novaSenha) {
+        recovery.reset(token,novaSenha);return ResponseEntity.ok("Senha alterada com sucesso!");
     }
-
-    // ============================================================
-    // =============== Helpers =====================================
-    // ============================================================
 
     private String gerarSlugUnico(String baseSlug) {
         String slug = baseSlug;

@@ -224,12 +224,13 @@ public class RecompensaFidelidadeService {
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado"));
 
         ClienteEmpresa clienteEmpresa = clienteEmpresaRepository
-                .findByClienteIdAndEmpresaId(cliente.getId(), empresaId)
+                .buscarParaAtualizar(cliente.getId(), empresaId)
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não possui relacionamento com a empresa"));
 
-        RecompensaFidelidade recompensa = recompensaRepository.findByEmpresaAndId(empresa, recompensaId)
+        RecompensaFidelidade recompensa = recompensaRepository.buscarParaResgate(empresa, recompensaId)
                 .orElseThrow(() -> new EntityNotFoundException("Recompensa não encontrada"));
 
+        if (!Boolean.TRUE.equals(empresa.getFidelidadeAtiva())) throw new IllegalArgumentException("Programa de fidelidade desativado");
         LocalDateTime agora = LocalDateTime.now();
         if (!recompensa.estaDisponivel(agora)) {
             throw new IllegalStateException("Recompensa indisponível no momento");
@@ -243,7 +244,7 @@ public class RecompensaFidelidadeService {
             throw new IllegalStateException("Pontos insuficientes para resgatar esta recompensa");
         }
 
-        if (recompensa.getEstoque() > 0) {
+        {
             int estoqueUtilizadoAtual = recompensa.getEstoqueUtilizado() != null
                     ? recompensa.getEstoqueUtilizado()
                     : 0;
@@ -256,9 +257,12 @@ public class RecompensaFidelidadeService {
         Produto produtoGratis = buscarProdutoGratisSeExistir(recompensa);
         Cupom cupomGerado = criarCupomDaRecompensa(empresa, recompensa, produtoGratis, agora);
 
+        cupomGerado.setClienteExclusivoId(cliente.getId());
+        cupomRepository.save(cupomGerado);
+
         boolean cupomAplicadoNoCarrinho = false;
         Carrinho carrinho = carrinhoRepository
-                .findByClienteIdAndEmpresaId(cliente.getId(), empresaId)
+                .buscarParaAtualizar(cliente.getId(), empresaId)
                 .orElse(null);
 
         if (carrinho != null && carrinho.getSubtotal() != null && carrinho.getSubtotal().compareTo(BigDecimal.ZERO) > 0) {

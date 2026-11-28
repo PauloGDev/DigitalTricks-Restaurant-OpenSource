@@ -47,6 +47,8 @@ public class EnderecoService {
         existente.setCidade(novo.getCidade());
         existente.setCep(novo.getCep());
         existente.setUf(novo.getUf());
+        existente.setLatitude(null);
+        existente.setLongitude(null);
 
         enderecoGeocodingService.enriquecerEndereco(existente);
 
@@ -81,13 +83,23 @@ public class EnderecoService {
         }
     }
 
-    public Endereco adicionarEndereco(Long clienteId, Endereco endereco) {
+    public Endereco adicionarEndereco(Long clienteId, Endereco dados) {
         Cliente cliente = clienteRepository.findById(clienteId)
                 .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
 
         ClientePerfil perfil = clientePerfilRepository.findByClienteId(clienteId)
                 .orElseThrow(() -> new RuntimeException("Perfil do cliente não encontrado"));
 
+        // Sempre um registro novo: id, coordenadas, ativo/padrão e vínculos enviados pelo cliente são ignorados.
+        // Aceitar o id permitia "puxar" o endereço de outro cliente (merge) e forjar coordenadas para reduzir o frete.
+        Endereco endereco = new Endereco();
+        endereco.setLogradouro(dados.getLogradouro());
+        endereco.setNumero(dados.getNumero());
+        endereco.setComplemento(dados.getComplemento());
+        endereco.setBairro(dados.getBairro());
+        endereco.setCidade(dados.getCidade());
+        endereco.setCep(dados.getCep());
+        endereco.setUf(dados.getUf());
         endereco.setPerfil(perfil);
 
         if (perfil.getEnderecos() == null || perfil.getEnderecos().isEmpty()) {

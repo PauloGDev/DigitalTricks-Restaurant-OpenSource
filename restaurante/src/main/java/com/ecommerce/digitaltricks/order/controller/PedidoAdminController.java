@@ -1,244 +1,199 @@
 package com.ecommerce.digitaltricks.order.controller;
 
-import com.ecommerce.digitaltricks.order.dto.pedido.PedidoDTO;
-import com.ecommerce.digitaltricks.order.enums.StatusPedido;
-import com.ecommerce.digitaltricks.shared.exception.ForbiddenException;
-import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
-import com.ecommerce.digitaltricks.order.model.Pedido;
-import com.ecommerce.digitaltricks.admin.model.Usuario;
-import com.ecommerce.digitaltricks.order.repository.PedidoRepository;
-import com.ecommerce.digitaltricks.admin.repository.UsuarioEmpresaRepository;
-import com.ecommerce.digitaltricks.admin.repository.UsuarioRepository;
-import com.ecommerce.digitaltricks.order.service.PedidoFacadeService;
-import com.ecommerce.digitaltricks.order.service.PedidoStatusService;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
+import com.ecommerce.digitaltricks.admin.enums.*;
+import com.ecommerce.digitaltricks.admin.model.UsuarioEmpresa;
+import com.ecommerce.digitaltricks.admin.repository.*;
+import com.ecommerce.digitaltricks.order.dto.pedido.ItemPedidoRequestDTO;
+import com.ecommerce.digitaltricks.order.dto.pedido.PedidoCozinhaDTO;
+import com.ecommerce.digitaltricks.order.enums.*;
+import com.ecommerce.digitaltricks.order.model.*;
+import com.ecommerce.digitaltricks.order.repository.*;
+import com.ecommerce.digitaltricks.order.service.*;
+import com.ecommerce.digitaltricks.product.repository.ProdutoRepository;
+import com.ecommerce.digitaltricks.shared.exception.*;
+import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.data.domain.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/pedidos/admin")
-// Usa o CorsConfig global
+@Transactional
 public class PedidoAdminController {
-
-    private final UsuarioRepository usuarioRepository;
-    private final UsuarioEmpresaRepository usuarioEmpresaRepository;
-    private final PedidoFacadeService pedidoFacadeService;
-    private final PedidoRepository pedidoRepository;
-    private final PedidoStatusService pedidoStatusService;
-
-    public PedidoAdminController(
-            UsuarioRepository usuarioRepository,
-            UsuarioEmpresaRepository usuarioEmpresaRepository,
-            PedidoFacadeService pedidoFacadeService,
-            PedidoRepository pedidoRepository,
-            PedidoStatusService pedidoStatusService
-    ) {
-        this.usuarioRepository = usuarioRepository;
-        this.usuarioEmpresaRepository = usuarioEmpresaRepository;
-        this.pedidoFacadeService = pedidoFacadeService;
-        this.pedidoRepository = pedidoRepository;
-        this.pedidoStatusService = pedidoStatusService;
+    private final UsuarioEmpresaRepository vinculos;
+    private final PedidoRepository pedidos;
+    private final PedidoStatusLogRepository logs;
+    private final PedidoFacadeService facade;
+    private final PedidoStatusService status;
+    private final ProdutoRepository produtos;
+    private final ObjectMapper mapper;
+    private final NotificacaoPedidoService notificacoes;
+    public PedidoAdminController(UsuarioEmpresaRepository vinculos,PedidoRepository pedidos,PedidoStatusLogRepository logs,
+            PedidoFacadeService facade,PedidoStatusService status,ProdutoRepository produtos,ObjectMapper mapper,NotificacaoPedidoService notificacoes) {
+        this.vinculos=vinculos;this.pedidos=pedidos;this.logs=logs;this.facade=facade;this.status=status;this.produtos=produtos;this.mapper=mapper;this.notificacoes=notificacoes;
     }
-
-    @GetMapping
-    public Page<PedidoDTO> listar(
-            @RequestParam int page,
-            @RequestParam int size,
-            Authentication authentication
-    ) {
-        String username = authentication.getName();
-
-        Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
-
-        Long empresaId = usuarioEmpresaRepository
-                .findFirstByUsuarioIdAndAtivoTrueOrderByIdAsc(usuario.getId())
-                .map(ue -> ue.getEmpresa().getId())
-                .orElseThrow(() -> new ForbiddenException("Usuário não possui empresa"));
-
-        Pageable pageable = PageRequest.of(page, size);
-
-        return pedidoFacadeService.buscarPedidosEmpresa(empresaId, pageable);
+    private UsuarioEmpresa membro(Authentication auth) {
+        if(auth==null) throw new ForbiddenException("Acesso negado");
+        var v=vinculos.findByUsuarioUsernameAndAtivoTrue(auth.getName()).stream().min(Comparator.comparing(UsuarioEmpresa::getId))
+            .orElseThrow(() -> new ForbiddenException("Usuário sem restaurante"));
+        if(v.getPapel()==PapelEmpresa.ENTREGADOR || v.getUsuario().getStatus()!=StatusUsuario.ATIVO) throw new ForbiddenException("Acesso restrito à operação");
+        return v;
     }
-
-    /**
-     * Retorna os status válidos para o pedido.
-     */
-    @GetMapping("/{pedidoId}/proximos-status")
-    public ResponseEntity<Map<String, Object>> proximosStatus(
-            @PathVariable Long pedidoId
-    ) {
-        Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-
-        StatusPedido atual = pedido.getStatus();
-        List<StatusPedido> proximos = pedidoStatusService.getProximosStatus(atual);
-
-        return ResponseEntity.ok(Map.of(
-                "atual", atual != null ? atual.name() : null,
-                "proximos", proximos.stream().map(Enum::name).toList()
-        ));
+    private boolean financeiro(UsuarioEmpresa v) { return v.getPapel()==PapelEmpresa.DONO || v.getPapel()==PapelEmpresa.GERENTE; }
+    private void exigirFinanceiro(UsuarioEmpresa v) { if(!financeiro(v)) throw new ForbiddenException("Somente dono ou gerente pode acessar informações financeiras e caixa"); }
+    private Pedido pedido(Long id,UsuarioEmpresa v,boolean lock) {
+        var p=(lock?pedidos.buscarParaAtualizar(id):pedidos.findById(id)).orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+        if(!p.getEmpresa().getId().equals(v.getEmpresa().getId())) throw new ForbiddenException("Pedido de outro restaurante");
+        return p;
     }
-
-    /**
-     * Analisa a transição de status sem alterar o pedido.
-     */
-    @PostMapping("/{pedidoId}/analisar-transicao")
-    public ResponseEntity<Map<String, Object>> analisarTransicao(
-            @PathVariable Long pedidoId,
-            @RequestBody Map<String, String> body
-    ) {
-        Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-
-        StatusPedido atual = pedido.getStatus();
-        String nomeDesejado = body.get("novoStatus");
-        StatusPedido desejado;
-        try {
-            desejado = StatusPedido.valueOf(nomeDesejado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "possivel", false,
-                    "erro", "Status inválido: " + nomeDesejado
-            ));
-        }
-
-        PedidoStatusService.TransicaoInfo info = pedidoStatusService.analisarTransicao(atual, desejado);
-
-        return ResponseEntity.ok(Map.of(
-                "atual", info.getAtual() != null ? info.getAtual().name() : null,
-                "desejado", info.getDesejado() != null ? info.getDesejado().name() : null,
-                "possivel", info.isPossivel(),
-                "caminho", info.getCaminho().stream().map(Enum::name).toList()
-        ));
+    private static final Set<String> FINANCEIROS=Set.of("total","subTotal","subtotal","precoUnitario","precoExtra","subtotalExtra","totalOpcionais","totalItem","valorFrete","tipoPagamento","pagamentoNaEntrega","cpf","email");
+    private void removerFinanceiros(JsonNode node) {
+        if(node.isObject()) { ((ObjectNode)node).remove(FINANCEIROS); node.elements().forEachRemaining(this::removerFinanceiros); }
+        else if(node.isArray()) node.elements().forEachRemaining(this::removerFinanceiros);
     }
-
-    /**
-     * Muda o status do pedido.
-     * Se for avanço direto (ex: RECEBIDO → RECEBIDO) → usa alterarStatus.
-     * Se precisar passar por etapas intermediárias (ex: RECEBIDO → PRONTO) → usa avancarPara.
-     */
-    @PatchMapping("/{pedidoId}/status")
-    public ResponseEntity<Map<String, Object>> alterarStatus(
-            @PathVariable Long pedidoId,
-            @RequestBody Map<String, String> body,
-            Authentication authentication
-    ) {
-        // Autorizacao
-        String username = authentication.getName();
-        Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
-
-        Long empresaId = usuarioEmpresaRepository
-                .findFirstByUsuarioIdAndAtivoTrueOrderByIdAsc(usuario.getId())
-                .map(ue -> ue.getEmpresa().getId())
-                .orElseThrow(() -> new ForbiddenException("Usuário não possui empresa"));
-
-        Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-
-        if (!pedido.getEmpresa().getId().equals(empresaId)) {
-            throw new ForbiddenException("Pedido não pertence à sua empresa");
-        }
-
-        StatusPedido novoStatus;
-        try {
-            novoStatus = StatusPedido.valueOf(body.get("novoStatus"));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "sucesso", false,
-                    "erro", "Status inválido: " + body.get("novoStatus")
-            ));
-        }
-
-        StatusPedido statusAtual = pedido.getStatus();
-
-        try {
-            Pedido atualizado;
-
-            // Se é transição direta no fluxo
-            List<StatusPedido> proximos = pedidoStatusService.getProximosStatus(statusAtual);
-            if (proximos.contains(novoStatus)) {
-                atualizado = pedidoStatusService.alterarStatus(pedido, novoStatus);
-            } else {
-                // Precisa passar por etapas intermediárias
-                atualizado = pedidoStatusService.avancarPara(pedido, novoStatus);
-            }
-
-            return ResponseEntity.ok(Map.of(
-                    "sucesso", true,
-                    "pedidoId", atualizado.getId(),
-                    "novoStatus", atualizado.getStatus().name(),
-                    "mensagem", "Pedido #" + atualizado.getId() + " movido para " + getLabel(atualizado.getStatus())
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "sucesso", false,
-                    "erro", e.getMessage()
-            ));
-        }
+    private ObjectNode view(Pedido p,boolean valores) {
+        ObjectNode node=mapper.valueToTree(facade.toDTO(p));
+        if(!valores) removerFinanceiros(node);
+        node.put("podeVerFinanceiro",valores);
+        if(p.getEntregadorUsuarioId()!=null) node.put("entregadorNome",nomeEntregador(p.getEntregadorUsuarioId(),p.getEmpresa().getId()));
+        node.set("proximosStatus",mapper.valueToTree(status.getProximosStatus(p)));
+        for(int i=0;i<p.getItens().size();i++) ((ObjectNode)node.path("itens").get(i)).put("necessitaPreparo",p.getItens().get(i).isNecessitaPreparo());
+        return node;
     }
-
-    /**
-     * Envio direto para entrega (ignora intermediários, avança por etapas)
-     */
-    @PatchMapping("/{pedidoId}/enviar-entrega")
-    public ResponseEntity<Map<String, Object>> enviarEntrega(
-            @PathVariable Long pedidoId,
-            Authentication authentication
-    ) {
-        // Autorizacao
-        String username = authentication.getName();
-        Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
-
-        Long empresaId = usuarioEmpresaRepository
-                .findFirstByUsuarioIdAndAtivoTrueOrderByIdAsc(usuario.getId())
-                .map(ue -> ue.getEmpresa().getId())
-                .orElseThrow(() -> new ForbiddenException("Usuário não possui empresa"));
-
-        Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-
-        if (!pedido.getEmpresa().getId().equals(empresaId)) {
-            throw new ForbiddenException("Pedido não pertence à sua empresa");
-        }
-
-        try {
-            Pedido atualizado = pedidoStatusService.enviarParaEntrega(pedido);
-            return ResponseEntity.ok(Map.of(
-                    "sucesso", true,
-                    "pedidoId", atualizado.getId(),
-                    "novoStatus", atualizado.getStatus().name(),
-                    "mensagem", "Pedido #" + atualizado.getId() + " enviado para entrega"
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "sucesso", false,
-                    "erro", e.getMessage()
-            ));
-        }
+    private Pageable pagina(int page,int size) {
+        if(page<0||size<1||size>200) throw new IllegalArgumentException("Paginação inválida (1 a 200 itens)");
+        return PageRequest.of(page,size);
     }
-
-    private String getLabel(StatusPedido status) {
-        if (status == null) return "NULO";
-        return switch (status) {
-            case AGUARDANDO_PAGAMENTO -> "Aguardando Pagamento";
-            case RECEBIDO -> "Recebido";
-            case EM_PREPARO -> "Em Preparo";
-            case PRONTO -> "Pronto";
-            case SAIU_PARA_ENTREGA -> "Saiu para Entrega";
-            case ENTREGUE -> "Entregue";
-            case RETIRADO -> "Retirado";
-            case AGUARDANDO_RETIRADA -> "Aguardando Retirada";
-            case CANCELADO -> "Cancelado";
-            default -> status.name();
-        };
+    // Compatibilidade com telas existentes; campos financeiros são filtrados no servidor.
+    @GetMapping public Page<ObjectNode> listar(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="50") int size,Authentication auth) {
+        var v=membro(auth); return pedidos.findByEmpresaIdOrderByDataDesc(v.getEmpresa().getId(),pagina(page,size)).map(p->view(p,financeiro(v)));
     }
+    @GetMapping("/gestao") public Map<String,Object> gestao(Authentication auth) {
+        var v=membro(auth);
+        var lista=pedidos.findByEmpresaIdAndStatusNotInOrderByDataAsc(v.getEmpresa().getId(),PedidoWorkflow.FINAIS);
+        return Map.of("pedidos",lista.stream().map(p->view(p,false)).toList(),"podeVerFinanceiro",financeiro(v),"empresaId",v.getEmpresa().getId());
+    }
+    @GetMapping("/cozinha") @Transactional(readOnly=true)
+    public Map<String,Object> cozinha(Authentication auth) {
+        var v=membro(auth);
+        var lista=pedidos.findByEmpresaIdAndStatusOrderByDataAsc(v.getEmpresa().getId(),StatusPedido.EM_PREPARO)
+            .stream().filter(p->p.getItens().stream().anyMatch(ItemPedido::isNecessitaPreparo)).toList();
+        Map<Long,java.time.LocalDateTime> entradas=new HashMap<>();
+        if(!lista.isEmpty()) logs.entradasEmPreparo(lista.stream().map(Pedido::getId).toList(),StatusPedido.EM_PREPARO)
+            .forEach(l->entradas.put(l.getPedidoId(),l.getEntradaEm()));
+        var agora=java.time.LocalDateTime.now();
+        var fila=lista.stream().map(p->PedidoCozinhaDTO.from(p,entradas.getOrDefault(p.getId(),p.getData()),agora))
+            .sorted(Comparator.comparing(PedidoCozinhaDTO::entradaEm).thenComparing(PedidoCozinhaDTO::id)).toList();
+        return Map.of("pedidos",fila,"empresaId",v.getEmpresa().getId());
+    }
+    @PostMapping("/cozinha/{pedidoId}/pronto")
+    public Map<String,Object> concluirPreparo(@PathVariable Long pedidoId,Authentication auth) {
+        var p=pedido(pedidoId,membro(auth),true);
+        if(p.getStatus()!=StatusPedido.EM_PREPARO)
+            throw new org.springframework.dao.OptimisticLockingFailureException("O pedido já saiu do preparo. A fila será atualizada.");
+        if(p.getItens().stream().noneMatch(ItemPedido::isNecessitaPreparo))
+            throw new IllegalArgumentException("Pedido sem itens de cozinha");
+        status.alterarStatus(p,StatusPedido.PRONTO);
+        return Map.of("pedidoId",p.getId(),"status",p.getStatus());
+    }
+    @GetMapping("/historico") public Page<ObjectNode> historico(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="30") int size,Authentication auth) {
+        var v=membro(auth);return pedidos.findByEmpresaIdAndStatusInOrderByDataDesc(v.getEmpresa().getId(),PedidoWorkflow.FINAIS,pagina(page,size)).map(p->view(p,false));
+    }
+    @GetMapping("/{pedidoId}/detalhes") public ObjectNode detalhes(@PathVariable Long pedidoId,Authentication auth) {
+        var v=membro(auth);var p=pedido(pedidoId,v,false);var node=view(p,financeiro(v));
+        node.set("historico",mapper.valueToTree(logs.findByPedidoIdOrderByDataAsc(pedidoId).stream().map(l->map(
+            "id",l.getId(),"status",l.getStatus(),"statusAnterior",l.getStatusAnterior(),"data",l.getData(),"responsavel",l.getResponsavel()==null?"Registro anterior à auditoria":l.getResponsavel(),"motivo",l.getMotivo())).toList()));
+        return node;
+    }
+    @GetMapping("/{pedidoId}/proximos-status") public Map<String,Object> proximos(@PathVariable Long pedidoId,Authentication auth) {
+        var p=pedido(pedidoId,membro(auth),false);return Map.of("atual",p.getStatus(),"proximos",status.getProximosStatus(p));
+    }
+    public record Mudanca(@NotNull StatusPedido novoStatus,StatusPedido statusEsperado,@Size(max=500) String motivo) {}
+    @PostMapping("/{pedidoId}/analisar-transicao") public PedidoStatusService.TransicaoInfo analisar(@PathVariable Long pedidoId,@Valid @RequestBody Mudanca req,Authentication auth) {
+        return status.analisarTransicao(pedido(pedidoId,membro(auth),false),req.novoStatus());
+    }
+    @PatchMapping("/{pedidoId}/status") public Map<String,Object> alterar(@PathVariable Long pedidoId,@Valid @RequestBody Mudanca req,Authentication auth) {
+        var v=membro(auth);var p=pedido(pedidoId,v,true);
+        if(req.statusEsperado()!=null && p.getStatus()!=req.statusEsperado()) throw new org.springframework.dao.OptimisticLockingFailureException("Pedido atualizado por outra pessoa");
+        if(req.novoStatus()==StatusPedido.SAIU_PARA_ENTREGA) validarEntregador(p.getEntregadorUsuarioId(),v.getEmpresa().getId());
+        if(req.novoStatus()==StatusPedido.CANCELADO) status.cancelar(p,MotivoCancelamento.OUTRO,OrigemCancelamento.LOJA,req.motivo());
+        else status.alterarStatus(p,req.novoStatus());
+        return Map.of("sucesso",true,"pedidoId",p.getId(),"novoStatus",p.getStatus(),"mensagem","Pedido atualizado");
+    }
+    @PatchMapping("/{pedidoId}/enviar-entrega") public Map<String,Object> enviar(@PathVariable Long pedidoId,Authentication auth) {
+        return alterar(pedidoId,new Mudanca(StatusPedido.SAIU_PARA_ENTREGA,StatusPedido.PRONTO,null),auth);
+    }
+    @GetMapping("/entregadores") public List<Map<String,Object>> entregadores(Authentication auth) {
+        var v=membro(auth);return vinculos.findByEmpresaIdAndAtivoTrue(v.getEmpresa().getId()).stream()
+            .filter(e->e.getPapel()==PapelEmpresa.ENTREGADOR && e.getUsuario().getStatus()==StatusUsuario.ATIVO)
+            .map(e->map("id",e.getUsuario().getId(),"nome",e.getUsuario().getNome()==null?e.getUsuario().getUsername():e.getUsuario().getNome())).toList();
+    }
+    private String nomeEntregador(Long id,Long empresaId) {
+        return vinculos.findByUsuarioIdAndEmpresaIdAndAtivoTrue(id,empresaId).map(e->e.getUsuario().getNome()==null?e.getUsuario().getUsername():e.getUsuario().getNome()).orElse("#"+id);
+    }
+    private void validarEntregador(Long id,Long empresaId) {
+        if(id==null) throw new IllegalArgumentException("Atribua um entregador antes de iniciar a rota");
+        var v=vinculos.findByUsuarioIdAndEmpresaIdAndAtivoTrue(id,empresaId).orElseThrow(()->new IllegalArgumentException("Entregador inválido"));
+        if(v.getPapel()!=PapelEmpresa.ENTREGADOR || v.getUsuario().getStatus()!=StatusUsuario.ATIVO) throw new IllegalArgumentException("Entregador inativo ou inválido");
+    }
+    public record Atribuicao(Long entregadorId) {}
+    @PutMapping("/{pedidoId}/entregador") public void atribuir(@PathVariable Long pedidoId,@RequestBody Atribuicao req,Authentication auth) {
+        var v=membro(auth);var p=pedido(pedidoId,v,true);
+        if(p.getTipoEntrega()!=TipoEntrega.DELIVERY || PedidoWorkflow.FINAIS.contains(p.getStatus()) || p.getStatus()==StatusPedido.SAIU_PARA_ENTREGA)
+            throw new IllegalArgumentException("Atribuição permitida apenas antes da saída para entrega");
+        if(Objects.equals(p.getEntregadorUsuarioId(),req.entregadorId())) return;
+        if(req.entregadorId()!=null) validarEntregador(req.entregadorId(),v.getEmpresa().getId());
+        p.setEntregadorUsuarioId(req.entregadorId());p.setEntregaLatitude(null);p.setEntregaLongitude(null);p.setLocalizacaoAtualizadaEm(null);
+        var log=new PedidoStatusLog(p,p.getStatus(),java.time.LocalDateTime.now());log.setStatusAnterior(p.getStatus());log.setResponsavel(auth.getName());
+        log.setMotivo(req.entregadorId()==null?"Entregador removido":"Entregador atribuído: "+nomeEntregador(req.entregadorId(),v.getEmpresa().getId()));logs.save(log);
+        notificacoes.notificarAtualizacao(p,"ATRIBUICAO");
+    }
+    @GetMapping("/catalogo-presencial") public Page<Map<String,Object>> catalogo(@RequestParam(defaultValue="") String busca,@RequestParam(defaultValue="0") int page,Authentication auth) {
+        var v=membro(auth);exigirFinanceiro(v);
+        return produtos.findByEmpresaIdAndNomeContainingIgnoreCase(v.getEmpresa().getId(),busca,pagina(page,30)).map(p->map(
+            "id",p.getId(),"nome",p.getNome(),"ativo",p.isAtivo(),"necessitaPreparo",p.isNecessitaPreparo(),"preco",p.calcularPrecoComPromocao(p.getPrecoBase()),
+            "permiteObservacao",p.isPermiteObservacao(),"maxObservacaoChars",p.getMaxObservacaoChars(),
+            "variacoes",p.getVariacoes().stream().map(x->map("id",x.getId(),"nome",x.getNome(),"preco",p.calcularPrecoComPromocao(x.getPreco()!=null&&x.getPreco().signum()>0?x.getPreco():p.getPrecoBase()))).toList(),
+            "grupos",p.getGruposOpcionais().stream().filter(g->g.isAtivo()).map(g->map("id",g.getId(),"nome",g.getNome(),"tipoGrupo",g.getTipoGrupo(),"remocao",g.isRemocao(),"min",g.isObrigatorio()?Math.max(1,g.getMinSelecionaveis()):g.getMinSelecionaveis(),"max",g.getMaxSelecionaveis(),
+                "itens",g.getItens().stream().filter(i->i.isAtivo()).map(i->map("id",i.getId(),"nome",i.getNome(),"preco",g.isRemocao()?BigDecimal.ZERO:i.getPrecoExtra())).toList())).toList()));
+    }
+    public record Preparo(@NotNull Boolean necessitaPreparo) {}
+    @PostMapping("/{pedidoId}/recebimento") public void receber(@PathVariable Long pedidoId,Authentication auth) {
+        var v=membro(auth);exigirFinanceiro(v);var p=pedido(pedidoId,v,true);
+        if(p.getTipoPagamento()!=TipoPagamento.PAY_ON_DELIVERY || p.getStatus()==StatusPedido.CANCELADO)
+            throw new IllegalArgumentException("Confirmação manual disponível apenas para pagamento presencial/na entrega de pedido não cancelado");
+        if(p.getStatusPagamento()==StatusPagamento.APROVADO) return;
+        if(p.getStatusPagamento()!=StatusPagamento.PENDENTE) throw new IllegalArgumentException("Situação de pagamento não permite recebimento manual");
+        p.setStatusPagamento(StatusPagamento.APROVADO);
+        var log=new PedidoStatusLog(p,p.getStatus(),java.time.LocalDateTime.now());log.setStatusAnterior(p.getStatus());log.setResponsavel(auth.getName());log.setMotivo("Recebimento manual confirmado no caixa");logs.save(log);
+        notificacoes.notificarAtualizacao(p,"PAGAMENTO");
+    }
+    @PatchMapping("/catalogo-presencial/{produtoId}/preparo") public void configurarPreparo(@PathVariable Long produtoId,@Valid @RequestBody Preparo req,Authentication auth) {
+        var v=membro(auth);exigirFinanceiro(v);var p=produtos.findByIdAndEmpresaId(produtoId,v.getEmpresa().getId()).orElseThrow(()->new NotFoundException("Produto não encontrado"));
+        p.setNecessitaPreparo(req.necessitaPreparo());
+    }
+    public record Presencial(@NotNull UUID chave,@Size(max=120) String nomeCompleto,@Size(max=25) String telefone,
+            @Min(1) @Max(9999) Integer numeroMesa,@NotEmpty @Size(max=100) List<ItemPedidoRequestDTO> itens,
+            @NotNull MetodoPagamentoNaEntrega metodo,boolean pagamentoRecebido,boolean finalizarDireto,@Size(max=500) String observacao) {}
+    @PostMapping("/presencial") public ObjectNode presencial(@Valid @RequestBody Presencial req,Authentication auth) {
+        var v=membro(auth);exigirFinanceiro(v);String chave=v.getEmpresa().getId()+":"+req.chave();
+        var existente=pedidos.findByChaveLancamento(chave);if(existente.isPresent()) return view(existente.get(),true);
+        var itens=req.itens().stream().map(i->facade.criarItemPedido(v.getEmpresa(),i)).toList();
+        if(req.finalizarDireto() && (itens.stream().anyMatch(ItemPedido::isNecessitaPreparo)||!req.pagamentoRecebido()))
+            throw new IllegalArgumentException("Venda direta exige produtos sem preparo e pagamento recebido");
+        var p=new Pedido();p.setChaveLancamento(chave);p.setEmpresa(v.getEmpresa());p.setTipoEntrega(TipoEntrega.MESA);
+        p.setObservacao(req.observacao());p.setNomeCompleto(req.nomeCompleto());p.setTelefone(req.telefone());p.setNumeroMesa(req.numeroMesa());p.setItens(itens);
+        var total=itens.stream().map(ItemPedido::getTotalItem).reduce(BigDecimal.ZERO,BigDecimal::add);p.setSubtotal(total);p.setTotal(total);p.setValorFrete(0d);
+        p.setTipoPagamento(TipoPagamento.PAY_ON_DELIVERY);var pg=new PagamentoNaEntrega();pg.setMetodo(req.metodo());pg.setPrecisaTroco(false);p.setPagamentoNaEntrega(pg);
+        p.setStatusPagamento(req.pagamentoRecebido()?StatusPagamento.APROVADO:StatusPagamento.PENDENTE);
+        p.setStatus(req.finalizarDireto()?StatusPedido.ENTREGUE:itens.stream().anyMatch(ItemPedido::isNecessitaPreparo)?StatusPedido.EM_PREPARO:StatusPedido.PRONTO);
+        pedidos.saveAndFlush(p);status.registrarStatusInicial(p);notificacoes.notificarNovoPedido(p);return view(p,true);
+    }
+    private static Map<String,Object> map(Object... pairs) { Map<String,Object> m=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],pairs[i+1]);return m; }
 }

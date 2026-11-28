@@ -53,6 +53,10 @@ public class CupomService {
             throw new CupomValidacaoException("CUPOM_INVALIDO", "Cupom inválido.");
         }
 
+        if (cupom.getClienteExclusivoId() != null && (cliente == null || !cupom.getClienteExclusivoId().equals(cliente.getId())))
+            throw new CupomValidacaoException("CUPOM_INVALIDO", "Cupom exclusivo de outro cliente");
+        if (cupom.getQuantidadeMinimaItens() != null && quantidadeItens < cupom.getQuantidadeMinimaItens()) reasons.add("Quantidade mínima de itens não atingida");
+        if (cupom.getQuantidadeMaximaItens() != null && quantidadeItens > cupom.getQuantidadeMaximaItens()) reasons.add("Quantidade máxima de itens excedida");
         if (!cupom.estaVigente(agora)) {
             reasons.add("Cupom expirado ou inativo.");
         }

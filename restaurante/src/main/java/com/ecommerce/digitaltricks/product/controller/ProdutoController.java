@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@CrossOrigin(origins = "*")
 public class ProdutoController {
 
     private final ProdutoService produtoService;
@@ -66,7 +65,7 @@ public class ProdutoController {
                                         i.getOrdem()
                                 ))
                                 .toList(),
-                        g.getTipoGrupo().name()
+                        g.getTipoGrupo().name(), g.isRemocao()
                 ))
                 .toList();
 

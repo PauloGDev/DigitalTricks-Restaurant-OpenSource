@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../context/http.js";
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -21,7 +23,7 @@ export function useUserPanelData() {
 
   const token = localStorage.getItem("token");
 
-  const API_URL_RAW = import.meta.env.VITE_API_URL || "";
+  const API_URL_RAW = API_BASE_URL || "";
   const base = API_URL_RAW.replace(/\/$/, "");
   const API_URL = base.endsWith("/api") ? base : `${base}/api`;
 

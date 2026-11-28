@@ -122,7 +122,7 @@ public class EmpresaService {
             throw new ForbiddenException("Somente o DONO pode adicionar usuários à empresa");
         }
 
-        if (request.papel() != PapelEmpresa.GERENTE && request.papel() != PapelEmpresa.ATENDENTE) {
+        if (request.papel() != PapelEmpresa.GERENTE && request.papel() != PapelEmpresa.ATENDENTE && request.papel() != PapelEmpresa.ENTREGADOR) {
             throw new BadRequestException("Só é permitido adicionar usuários como GERENTE ou ATENDENTE");
         }
 
@@ -271,7 +271,7 @@ public class EmpresaService {
         if (request.papel() != null) {
             if (request.papel() != PapelEmpresa.DONO
                     && request.papel() != PapelEmpresa.GERENTE
-                    && request.papel() != PapelEmpresa.ATENDENTE) {
+                    && request.papel() != PapelEmpresa.ATENDENTE && request.papel() != PapelEmpresa.ENTREGADOR) {
                 throw new BadRequestException("Papel inválido para a equipe");
             }
             vinculoAlvo.setPapel(request.papel());
@@ -330,7 +330,7 @@ public class EmpresaService {
                 .stream()
                 .filter(v -> v.getPapel() == PapelEmpresa.DONO
                         || v.getPapel() == PapelEmpresa.GERENTE
-                        || v.getPapel() == PapelEmpresa.ATENDENTE)
+                        || v.getPapel() == PapelEmpresa.ATENDENTE || v.getPapel() == PapelEmpresa.ENTREGADOR)
                 .map(this::toUsuarioEmpresaDTO)
                 .collect(Collectors.toList());
     }

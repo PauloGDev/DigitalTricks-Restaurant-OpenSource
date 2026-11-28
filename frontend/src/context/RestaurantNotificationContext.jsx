@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/apiConfig.js";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import { toast } from "react-toastify";
@@ -12,7 +13,7 @@ const formatCurrency = (value) =>
   }).format(Number(value || 0));
 
 function resolveWsUrl() {
-  const API_URL_RAW = import.meta.env.VITE_API_URL || "";
+  const API_URL_RAW = API_BASE_URL || "";
   const apiBase = API_URL_RAW.replace(/\/api\/?$/, "").replace(/\/$/, "");
 
   let wsProtocol = "ws:";
@@ -47,7 +48,7 @@ function playNotificationSound() {
   }
 }
 
-export function RestaurantNotificationProvider({ children }) {
+export function RestaurantNotificationProvider({ children, empresaId, alertarNovosPedidos = true }) {
   const [notificacoes, setNotificacoes] = useState([]);
   const [ultimoPedido, setUltimoPedido] = useState(null);
   const [conectado, setConectado] = useState(false);
@@ -62,7 +63,7 @@ export function RestaurantNotificationProvider({ children }) {
       sessionStorage.getItem("token") ||
       "";
 
-    if (!token) return;
+    if (!token || !empresaId) return;
 
     const wsUrl = resolveWsUrl();
     console.log("[WS] Conectando em:", wsUrl);
@@ -81,9 +82,10 @@ export function RestaurantNotificationProvider({ children }) {
         setConectado(true);
         console.log("[WS] Conectado!");
 
-        client.subscribe("/topic/pedidos", (message) => {
+        client.subscribe(`/topic/empresas/${empresaId}/pedidos`, (message) => {
           try {
             const body = JSON.parse(message.body);
+            if (Number(body.empresaId) !== Number(empresaId)) return;
             console.log("[WS] Novo pedido recebido via WS:", body);
             const id = body.notificationId || body.id || `${body.pedidoId}-${body.criadaEm || Date.now()}`;
 
@@ -98,13 +100,16 @@ export function RestaurantNotificationProvider({ children }) {
             };
 
             setUltimoPedido(body);
+            // Mudanças sincronizam as telas; somente pedidos novos geram alerta.
+            if (body.tipo && body.tipo !== "NOVO") return;
             setNotificacoes((prev) => [notificacao, ...prev]);
 
             // Toca o som antes do toast
+            if (!alertarNovosPedidos) return;
             playNotificationSound();
 
             toast.info(
-              `Novo pedido #${body.pedidoId} • ${body.nomeCliente || "Cliente"} • ${formatCurrency(body.total)}`,
+              `Novo pedido #${body.pedidoId}`,
               { autoClose: 8000 }
             );
           } catch (error) {
@@ -138,7 +143,7 @@ export function RestaurantNotificationProvider({ children }) {
       client.deactivate();
       clientRef.current = null;
     };
-  }, []);
+  }, [empresaId, alertarNovosPedidos]);
 
   const marcarTodasComoLidas = () => {
     setNotificacoes((prev) => prev.map((n) => ({ ...n, lida: true })));

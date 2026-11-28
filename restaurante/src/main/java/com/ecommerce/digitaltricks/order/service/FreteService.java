@@ -32,6 +32,8 @@ public class FreteService {
             );
         }
 
+        if (empresa.getPedidoMinimoDelivery() != null && (subtotal == null || subtotal < empresa.getPedidoMinimoDelivery()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pedido abaixo do mínimo para delivery");
         validarCoordenadasEmpresa(empresa);
         validarCoordenadasEndereco(endereco);
 

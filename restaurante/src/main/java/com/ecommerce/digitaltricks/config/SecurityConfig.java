@@ -49,10 +49,12 @@ public class SecurityConfig {
                                 "/api/webhooks/mercadopago/**",
                                 "/api/melhorenvio/**",
                                 "/api/mercadopago/**",
-                                "/api/empresas/mp/callback"
+                                "/api/empresas/mp/callback",
+                                "/webhooks/whatsapp", "/api/auth/forgot-password", "/api/auth/reset-password",
+                                "/api/auth/refresh", "/api/auth/logout"
                         ).permitAll()
 
-                        .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers("/h2-console/**").denyAll()
 
                         .requestMatchers("/ws", "/ws/**").permitAll()
 
@@ -66,6 +68,7 @@ public class SecurityConfig {
                         // =========================
                         // PÚBLICO NOVO POR SLUG
                         // =========================
+                        .requestMatchers("/api/public/restaurantes/*/carrinho/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/restaurantes/**").permitAll()
 
                         // =========================
@@ -103,6 +106,7 @@ public class SecurityConfig {
                         // =========================
                         // PEDIDOS DO USUÁRIO
                         // =========================
+                        .requestMatchers("/api/pedidos/admin/**").hasAnyRole("ADMIN", "GERENTE", "FUNCIONARIO", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/me").hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/*").hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/*/status").hasAnyRole("CLIENTE", "ADMIN")
@@ -126,9 +130,9 @@ public class SecurityConfig {
                         // =========================
                         // ÁREA PRIVADA DA EMPRESA
                         // =========================
-                        .requestMatchers("/api/empresas/**").hasRole("ADMIN")
-                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/empresas/**").hasAnyRole("ADMIN", "GERENTE", "FUNCIONARIO", "SUPER_ADMIN")
+                        .requestMatchers("/api/usuarios/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "GERENTE", "SUPER_ADMIN")
                         .requestMatchers("/api/categorias/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/produtos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/produtos/**").hasRole("ADMIN")

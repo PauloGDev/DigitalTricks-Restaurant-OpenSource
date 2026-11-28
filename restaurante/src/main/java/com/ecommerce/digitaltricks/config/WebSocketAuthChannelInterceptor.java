@@ -1,73 +1,43 @@
 package com.ecommerce.digitaltricks.config;
-
+import com.ecommerce.digitaltricks.shared.security.EmpresaAccessService;
 import com.ecommerce.digitaltricks.shared.security.JwtUtil;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-
+import java.util.regex.Pattern;
 @Component
 public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
-
+    private static final Pattern TOPIC = Pattern.compile("^/topic/empresas/(\\d+)/pedidos$");
     private final JwtUtil jwtUtil;
-    private final UserDetailsService userDetailsService;
-
-    public WebSocketAuthChannelInterceptor(
-            JwtUtil jwtUtil,
-            UserDetailsService userDetailsService
-    ) {
-        this.jwtUtil = jwtUtil;
-        this.userDetailsService = userDetailsService;
+    private final UserDetailsService users;
+    private final EmpresaAccessService access;
+    public WebSocketAuthChannelInterceptor(JwtUtil jwtUtil, UserDetailsService users, EmpresaAccessService access) {
+        this.jwtUtil = jwtUtil; this.users = users; this.access = access;
     }
-
-    @Override
-    public Message<?> preSend(Message<?> message, MessageChannel channel) {
-        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
-
+    @Override public Message<?> preSend(Message<?> message, MessageChannel channel) {
+        StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+        if (accessor == null) return message;
         if (StompCommand.CONNECT.equals(accessor.getCommand())) {
-            List<String> authHeaders = accessor.getNativeHeader("Authorization");
-
-            if (authHeaders == null || authHeaders.isEmpty()) {
-                throw new IllegalArgumentException("Token não enviado no WebSocket.");
-            }
-
-            String authHeader = authHeaders.get(0);
-
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                throw new IllegalArgumentException("Token inválido no WebSocket.");
-            }
-
-            String token = authHeader.substring(7);
-
-            if (!jwtUtil.validateToken(token)) {
-                throw new IllegalArgumentException("Token expirado ou inválido no WebSocket.");
-            }
-
-            String username = jwtUtil.extractUsername(token);
-            System.out.println("WS autenticado como: " + username);
-
-            if (username == null || username.isBlank()) {
-                throw new IllegalArgumentException("Usuário inválido no token do WebSocket.");
-            }
-
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails.getUsername(), // 🔥 aqui
-                            null,
-                            userDetails.getAuthorities()
-                    );
-            accessor.setUser(authentication);
+            String auth = accessor.getFirstNativeHeader("Authorization");
+            if (auth == null || !auth.startsWith("Bearer ") || !jwtUtil.validateToken(auth.substring(7)))
+                throw new IllegalArgumentException("Token inválido no WebSocket");
+            if ("CLIENTE".equals(jwtUtil.extractAllClaims(auth.substring(7)).get("type"))) throw new IllegalArgumentException("Canal restrito à equipe");
+            var user = users.loadUserByUsername(jwtUtil.extractUsername(auth.substring(7)));
+            if (!user.isEnabled() || !user.isAccountNonLocked()) throw new IllegalArgumentException("Usuário inativo");
+            accessor.setUser(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
         }
-
+        if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            var matcher = TOPIC.matcher(accessor.getDestination() == null ? "" : accessor.getDestination());
+            if (accessor.getUser() == null || !matcher.matches()) throw new IllegalArgumentException("Canal não autorizado");
+            access.exigirVinculo(accessor.getUser().getName(), Long.valueOf(matcher.group(1)));
+        }
+        if (StompCommand.SEND.equals(accessor.getCommand())) throw new IllegalArgumentException("Publicação não permitida");
         return message;
     }
 }

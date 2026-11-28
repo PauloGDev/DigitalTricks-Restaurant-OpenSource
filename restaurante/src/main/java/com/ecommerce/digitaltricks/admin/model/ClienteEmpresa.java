@@ -15,6 +15,9 @@ import java.time.LocalDateTime;
 )
 public class ClienteEmpresa {
 
+    @jakarta.persistence.Version
+    private Long versao;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

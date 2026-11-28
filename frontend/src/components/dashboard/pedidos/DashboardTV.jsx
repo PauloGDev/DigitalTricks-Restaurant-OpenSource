@@ -1,884 +1,184 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ChefHat,
-  CheckCircle2,
-  Clock3,
-  RefreshCw,
-  Wifi,
-  WifiOff,
-  AlertTriangle,
-  MapPin,
-  Phone,
-  ShoppingBag,
-  Truck,
-  Package,
-  Sun,
-  Moon,
-  Sparkles,
-  Eye,
-  EyeOff,
-} from "lucide-react";
-import { useRestaurantNotifications } from "../../../context/RestaurantNotificationContext";
-import { useAuth } from "../../../context/AuthContext";
-
-const formatMoney = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-
-const textSafe = "min-w-0 break-words whitespace-normal [overflow-wrap:anywhere]";
-const clamp2 = "line-clamp-2";
-const clamp3 = "line-clamp-3";
-
-function getTempoEmMinutos(data) {
-  if (!data) return 0;
-
-  const agora = new Date();
-  const criadoEm = new Date(data);
-  const diffMs = agora - criadoEm;
-
-  if (Number.isNaN(diffMs) || diffMs < 0) return 0;
-  return Math.floor(diffMs / 60000);
-}
-
-function formatDate(date) {
-  if (!date) return "—";
-
-  try {
-    return new Date(date).toLocaleString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return "—";
-  }
-}
-
-function formatPhone(phone) {
-  if (!phone) return "—";
-
-  const cleaned = String(phone).replace(/\D/g, "");
-
-  if (cleaned.length === 11) {
-    return cleaned.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-  }
-
-  if (cleaned.length === 10) {
-    return cleaned.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
-  }
-
-  return phone;
-}
-
-function sortPedidosByTempo(lista = []) {
-  return [...lista].sort((a, b) => {
-    const diff = getTempoEmMinutos(b.data) - getTempoEmMinutos(a.data);
-    if (diff !== 0) return diff;
-
-    return new Date(a.data || 0).getTime() - new Date(b.data || 0).getTime();
-  });
-}
-
-function getObservacaoGeral(pedido) {
-  return (
-    pedido?.observacao ||
-    pedido?.observacoes ||
-    pedido?.itens?.find((item) => item?.observacao)?.observacao ||
-    ""
-  );
-}
-
-function getTipoEntrega(pedido) {
-  if (pedido?.tipoEntrega) return String(pedido.tipoEntrega).toUpperCase();
-  return pedido?.enderecoEntrega ? "DELIVERY" : "RETIRADA";
-}
-
-function getEntregaLabel(pedido) {
-  return getTipoEntrega(pedido) === "DELIVERY" ? "Delivery" : "Retirada";
-}
-
-function getEntregaIcon(pedido) {
-  return getTipoEntrega(pedido) === "DELIVERY" ? Truck : Package;
-}
-
-function getLocalEntrega(pedido) {
-  if (pedido?.enderecoEntrega) {
-    const endereco = pedido.enderecoEntrega;
-    const partes = [
-      endereco?.logradouro &&
-        `${endereco.logradouro}${endereco?.numero ? `, ${endereco.numero}` : ""}`,
-      endereco?.bairro,
-      endereco?.cidade,
-      endereco?.estado,
-      endereco?.cep,
-    ].filter(Boolean);
-
-    return partes.join(" • ") || "Endereço informado";
-  }
-
-  return "Retirada no local";
-}
-
-function getStatusLabel(status) {
-  const map = {
-    AGUARDANDO_PAGAMENTO: "Aguardando pagamento",
-    RECEBIDO: "Recebido",
-    EM_PREPARO: "Em preparo",
-    PRONTO: "Pronto",
-    SAIU_PARA_ENTREGA: "Saiu para entrega",
-    AGUARDANDO_RETIRADA: "Aguardando retirada",
-    ENTREGUE: "Entregue",
-    RETIRADO: "Retirado",
-    CANCELADO: "Cancelado",
-  };
-  return map[String(status || "").toUpperCase()] || String(status || "—");
-}
-
-function getCardTone(pedido) {
-  const status = String(pedido?.status || "").toUpperCase();
-  const tempo = getTempoEmMinutos(pedido?.data);
-
-  if (status === "PRONTO") {
-    return "ready";
-  }
-
-  if (tempo >= 50) return "danger";
-  if (tempo >= 35) return "warning";
-  return "prep";
-}
-
-function getThemeClasses(theme) {
-  const dark = theme === "dark";
-
-  return {
-    page: dark
-      ? "bg-zinc-950 text-white"
-      : "bg-[radial-gradient(circle_at_top,_#ffffff,_#f4f4f5_55%,_#e4e4e7)] text-zinc-950",
-
-    pageOverlay: dark
-      ? "bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.06),_transparent_35%)]"
-      : "bg-[radial-gradient(circle_at_top,_rgba(239,68,68,0.10),_transparent_35%)]",
-
-    heroCard: dark
-      ? "border-white/10 bg-white/5 shadow-[0_20px_80px_rgba(0,0,0,0.40)]"
-      : "border-white/70 bg-white/80 shadow-[0_20px_80px_rgba(24,24,27,0.08)] backdrop-blur",
-
-    heroSubtext: dark ? "text-zinc-400" : "text-zinc-600",
-
-    chipConnected: dark
-      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/20"
-      : "bg-emerald-50 text-emerald-700 border border-emerald-200",
-
-    chipDisconnected: dark
-      ? "bg-zinc-800 text-zinc-300 border border-white/10"
-      : "bg-zinc-100 text-zinc-700 border border-zinc-200",
-
-    buttonPrimary: dark
-      ? "bg-white text-black hover:bg-zinc-100"
-      : "bg-zinc-950 text-white hover:bg-zinc-800",
-
-    buttonGhost: dark
-      ? "bg-white/5 text-white border border-white/10 hover:bg-white/10"
-      : "bg-white/80 text-zinc-900 border border-zinc-200 hover:bg-white",
-
-    errorBox: dark
-      ? "border border-red-400/30 bg-red-500/10 text-red-100"
-      : "border border-red-200 bg-red-50 text-red-700",
-
-    columnShell: dark
-      ? "border border-white/10 bg-white/[0.03]"
-      : "border border-zinc-200 bg-white/60 backdrop-blur",
-
-    columnCounter: dark
-      ? "bg-white/10 text-white"
-      : "bg-zinc-900 text-white",
-
-    emptyBox: dark
-      ? "border border-dashed border-white/15 bg-white/[0.03] text-zinc-500"
-      : "border border-dashed border-zinc-300 bg-zinc-50 text-zinc-400",
-
-    sectionPanel: dark
-      ? "bg-black/15"
-      : "bg-zinc-950/[0.04]",
-
-    itemPanel: dark
-      ? "bg-black/10"
-      : "bg-zinc-950/[0.05]",
-
-    mutedText: dark ? "text-zinc-400" : "text-zinc-600",
-  };
-}
-
-function getCardClasses(theme, pedido) {
-  const dark = theme === "dark";
-  const tone = getCardTone(pedido);
-
-  const map = {
-    dark: {
-      prep: "border-orange-400/70 bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-[0_18px_50px_rgba(249,115,22,0.35)]",
-      warning:
-        "border-amber-300/80 bg-gradient-to-br from-amber-300 to-amber-400 text-zinc-950 shadow-[0_18px_50px_rgba(245,158,11,0.30)]",
-      danger:
-        "border-red-400/80 bg-gradient-to-br from-red-500 to-red-600 text-white shadow-[0_18px_50px_rgba(239,68,68,0.35)]",
-      ready:
-        "border-emerald-400/80 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-[0_18px_50px_rgba(16,185,129,0.35)]",
-    },
-    light: {
-      prep: "border-orange-200 bg-gradient-to-br from-orange-100 to-orange-200 text-zinc-950 shadow-[0_18px_50px_rgba(249,115,22,0.12)]",
-      warning:
-        "border-amber-200 bg-gradient-to-br from-amber-100 to-amber-200 text-zinc-950 shadow-[0_18px_50px_rgba(245,158,11,0.12)]",
-      danger:
-        "border-red-200 bg-gradient-to-br from-red-100 to-red-200 text-zinc-950 shadow-[0_18px_50px_rgba(239,68,68,0.14)]",
-      ready:
-        "border-emerald-200 bg-gradient-to-br from-emerald-100 to-emerald-200 text-zinc-950 shadow-[0_18px_50px_rgba(16,185,129,0.14)]",
-    },
-  };
-
-  return dark ? map.dark[tone] : map.light[tone];
-}
-
-function getHeaderTone(theme, tone) {
-  if (theme === "dark") {
-    return tone === "green" ? "text-emerald-400" : "text-orange-400";
-  }
-
-  return tone === "green" ? "text-emerald-700" : "text-orange-700";
-}
-
-function renderVariacao(item, theme, compactMode) {
-  // Pode vir como objeto aninhado (variacao.nome) ou como campo plano (variacaoNome)
-  const nomeVariacao = item?.variacao?.nome || item?.variacaoNome || "";
-  if (!nomeVariacao) return null;
-
-  return (
-    <div
-      className={`mt-1 text-sm font-bold break-words whitespace-normal [overflow-wrap:anywhere] ${
-        theme === "dark" ? "text-orange-300/90" : "text-orange-700"
-      } ${compactMode ? clamp2 : ""}`}
-    >
-      {nomeVariacao}
-    </div>
-  );
-}
-
-function renderOpcionais(item, theme, compactMode) {
-  // O DTO já envia opcionais agrupados: Array<{ grupoId, grupoNome, tipoGrupo, itens[] }>
-  const grupos = item?.opcionais || [];
-  if (!grupos.length) return null;
-
-  return (
-    <div className="mt-2 space-y-1.5">
-      {grupos.map((grupo, indexGrupo) => (
-        <div
-          key={`${grupo.grupoId || indexGrupo}`}
-          className={`text-sm break-words whitespace-normal [overflow-wrap:anywhere] ${
-            theme === "dark" ? "text-white/85" : "text-zinc-700"
-          } ${compactMode ? clamp2 : ""}`}
-          title={
-            compactMode
-              ? `${grupo.grupoNome}: ${(grupo.itens || [])
-                  .map((op) => {
-                    const qtd = Number(op?.quantidade || 1);
-                    return `${qtd > 1 ? `${qtd}x ` : ""}${op?.nome || "Opcional"}`;
-                  })
-                  .join(", ")}`
-              : undefined
-          }
-        >
-          <span className="font-bold break-words [overflow-wrap:anywhere]">
-            {grupo.grupoNome}:
-          </span>{" "}
-          {(grupo.itens || [])
-            .map((op) => {
-              const qtd = Number(op?.quantidade || 1);
-              return `${qtd > 1 ? `${qtd}x ` : ""}${op?.nome || "Opcional"}`;
-            })
-            .join(", ")}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ThemeToggle({ theme, onToggle, classes }) {
-  const isDark = theme === "dark";
-
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={[
-        "inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition",
-        classes.buttonGhost,
-      ].join(" ")}
-    >
-      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      {isDark ? "Tema claro" : "Tema escuro"}
-    </button>
-  );
-}
-
-function InfoToggle({ compactMode, onToggle, classes }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={[
-        "inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition",
-        classes.buttonGhost,
-      ].join(" ")}
-    >
-      {compactMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-      {compactMode ? "Mostrar mais infos" : "Mostrar menos infos"}
-    </button>
-  );
-}
-
-function PedidoTVCard({ pedido, theme, classes, compactMode = false }) {
-  const tempo = getTempoEmMinutos(pedido.data);
-  const observacaoGeral = getObservacaoGeral(pedido);
-  const EntregaIcon = getEntregaIcon(pedido);
-  const entregaLabel = getEntregaLabel(pedido);
-  const localEntrega = getLocalEntrega(pedido);
-  const itens = pedido?.itens || [];
-
-  return (
-    <div
-      className={[
-        "rounded-[30px] border p-4 xl:p-5 overflow-hidden transition-transform duration-200 hover:-translate-y-0.5",
-        getCardClasses(theme, pedido),
-      ].join(" ")}
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <div className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-black/10 px-3 py-1.5 text-xs sm:text-sm font-black uppercase tracking-wide">
-            <Sparkles className="h-4 w-4 shrink-0" />
-            <span className={textSafe}>Pedido #{pedido.id}</span>
-          </div>
-
-          <div className={`mt-3 font-black uppercase tracking-wide text-xl sm:text-2xl ${textSafe}`}>
-            {getStatusLabel(pedido.status)}
-          </div>
-
-          <div className={`mt-1 text-xs sm:text-sm font-semibold opacity-80 ${textSafe}`}>
-            Criado em {formatDate(pedido.data)}
-          </div>
-        </div>
-
-        <div className="inline-flex w-fit shrink-0 items-center gap-2 rounded-2xl bg-black/10 px-3 py-2 sm:px-4 sm:py-3">
-          <Clock3 className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-          <span className="text-lg sm:text-2xl font-black whitespace-nowrap">{tempo} min</span>
-        </div>
-      </div>
-
-      <div className={`mt-5 grid grid-cols-1 gap-4 ${compactMode ? "min-[1700px]:grid-cols-1" : "min-[1700px]:grid-cols-2"}`}>
-        <div className={`rounded-3xl p-4 ${classes.sectionPanel} min-w-0 overflow-hidden`}>
-          <div className="grid-cols-1 items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2 text-sm font-black uppercase tracking-wide opacity-80">
-              <ShoppingBag className="h-4 w-4 shrink-0" />
-              <span className={textSafe}>Itens do pedido</span>
-            </div>
-
-            <div className="shrink-0 text-base sm:text-lg font-black whitespace-nowrap">
-              {formatMoney.format(Number(pedido.total || 0))}
-            </div>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            {itens.length === 0 ? (
-              <div className="text-base sm:text-lg font-bold opacity-90">Sem itens</div>
-            ) : (
-              itens.map((item, index) => (
-                <div
-                  key={item.id || `${pedido.id}-${index}`}
-                  className={`rounded-2xl p-3.5 min-w-0 overflow-hidden ${classes.itemPanel}`}
-                >
-                  <div
-                    className={`text-base sm:text-lg xl:text-xl font-black leading-snug ${textSafe} ${
-                      compactMode ? clamp2 : ""
-                    }`}
-                    title={`${item.quantidade ?? 1}x ${item.nomeProduto ?? item.nome ?? "Item"}`}
-                  >
-                    {item.quantidade ?? 1}x {item.nomeProduto ?? item.nome ?? "Item"}
-                  </div>
-
-                  {renderVariacao(item, theme, compactMode)}
-
-                  {!compactMode ? (
-                    <div className={`mt-1 text-sm font-semibold opacity-85 ${textSafe}`}>
-                      Unitário: {formatMoney.format(Number(item.precoUnitario || 0))}
-                    </div>
-                  ) : null}
-
-                  {renderOpcionais(item, theme, compactMode)}
-
-                  {item?.observacao && (
-                    <div
-                      className="mt-2 text-sm font-bold opacity-90 break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
-                      title={item.observacao}
-                    >
-                      Obs.: {item.observacao}
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-4 min-w-0">
-            {!compactMode ? (
-          <div className={`rounded-3xl p-4 ${classes.sectionPanel} min-w-0 overflow-hidden`}>
-            <div className="text-sm font-black uppercase tracking-wide opacity-80">
-              Cliente
-            </div>
-            <div
-              className={`mt-2 text-lg sm:text-xl xl:text-2xl font-black leading-snug ${textSafe} ${
-                compactMode ? clamp2 : ""
-              }`}
-              title={pedido.nomeCompleto || pedido.usuario?.username || "Cliente"}
-            >
-              {pedido.nomeCompleto || pedido.usuario?.username || "Cliente"}
-            </div>
-
-              <div className={`mt-4 flex items-start gap-2 text-sm sm:text-base font-semibold opacity-90 ${textSafe}`}>
-                <Phone className="mt-0.5 h-4 w-4 shrink-0" />
-                <span className={textSafe}>{formatPhone(pedido.telefone)}</span>
-              </div>
-          </div>
-            ) : null}
-
-          {!compactMode ? (
-          <div className={`rounded-3xl p-4 ${classes.sectionPanel} min-w-0 overflow-hidden`}>
-            <div className="flex items-center gap-2 text-sm font-black uppercase tracking-wide opacity-80">
-              <EntregaIcon className="h-4 w-4 shrink-0" />
-              <span className={textSafe}>{entregaLabel}</span>
-            </div>
-
-            <div className="mt-3 flex items-start gap-2 text-sm sm:text-base font-semibold opacity-95">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-              <span className={`${textSafe} ${compactMode ? clamp3 : ""}`} title={localEntrega}>
-                {localEntrega}
-              </span>
-            </div>
-
-              <div className="mt-3 text-sm font-semibold opacity-90">
-                Frete: {formatMoney.format(Number(pedido.valorFrete || 0))}
-              </div>
-
-              <div className="mt-1 text-sm font-semibold opacity-90">
-                Prazo: {pedido.prazoFrete}
-              </div>
-          </div>
-          ) : null}
-
-          {!compactMode && observacaoGeral ? (
-            <div className={`rounded-3xl p-4 ${classes.sectionPanel} min-w-0 overflow-hidden`}>
-              <div className="text-sm font-black uppercase tracking-wide opacity-80">
-                Observação geral
-              </div>
-              <div
-                className="mt-2 text-sm sm:text-base xl:text-lg font-bold leading-relaxed break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
-                title={observacaoGeral}
-              >
-                {observacaoGeral}
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ColunaTV({
-  title,
-  icon: Icon,
-  pedidos,
-  tone = "orange",
-  theme,
-  classes,
-  compactMode = false,
-}) {
-  const headerClass = getHeaderTone(theme, tone);
-
-  return (
-    <section
-      className={[
-        "flex min-h-0 flex-col rounded-[32px] p-4 xl:p-5 overflow-hidden",
-        classes.columnShell,
-      ].join(" ")}
-    >
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className={`min-w-0 flex items-start gap-3 ${headerClass}`}>
-          <div
-            className={[
-              "grid h-12 w-12 shrink-0 place-items-center rounded-2xl",
-              theme === "dark" ? "bg-white/5" : "bg-white/80 border border-zinc-200",
-            ].join(" ")}
-          >
-            <Icon className="h-6 w-6" />
-          </div>
-
-          <div className="min-w-0">
-            <h2 className={`text-2xl xl:text-3xl font-black uppercase tracking-wide ${textSafe}`}>
-              {title}
-            </h2>
-            <p className={`mt-1 text-sm font-medium ${classes.mutedText} ${textSafe}`}>
-              {tone === "green"
-                ? compactMode
-                  ? "Pedidos prontos"
-                  : "Pedidos prontos para saída ou retirada"
-                : compactMode
-                ? "Recebidos e em preparo"
-                : "Pedidos recebidos e em preparo"}
-            </p>
-          </div>
-        </div>
-
-        <div
-          className={[
-            "shrink-0 rounded-2xl px-4 py-2 text-xl xl:text-2xl font-black whitespace-nowrap",
-            classes.columnCounter,
-          ].join(" ")}
-        >
-          {pedidos.length}
-        </div>
-      </div>
-
-      <div className="grid flex-1 auto-rows-max grid-cols-1 gap-4 overflow-y-auto pr-1 2xl:grid-cols-2">
-        {pedidos.length === 0 ? (
-          <div
-            className={[
-              "grid min-h-[240px] place-items-center rounded-[28px] text-xl xl:text-2xl font-bold text-center px-4",
-              classes.emptyBox,
-            ].join(" ")}
-          >
-            Nenhum pedido
-          </div>
-        ) : (
-          pedidos.map((pedido) => (
-            <PedidoTVCard
-              key={pedido.id}
-              pedido={pedido}
-              theme={theme}
-              classes={classes}
-              compactMode={compactMode}
-            />
-          ))
-        )}
-      </div>
-    </section>
-  );
-}
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChefHat, Check, Clock3, RefreshCw, Maximize, Minimize, Volume2, VolumeX, Sun, Moon, AlertTriangle, Wifi, WifiOff } from 'lucide-react';
+import { useRestaurantNotifications } from '../../../context/RestaurantNotificationContext';
+import { useAuth } from '../../../context/AuthContext';
+import PedidoDialog from './PedidoDialog';
+import { pedidosApi } from './pedidosApi';
+import { segundosDeEspera, formatarEspera, novosNaFila, estaAtrasado } from './cozinhaWorkflow';
+
+function preferencia(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } }
+function salvar(key, value) { try { localStorage.setItem(key, String(value)); } catch { /* Preferências não impedem a operação. */ } }
 
 export default function DashboardTV() {
-  const [pedidos, setPedidos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [updatingManual, setUpdatingManual] = useState(false);
-  const [erro, setErro] = useState("");
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem("dashboard-tv-theme") || "dark";
-    } catch {
-      return "dark";
-    }
-  });
-
-  const [compactMode, setCompactMode] = useState(() => {
-    try {
-      return localStorage.getItem("dashboard-tv-compact-mode") === "true";
-    } catch {
-      return false;
-    }
-  });
-
-  const API_URL_RAW = import.meta.env.VITE_API_URL || "";
-  const API_URL = API_URL_RAW.replace(/\/$/, "");
-
-  const { ultimoPedido, conectado } = useRestaurantNotifications();
   const { user } = useAuth();
-  const ultimoEventoProcessadoRef = useRef(null);
+  const { conectado, ultimoPedido } = useRestaurantNotifications();
+  const empresaId = user?.empresaId;
+  const [fila, setFila] = useState({ pedidos: [], recebidoEm: null });
+  const [carregando, setCarregando] = useState(true), [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState(''), [aviso, setAviso] = useState('');
+  const [agora, setAgora] = useState(Date.now()), [confirmar, setConfirmar] = useState(null), [salvando, setSalvando] = useState(false);
+  const [tema, setTema] = useState(() => preferencia('dashboard-tv-theme', 'dark'));
+  const [limite, setLimite] = useState(() => {
+    const n = Number(preferencia(`cozinha-atraso-${empresaId}`, '30'));
+    return [15, 20, 30, 45, 60].includes(n) ? n : 30;
+  });
+  const [som, setSom] = useState(false), [erroSom, setErroSom] = useState(''), [telaCheia, setTelaCheia] = useState(false);
+  const raiz = useRef(null), audio = useRef(null), somAtivo = useRef(false), anteriores = useRef(null);
+  const requisicao = useRef(null), sequencia = useRef(0), enviando = useRef(false);
+  const escuro = tema !== 'light';
+  const painel = escuro ? 'border-zinc-700 bg-zinc-900' : 'border-zinc-200 bg-white';
+  const secundario = escuro ? 'text-zinc-300' : 'text-zinc-600';
+  const botao = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50 ${escuro ? 'border-zinc-600 bg-zinc-900 hover:bg-zinc-800' : 'border-zinc-300 bg-white hover:bg-zinc-100'}`;
 
-  const classes = useMemo(() => getThemeClasses(theme), [theme]);
-
-  const alternarTema = useCallback(() => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  }, []);
-
-  const alternarModoInfo = useCallback(() => {
-    setCompactMode((prev) => !prev);
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("dashboard-tv-theme", theme);
-    } catch {}
-  }, [theme]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("dashboard-tv-compact-mode", String(compactMode));
-    } catch {}
-  }, [compactMode]);
-
-  const carregarPedidos = useCallback(
-    async ({ silent = false } = {}) => {
-      try {
-        if (!silent) {
-          setLoading(true);
-        }
-
-        setErro("");
-
-        const token = localStorage.getItem("token");
-
-        const empresaId = user?.empresaId;
-
-        if (!token) {
-          throw new Error("Token não encontrado no localStorage.");
-        }
-
-        const headers = {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        };
-
-        let res;
-
-        if (empresaId) {
-          res = await fetch(`${API_URL}/pedidos/admin?page=0&size=200`, {
-            headers,
-          });
-        } else {
-          throw new Error("Empresa ID não encontrado. Faça login no painel primeiro.");
-        }
-
-        if (!res.ok) {
-          throw new Error(`Erro ao carregar pedidos (${res.status})`);
-        }
-
-        const data = await res.json();
-
-        let lista = [];
-
-        if (Array.isArray(data)) {
-          lista = data;
-        } else if (Array.isArray(data?.content)) {
-          lista = data.content;
-        }
-
-        setPedidos(lista);
-      } catch (error) {
-        console.error("Erro ao buscar pedidos da TV:", error);
-        setErro(error?.message || "Erro ao carregar pedidos.");
-        if (!silent) {
-          setPedidos([]);
-        }
-      } finally {
-        if (!silent) {
-          setLoading(false);
-        }
-      }
-    },
-    [API_URL, user]
-  );
-
-  const handleAtualizarManual = useCallback(async () => {
-    try {
-      setUpdatingManual(true);
-      await carregarPedidos({ silent: false });
-    } finally {
-      setUpdatingManual(false);
+  const tocarSom = useCallback(() => {
+    if (!somAtivo.current || !audio.current) return;
+    if (audio.current.state !== 'running') {
+      somAtivo.current = false; setSom(false); setErroSom('O navegador pausou o áudio. Ative o som novamente.'); return;
     }
-  }, [carregarPedidos]);
+    const contexto = audio.current;
+    for (let i = 0; i < 2; i++) {
+      const oscilador = contexto.createOscillator(), volume = contexto.createGain();
+      const inicio = contexto.currentTime + i * 0.24;
+      oscilador.frequency.value = i ? 880 : 660;
+      volume.gain.setValueAtTime(0, inicio);
+      volume.gain.linearRampToValueAtTime(0.15, inicio + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.001, inicio + 0.18);
+      oscilador.connect(volume); volume.connect(contexto.destination);
+      oscilador.start(inicio); oscilador.stop(inicio + 0.2);
+    }
+  }, []);
+
+  const carregar = useCallback(async () => {
+    const seq = ++sequencia.current;
+    requisicao.current?.abort();
+    const controller = new AbortController(); requisicao.current = controller;
+    setAtualizando(true);
+    try {
+      const data = await pedidosApi('/cozinha', { signal: controller.signal });
+      if (seq !== sequencia.current) return;
+      if (!Array.isArray(data?.pedidos) || Number(data.empresaId) !== Number(empresaId)) throw new Error('Não foi possível confirmar a fila deste restaurante. Atualize a página.');
+      const novos = novosNaFila(anteriores.current, data.pedidos);
+      anteriores.current = data.pedidos;
+      setFila({ pedidos: data.pedidos, recebidoEm: Date.now() }); setErro('');
+      if (novos.length) { tocarSom(); setAviso(`${novos.length === 1 ? 'Novo pedido recebido' : `${novos.length} novos pedidos recebidos`} na cozinha.`); }
+    } catch (e) {
+      if (seq === sequencia.current && !controller.signal.aborted) setErro(e.message || 'Não foi possível atualizar a fila.');
+    } finally {
+      if (seq === sequencia.current) { setCarregando(false); setAtualizando(false); }
+    }
+  }, [empresaId, tocarSom]);
 
   useEffect(() => {
-    carregarPedidos();
-  }, [carregarPedidos]);
-
+    carregar();
+    const consulta = setInterval(carregar, 10000);
+    const relogio = setInterval(() => setAgora(Date.now()), 1000);
+    const aoVoltar = () => { if (!document.hidden) carregar(); };
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('online', carregar);
+    return () => {
+      ++sequencia.current; requisicao.current?.abort(); clearInterval(consulta); clearInterval(relogio);
+      document.removeEventListener('visibilitychange', aoVoltar); window.removeEventListener('online', carregar);
+    };
+  }, [carregar]);
+  useEffect(() => { if (ultimoPedido || conectado) carregar(); }, [ultimoPedido, conectado, carregar]);
   useEffect(() => {
-    const pedidoId = ultimoPedido?.pedidoId || ultimoPedido?.id;
-    if (!pedidoId) return;
+    const changed = () => setTelaCheia(document.fullscreenElement === raiz.current);
+    document.addEventListener('fullscreenchange', changed);
+    return () => document.removeEventListener('fullscreenchange', changed);
+  }, []);
+  useEffect(() => () => { audio.current?.close().catch(() => {}); audio.current = null; somAtivo.current = false; }, []);
+  useEffect(() => { if (!aviso) return; const timer = setTimeout(() => setAviso(''), 7000); return () => clearTimeout(timer); }, [aviso]);
 
-    const notificationId =
-      ultimoPedido?.notificationId ||
-      `${pedidoId}-${ultimoPedido?.criadaEm || ultimoPedido?.recebidaEm || ""}`;
-
-    if (ultimoEventoProcessadoRef.current === notificationId) return;
-    ultimoEventoProcessadoRef.current = notificationId;
-
-    carregarPedidos({ silent: true });
-  }, [ultimoPedido, carregarPedidos]);
-
-  const pedidosEmProducao = useMemo(() => {
-    return sortPedidosByTempo(
-      pedidos.filter((pedido) =>
-        ["RECEBIDO", "EM_PREPARO"].includes(String(pedido.status || "").toUpperCase())
-      )
-    );
-  }, [pedidos]);
-
-  const pedidosProntos = useMemo(() => {
-    return sortPedidosByTempo(
-      pedidos.filter(
-        (pedido) => String(pedido.status || "").toUpperCase() === "PRONTO"
-      )
-    );
-  }, [pedidos]);
-
-  const pedidosLogistica = useMemo(() => {
-    return sortPedidosByTempo(
-      pedidos.filter((pedido) =>
-        ["SAIU_PARA_ENTREGA", "AGUARDANDO_RETIRADA"].includes(
-          String(pedido.status || "").toUpperCase()
-        )
-      )
-    );
-  }, [pedidos]);
-
-  // Auto-refresh a cada 30 segundos
-  useEffect(() => {
-    const interval = setInterval(() => carregarPedidos({ silent: true }), 30000);
-    return () => clearInterval(interval);
-  }, [carregarPedidos]);
-
-  if (loading) {
-    return (
-      <div className={`grid min-h-screen place-items-center ${classes.page}`}>
-        <div className="text-3xl font-black">Carregando painel da cozinha...</div>
-      </div>
-    );
+  async function alternarSom() {
+    if (somAtivo.current) { somAtivo.current = false; setSom(false); setErroSom(''); return; }
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) throw new Error();
+      audio.current ||= new Audio(); await audio.current.resume();
+      if (audio.current.state !== 'running') throw new Error();
+      somAtivo.current = true; setSom(true); setErroSom(''); tocarSom();
+    } catch { setErroSom('Áudio indisponível neste navegador. Os avisos visuais continuam ativos.'); }
+  }
+  async function alternarTelaCheia() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (raiz.current.requestFullscreen) await raiz.current.requestFullscreen();
+      else setAviso('Tela cheia indisponível neste navegador. Você pode ampliar a janela.');
+    } catch { setAviso('Não foi possível abrir a tela cheia neste navegador.'); }
+  }
+  async function concluir() {
+    if (!confirmar || enviando.current) return;
+    enviando.current = true; setSalvando(true);
+    const id = confirmar.id;
+    try {
+      await pedidosApi(`/cozinha/${id}/pronto`, { method: 'POST' });
+      setConfirmar(null); setFila(prev => ({ ...prev, pedidos: prev.pedidos.filter(p => p.id !== id) }));
+      setAviso(`Pedido #${id} pronto. A gestão de pedidos foi atualizada.`); await carregar();
+    } catch (e) {
+      setConfirmar(null); await carregar();
+      setAviso(e.status === 409 ? `Pedido #${id} já foi atualizado por outra pessoa. Confira a fila.` : `Pedido #${id}: ${e.message} Confira a fila antes de tentar novamente.`);
+    } finally { enviando.current = false; setSalvando(false); }
   }
 
-  return (
-    <div className={`relative min-h-screen overflow-hidden ${classes.page}`}>
-      <div className={`pointer-events-none absolute inset-0 ${classes.pageOverlay}`} />
+  const atrasados = fila.pedidos.filter(p => estaAtrasado(segundosDeEspera(p, fila.recebidoEm, agora), limite)).length;
+  const unidades = fila.pedidos.reduce((sum, p) => sum + p.itens.reduce((s, i) => s + i.quantidade, 0), 0);
 
-      <div className="relative z-10 p-4 md:p-6 xl:p-8">
-        <div
-          className={[
-            "mb-6 rounded-[34px] border p-5 md:p-6 xl:p-7",
-            classes.heroCard,
-          ].join(" ")}
-        >
-          <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 rounded-full bg-red-500 px-3 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-white shadow-lg">
-                <Sparkles className="h-3.5 w-3.5" />
-                TV Mode
-              </div>
-
-              <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl xl:text-6xl">
-                Painel da Cozinha
-              </h1>
-
-              <p className={`mt-3 max-w-3xl text-base md:text-lg ${classes.heroSubtext}`}>
-                Visual mais limpo, leitura rápida e atualização em tempo real para pedidos
-                recebidos, em preparo e prontos.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                className={[
-                  "inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-black",
-                  conectado ? classes.chipConnected : classes.chipDisconnected,
-                ].join(" ")}
-              >
-                {conectado ? (
-                  <Wifi className="h-4 w-4" />
-                ) : (
-                  <WifiOff className="h-4 w-4" />
-                )}
-                {conectado ? "Tempo real ativo" : "Reconectando..."}
-              </span>
-
-              <InfoToggle
-                compactMode={compactMode}
-                onToggle={alternarModoInfo}
-                classes={classes}
-              />
-
-              <ThemeToggle
-                theme={theme}
-                onToggle={alternarTema}
-                classes={classes}
-              />
-
-              <button
-                type="button"
-                onClick={handleAtualizarManual}
-                disabled={updatingManual}
-                className={[
-                  "inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm md:text-base font-black transition disabled:cursor-not-allowed disabled:opacity-60",
-                  classes.buttonPrimary,
-                ].join(" ")}
-              >
-                <RefreshCw
-                  className={`h-5 w-5 ${updatingManual ? "animate-spin" : ""}`}
-                />
-                {updatingManual ? "Atualizando..." : "Atualizar"}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {erro ? (
-          <div className={`mb-6 rounded-[30px] p-4 md:p-5 ${classes.errorBox}`}>
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <div className="text-lg font-black">
-                  Não foi possível carregar os pedidos
-                </div>
-                <div className="mt-1 text-sm opacity-90">{erro}</div>
-                <div className="mt-2 text-sm opacity-75">
-                  Confira se o token e o empresaId estão salvos no localStorage.
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        <div className="grid gap-6 xl:grid-cols-2">
-          <ColunaTV
-            title="Em produção"
-            icon={ChefHat}
-            pedidos={pedidosEmProducao}
-            tone="orange"
-            theme={theme}
-            classes={classes}
-            compactMode={compactMode}
-          />
-
-          <ColunaTV
-            title="Prontos"
-            icon={CheckCircle2}
-            pedidos={pedidosProntos}
-            tone="green"
-            theme={theme}
-            classes={classes}
-            compactMode={compactMode}
-          />
-        </div>
-
-        {pedidosLogistica.length > 0 && (
-          <div className="mt-6 xl:mt-8">
-            <ColunaTV
-              title="Em logística"
-              icon={pedidosLogistica[0]?.tipoEntrega === "RETIRADA" ? Package : Truck}
-              pedidos={pedidosLogistica}
-              tone="orange"
-              theme={theme}
-              classes={classes}
-              compactMode={compactMode}
-            />
-          </div>
-        )}
+  return <main ref={raiz} className={`min-h-dvh overflow-y-auto p-4 sm:p-6 lg:p-8 ${escuro ? 'bg-zinc-950 text-zinc-50' : 'bg-zinc-100 text-zinc-950'}`}>
+    <div className="mx-auto max-w-[1920px]">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-500/30 pb-5">
+        <div className="flex items-center gap-3"><span className="rounded-2xl bg-red-600 p-3 text-white"><ChefHat size={28} /></span><div><h1 className="text-2xl font-bold sm:text-3xl">Cozinha</h1><p className={`mt-1 text-sm ${secundario}`}>Preparo por ordem de entrada</p></div></div>
+        <nav aria-label="Controles da cozinha" className="flex flex-wrap gap-2">
+          <a href="/dashboard" className={botao}>Gestão de pedidos</a>
+          <button className={botao} aria-pressed={som} onClick={alternarSom}>{som ? <Volume2 size={19} /> : <VolumeX size={19} />}{som ? 'Som ativado' : 'Ativar som'}</button>
+          <button className={botao} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'} onClick={() => { const novo = escuro ? 'light' : 'dark'; setTema(novo); salvar('dashboard-tv-theme', novo); }}>{escuro ? <Sun size={19} /> : <Moon size={19} />}</button>
+          <button className={botao} aria-pressed={telaCheia} onClick={alternarTelaCheia}>{telaCheia ? <Minimize size={19} /> : <Maximize size={19} />}{telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}</button>
+        </nav>
+      </header>
+      <section aria-label="Resumo da fila" className="my-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2"><h2 className="text-xl font-bold">Em preparo <span className="ml-2 rounded-lg bg-red-600 px-2.5 py-1 text-white">{fila.pedidos.length}</span></h2><span className={secundario}>{unidades} itens</span><span className={`font-semibold ${atrasados ? escuro ? 'text-amber-300' : 'text-amber-800' : secundario}`}>{atrasados} {atrasados === 1 ? 'pedido atrasado' : 'pedidos atrasados'}</span></div>
+        <label className={`flex items-center gap-2 text-sm ${secundario}`}>Destacar após
+          <select aria-label="Limite de atraso" value={limite} onChange={e => { setLimite(Number(e.target.value)); salvar(`cozinha-atraso-${empresaId}`, e.target.value); }} className={`min-h-11 rounded-lg border px-3 ${painel}`}>
+            {[15, 20, 30, 45, 60].map(n => <option key={n} value={n}>{n} min</option>)}
+          </select>
+        </label>
+      </section>
+      <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 text-sm ${secundario}`}>
+        <p className="flex flex-wrap items-center gap-2">{conectado && !erro ? <Wifi size={18} className="text-emerald-500" /> : <WifiOff size={18} />} {erro ? 'Atualização indisponível' : conectado ? 'Tempo real ativo' : 'Reconectando · consulta automática a cada 10 s'}{fila.recebidoEm && <span> · Última atualização {new Date(fila.recebidoEm).toLocaleTimeString('pt-BR')}</span>}</p>
+        <button className={botao} onClick={carregar} disabled={atualizando}><RefreshCw size={17} className={atualizando ? 'animate-spin' : ''} />Atualizar fila</button>
       </div>
+      {erro && <div role="alert" className="mb-5 rounded-xl border border-red-400 bg-red-50 p-4 text-red-900"><p className="font-bold">Não foi possível atualizar a cozinha</p><p>{erro}</p><p className="mt-1 text-sm">{fila.pedidos.length ? 'Os pedidos abaixo são da última atualização. Aguarde a reconexão ou atualize a fila antes de concluir o preparo.' : 'Verifique a conexão e tente atualizar a fila.'}</p></div>}
+      {erroSom && <p role="status" className="mb-4 rounded-lg bg-amber-100 p-3 text-amber-950">{erroSom}</p>}
+      <p role="status" aria-live="polite" className={aviso ? 'mb-5 rounded-xl border border-blue-300 bg-blue-50 p-4 text-blue-950' : 'sr-only'}>{aviso}</p>
+      {carregando ? <div role="status" className={`rounded-2xl border p-12 text-center ${painel}`}>Carregando a fila de preparo…</div>
+        : !fila.pedidos.length && !erro ? <div className={`rounded-2xl border px-6 py-20 text-center ${painel}`}><ChefHat className="mx-auto mb-4 text-emerald-500" size={44} /><h2 className="text-2xl font-bold">Tudo em dia na cozinha</h2><p className={`mx-auto mt-3 max-w-lg ${secundario}`}>Os pedidos aceitos aparecem aqui automaticamente. Produtos sem preparo seguem direto para a operação.</p></div>
+        : <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {fila.pedidos.map((pedido, index) => {
+            const espera = segundosDeEspera(pedido, fila.recebidoEm, agora), atrasado = estaAtrasado(espera, limite);
+            return <article key={pedido.id} aria-label={`Pedido ${pedido.id}`} className={`min-w-0 overflow-hidden rounded-2xl border-2 ${atrasado ? escuro ? 'border-amber-500 bg-zinc-900' : 'border-amber-500 bg-white' : painel}`}>
+              <header className={`flex items-start justify-between gap-2 border-b p-4 ${atrasado ? escuro ? 'border-amber-700 bg-amber-950/40' : 'border-amber-200 bg-amber-50' : 'border-zinc-500/25'}`}>
+                <div><p className={`mb-1 text-sm ${secundario}`}>{index === 0 ? 'Primeiro da fila' : `${index + 1}º na fila`}</p><h3 className="text-3xl font-black">#{pedido.id}</h3></div>
+                <div className="text-right"><p className="flex items-center justify-end gap-1.5 text-lg font-bold"><Clock3 size={18} />{formatarEspera(espera)}</p><p className={`mt-2 flex items-center justify-end gap-1 text-sm font-semibold ${atrasado ? escuro ? 'text-amber-300' : 'text-amber-800' : secundario}`}>{atrasado && <AlertTriangle size={16} />}{atrasado ? 'Atrasado' : 'Em preparo'}</p></div>
+              </header>
+              <ul className="divide-y divide-zinc-500/25 px-4">
+                {pedido.itens.map(item => <li key={item.id} className="py-4 [overflow-wrap:anywhere]">
+                  <p className="flex items-start gap-3 text-lg font-bold"><span className="min-w-10 shrink-0 rounded-lg bg-red-600 px-2 py-1 text-center text-white">{item.quantidade}×</span><span className="pt-1">{item.nomeProduto}</span></p>
+                  {!!item.opcionais.filter(o => !o.removido).length && <div className="mt-3"><p className={`text-sm ${secundario}`}>Adicionais e escolhas · por unidade</p><ul className="mt-1 space-y-1">{item.opcionais.filter(o => !o.removido).map((o, n) => <li key={n}>{o.quantidade}× {o.nome}{o.grupo && <span className={`text-sm ${secundario}`}> · {o.grupo}</span>}</li>)}</ul></div>}
+                  {item.opcionais.filter(o => o.removido).map((o, n) => <p key={n} className={`mt-2 rounded-lg px-3 py-2 font-bold ${escuro ? 'bg-red-950 text-red-200' : 'bg-red-50 text-red-800'}`}>Remover: {o.nome}</p>)}
+                  {item.observacao && <p className={`mt-3 whitespace-pre-wrap rounded-lg border-l-4 border-amber-500 p-3 ${escuro ? 'bg-zinc-800' : 'bg-amber-50'}`}><span className="font-bold">Observação: </span>{item.observacao}</p>}
+                </li>)}
+              </ul>
+              {pedido.observacao && <div className={`mx-4 mb-4 whitespace-pre-wrap rounded-xl p-3 [overflow-wrap:anywhere] ${escuro ? 'bg-zinc-800' : 'bg-zinc-100'}`}><p className="mb-1 font-bold">Observação geral</p>{pedido.observacao}</div>}
+              <div className="p-4 pt-0"><button disabled={salvando || !!erro} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-bold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:opacity-50" onClick={() => setConfirmar(pedido)}><Check size={21} />Marcar pronto</button></div>
+            </article>;
+          })}
+        </div>}
+      <p className={`mt-6 text-sm ${secundario}`}>Tempo contado desde a entrada no preparo. O limite de atraso é uma preferência deste dispositivo.</p>
     </div>
-  );
+    {confirmar && <PedidoDialog title={`Concluir preparo do pedido #${confirmar.id}?`} busy={salvando} onClose={() => setConfirmar(null)}>
+      <p className="mb-4">Confirme que todos os itens abaixo estão preparados. O pedido sairá da cozinha e aparecerá em Prontos na gestão.</p>
+      <ul className="mb-5 space-y-2">{confirmar.itens.map(i => <li key={i.id} className="font-semibold">{i.quantidade}× {i.nomeProduto}</li>)}</ul>
+      {!fila.pedidos.some(p => p.id === confirmar.id) && <p role="alert" className="mb-4 text-red-700">Este pedido já saiu da fila. Feche esta confirmação para continuar.</p>}
+      <div className="flex flex-wrap justify-end gap-3"><button disabled={salvando} className="min-h-12 rounded-xl border border-zinc-300 px-5 font-semibold" onClick={() => setConfirmar(null)}>Continuar preparando</button><button disabled={salvando || !!erro || !fila.pedidos.some(p => p.id === confirmar.id)} className="min-h-12 rounded-xl bg-emerald-700 px-5 font-bold text-white disabled:opacity-50" onClick={concluir}>{salvando ? 'Confirmando…' : 'Confirmar pedido pronto'}</button></div>
+    </PedidoDialog>}
+  </main>;
 }

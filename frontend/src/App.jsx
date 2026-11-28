@@ -6,7 +6,7 @@ import Footer from "./components/Footer";
 import { ToastContainer } from "react-toastify";
 import ScrollToTop from "./utils/ScrollToTop";
 import Error404 from "./pages/Error404";
-import CookieConsent from "./components/CookieConsent";
+import PrivacyNotice from "./components/PrivacyNotice";
 import LoadingScreen from "./components/LoadingScreen";
 import Cardapio from "./pages/Cardapio";
 import PoliticaPrivacidade from "./components/PoliticaPrivacidade";
@@ -21,7 +21,6 @@ import ForgotPassword from "./pages/login/ForgotPassword";
 import ResetPassword from "./pages/login/ResetPassword";
 import DireitosPage from "./pages/Direitos";
 import PedidoConfirmadoPage from "./components/carrinhoPage/PedidoConfirmadoPage";
-import { initMercadoPago } from "@mercadopago/sdk-react";
 import UserPanel from "./pages/painel-usuario/UserPanel";
 import Perfil from "./pages/Perfil";
 import PedidosPage from "./pages/painel-usuario/PedidosPage";
@@ -43,12 +42,7 @@ const App = () => {
   const { user, loadingAuth } = useAuth();
 
   useEffect(() => {
-    const publicKey = import.meta.env.VITE_MERCADO_PAGO_PUBLIC_KEY;
-    if (publicKey) {
-      initMercadoPago(publicKey, { locale: "pt-BR" });
-    }
-
-    const timer = setTimeout(() => setLoadingInicial(false), 1200);
+const timer = setTimeout(() => setLoadingInicial(false), 1200);
     return () => clearTimeout(timer);
   }, []);
 
@@ -285,9 +279,9 @@ const App = () => {
               redirectToLoginIfDenied
             >
               <RestaurantNotificationProvider
-                empresaId={Number(user?.empresaId || 0)}
+                empresaId={Number(user?.empresaId || 0)} alertarNovosPedidos={false}
               >
-                <DashboardTV />
+                <DashboardTV key={user?.empresaId} />
               </RestaurantNotificationProvider>
             </PrivateRoute>
           }
@@ -309,7 +303,7 @@ const App = () => {
         </footer>
       )}
 
-      <CookieConsent />
+      <PrivacyNotice />
     </div>
   );
 };

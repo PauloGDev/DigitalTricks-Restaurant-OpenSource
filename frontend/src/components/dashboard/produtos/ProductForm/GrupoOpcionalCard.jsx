@@ -134,6 +134,10 @@ const GrupoOpcionalCard = ({
         </button>
       </div>
 
+      <label className="mt-4 flex items-start gap-3 text-sm">
+        <input type="checkbox" checked={!!grupo.remocao} onChange={e => handleGrupoChange("remocao", e.target.checked)} className="mt-1 h-5 w-5" />
+        <span>Ingredientes para remover. As opções selecionadas aparecem como “Sem” na cozinha e não acrescentam valor ao pedido.</span>
+      </label>
       <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div className="xl:col-span-2">
           <label className={["text-xs font-extrabold", isDark ? "text-white/70" : "text-zinc-700"].join(" ")}>
@@ -338,7 +342,8 @@ const GrupoOpcionalCard = ({
                       type="number"
                       min="0"
                       step="0.01"
-                      value={item.precoExtra}
+                      value={grupo.remocao ? 0 : item.precoExtra}
+                      disabled={!!grupo.remocao}
                       onChange={(e) =>
                         onChangeItem(index, itemIndex, {
                           precoExtra: e.target.value,

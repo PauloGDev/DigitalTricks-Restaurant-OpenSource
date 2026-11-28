@@ -1,3 +1,5 @@
+import { apiFetch as fetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 ﻿import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -120,7 +122,7 @@ export default function FidelidadeModal({
     if (!empresaId) return;
     setCarregando(true);
     try {
-      const API_URL = import.meta.env.VITE_API_URL || "";
+      const API_URL = API_BASE_URL || "";
 
       if (!API_URL) {
         throw new Error("API_URL nao configurada");
@@ -183,7 +185,7 @@ export default function FidelidadeModal({
 
     setCarregando(true);
     try {
-      const API_URL = import.meta.env.VITE_API_URL || "";
+      const API_URL = API_BASE_URL || "";
       const token = localStorage.getItem("token");
 
       if (!token) {

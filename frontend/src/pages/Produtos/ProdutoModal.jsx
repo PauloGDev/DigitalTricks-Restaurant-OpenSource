@@ -589,7 +589,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-sm font-extrabold text-zinc-900">
-                            {g.nome}
+                            {g.remocao ? `Remover ingredientes · ${g.nome}` : g.nome}
                             {obrigatorio ? (
                               <span className="ml-2 text-xs font-semibold text-red-600">
                                 Obrigatório

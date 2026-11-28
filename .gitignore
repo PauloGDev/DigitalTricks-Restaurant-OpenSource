@@ -22,3 +22,4 @@ restaurante/src/main/resources/application.yml
 
 # Sistema
 .DS_Store
+.local-run/

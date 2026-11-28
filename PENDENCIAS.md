@@ -1,0 +1,200 @@
+# Plano de execução — Geste
+
+> Atualização de contexto em 27/11/2026: este arquivo preserva o levantamento original. O estado recente das etapas 01/02, os testes atuais (50 backend e 9 frontend) e as pendências de continuidade estão em [HANDOFF-PROJETO.md](HANDOFF-PROJETO.md) e [ROADMAP.md](ROADMAP.md). Os números de 15/11 abaixo são históricos; itens antigos não foram automaticamente considerados concluídos.
+
+Autorizado em 14/11/2026. Estados: `[ ]` pendente; `[/]` em execução; `[x]` implementado e verificado. Integrações reais e infraestrutura externa serão identificadas separadamente.
+
+## Segurança e integridade
+
+- [/] S01 — Isolar notificações por restaurante e autorizar assinaturas STOMP.
+- [/] S02 — Validar vínculo e papel nas APIs administrativas por empresa.
+- [/] S03 — Isolar carrinhos guest por sessão e empresa.
+- [/] S04 — Recalcular frete, descontos e validar itens no servidor.
+- [/] S05 — Consolidar checkout ativo e remover caminhos mortos.
+- [/] S06 — Harmonizar roles globais e papéis da equipe.
+
+## Configuração e pagamento
+
+- [/] P01 — Padronizar URL da API em todas as telas.
+- [/] P02 — Unificar configuração/inicialização Mercado Pago.
+- [/] P03 — Tratar falha, autenticidade, repetição e estorno de webhooks.
+- [/] P04 — Alinhar divulgação comercial ao pagamento implementado (boleto).
+- [ ] P05 — Homologar PIX/cartão/cancelamento/estorno em sandbox com credenciais do provedor.
+
+## Fidelidade
+
+- [x] F01 — Persistir configuração geral e aplicar regras configuradas.
+- [/] F02 — Estatísticas reais, sem números demonstrativos.
+- [/] F03 — Consistência de níveis, resgates e estornos, inclusive concorrência.
+
+## Acesso e mensagens
+
+- [/] A01 — Recuperação de senha com email real, URL configurável e expiração.
+- [/] A02 — Refresh de sessão, revogação e logout.
+- [/] A03 — Proteção contra abuso nas rotas públicas e autenticação.
+- [/] W01 — Webhook WhatsApp acessível com validação de autenticidade.
+- [ ] W02 — Inbox de atendimento humano e fluxo de pedido pelo bot.
+- [ ] W03 — Homologação externa de WhatsApp e SMTP.
+
+## Operação e produto
+
+- [/] O01 — Gestão de entregadores e atribuição ao pedido.
+- [/] O02 — Rastreamento de entrega com atualização autorizada de localização.
+- [/] O03 — Pedidos agendados.
+- [/] O04 — Relatórios CSV/PDF.
+- [ ] O05 — Cobrança recorrente dos planos anunciados.
+
+## Qualidade e infraestrutura
+
+- [/] Q01 — Perfis dev/test/prod, banco persistente e migrações.
+- [ ] Q02 — Procedimento de backup/restauração e configuração de deploy.
+- [/] Q03 — Testes de autorização, checkout, pagamento e fidelidade; CI.
+- [ ] Q04 — Corrigir assets e dividir bundle do frontend.
+- [/] Q05 — Documentar configuração, limitações e evidências dos testes.
+
+## Registro
+
+- 14/11/2026: inventário registrado antes das alterações. Repositório inicialmente limpo; base `722493f`. A implementação começa pelos riscos de acesso entre empresas e valores de pedidos.
+
+## Situação verificada em 15/11/2026
+
+O projeto ainda não está concluído nem homologado para produção. `[/]` significa implementação parcial ou código aguardando validação completa; não significa entrega pronta.
+
+### Evidências locais
+
+- Backend: `restaurante/mvnw.cmd -q test` terminou com sucesso: **17 testes, nenhuma falha, nenhum erro** (16 testes de fluxos críticos + 1 de inicialização).
+- Cobertura atual: bloqueio de acesso entre empresas; cliente sem acesso administrativo; recálculo de frete; rejeição de quantidade negativa/produto de outra empresa; configuração e pontuação de fidelidade; estorno sem duplicação; rotação, logout, reutilização de refresh e cliente inativo; webhook sem assinatura; geração de PDF/CSV; bloqueio de avanço de pedido sem pagamento.
+- A falha encontrada na revogação foi corrigida sincronizando/limpando o contexto de persistência após as atualizações em lote de sessões. Incluídos testes de reutilização e cliente inativo.
+- Frontend: `npm run build` terminou com sucesso, com avisos de duas imagens ausentes (`Websites.png`, `Design.png`), bundle JS de **1.779,09 kB** (493 kB gzip) e base Browserslist antiga.
+- Os testes usam H2 e substitutos locais de Mercado Pago e email. Não comprovam integração real, concorrência em produção, compatibilidade PostgreSQL nem funcionamento visual das telas.
+
+### Trabalho que falta
+
+1. **Segurança e checkout:** concluir revisão de permissões em todas as rotas, testes STOMP/carrinho guest, consistência de opcionais, restrições de cupons, repetição de pedidos e limpeza dos caminhos antigos de checkout.
+2. **Sessões e pagamentos:** validar fluxo de refresh no navegador, múltiplas abas/logout, recuperação de senha, limites de requisição; testar assinaturas válidas/inválidas, repetição, falhas e estornos de webhooks e idempotência de cartão.
+3. **Fidelidade:** ampliar testes de resgate, concorrência, níveis e isolamento de recompensas; validar a interface de configuração/estatísticas.
+4. **Operação:** as APIs de entregadores, atribuição, localização e relatórios já existem; faltam telas integradas e testes completos. Agendamento possui campo no checkout e rotina no backend, mas falta validar regras de funcionamento, notificações e o ciclo completo.
+5. **WhatsApp:** concluir inbox humano, pedidos pelo bot, persistência e tratamento de reentregas/falhas. A validação de assinatura do webhook já foi adicionada.
+6. **Planos:** implementar e testar cobrança recorrente dos planos anunciados.
+7. **Infraestrutura:** perfis dev/prod, migrações PostgreSQL, deploy, backup/restauração e CI. Apenas a configuração isolada de testes está preparada.
+8. **Frontend e documentação:** corrigir imagens ausentes, dividir carregamento do bundle, validar telas e concluir guias de configuração, operação e homologação.
+
+### Dependências externas
+
+O usuário informou que ainda não existe ambiente com credenciais e autorizou preparar **testes locais e documentação**. Mercado Pago, WhatsApp e SMTP permanecem sem homologação externa. Nenhuma mensagem ou cobrança real deve ser considerada validada pela suíte local. P05 e W03 dependem da configuração futura dos provedores.
+
+## UX/UI — revisão registrada em 15/11/2026
+
+Solicitação do usuário: registrar todas as melhorias discutidas. Detalhamento, evidências, critérios de conclusão e métricas em [UX-UI-PENDENCIAS.md](UX-UI-PENDENCIAS.md). Os itens abaixo estão pendentes; o registro não significa implementação.
+
+### P0 — Navegação e confiança
+
+- [ ] UX01 — Corrigir cadastro da Home, acesso ao painel e link Visitar Loja para destinos válidos e adequados ao restaurante.
+- [ ] UX02 — Corrigir retomada de pagamento no histórico; continuar o mesmo pedido sem duplicá-lo.
+- [ ] UX03 — Substituir marca/texto de perfumaria no aviso de privacidade e esclarecer as escolhas.
+- [ ] UX04 — Remover promessas de funções indisponíveis, incluindo boleto, e distinguir recursos atuais de futuros.
+
+### P1 — Compra, operação e qualidade da interface
+
+- [ ] UX05 — Organizar checkout em itens, entrega/retirada, pagamento e revisão; preservar carrinho e escolhas após autenticação ou retorno.
+- [ ] UX06 — Manter total, frete, descontos e previsão claros antes da confirmação; atualizar valores quando as escolhas mudarem.
+- [ ] UX07 — Exibir pagamentos habilitados por restaurante; distinguir pedido criado de pagamento aprovado e permitir recuperação de falhas.
+- [ ] UX08 — Oferecer horários válidos de agendamento e informar próxima abertura quando a loja estiver fechada.
+- [ ] UX09 — Mostrar erros junto aos campos, focar o primeiro problema e orientar a correção sem mensagens técnicas cruas.
+- [ ] UX10 — Compactar cabeçalhos e cards do painel; priorizar fila, tempo de espera e próxima ação; abrir detalhes em painel lateral.
+- [ ] UX11 — Implementar busca e filtros operacionais por pedido, cliente, modalidade e atraso, com contagens coerentes.
+- [ ] UX12 — Adaptar operação no celular para listas por status e ações explícitas; manter Kanban em telas maiores.
+- [ ] UX13 — Manter carrinho acessível no celular com quantidade/total, sem sobrepor navegação, avisos ou conteúdo.
+- [ ] UX14 — Exibir restaurante ativo e menus conforme o papel; permitir troca de empresa somente com vínculo autorizado.
+- [ ] UX15 — Adicionar ações rápidas para pausar pedidos e ajustar prazo, refletindo o resultado no cardápio.
+- [ ] UX16 — Padronizar carregamento, vazio, erro, sem permissão, offline e reconexão, com próxima ação adequada.
+- [ ] UX17 — Remover espera artificial de abertura, dividir bundle por rota e corrigir imagens/fallbacks sem saltos de layout (relacionado a Q04).
+- [ ] UX18 — Revisar foco inicial/contenção/retorno nos modais, teclado, contraste, labels, leitura de erros e áreas de toque; validar larguras 360/390/768/1366 px.
+
+### P2 — Completar funções e ativação
+
+- [ ] UX19 — Integrar telas de entregadores, disponibilidade, atribuição e fila pessoal (O01).
+- [ ] UX20 — Integrar rastreamento com etapas e horário da última atualização; mapa condicionado à localização recente (O02).
+- [ ] UX21 — Criar fila de agendados com horário prometido e momento de iniciar preparo (O03).
+- [ ] UX22 — Expor filtros de período e exportação CSV/PDF nas telas de relatórios (O04).
+- [ ] UX23 — Implementar inbox WhatsApp, responsável, não lidas e transferência bot/humano (W02).
+- [ ] UX24 — Exibir plano atual, limites, cobrança, histórico e cancelamento após integração de assinaturas (O05).
+- [ ] UX25 — Criar onboarding com checklist de dados, horários, modalidades, produtos, pagamento e publicação; incluir prévia e link compartilhável.
+- [ ] UX26 — Unificar detalhe do pedido do cliente com etapas, previsão, pagamento e ajuda; permitir recompra validando preços/disponibilidade atuais.
+- [ ] UX27 — Explicar pontos, progresso, regras e condições de resgate de fidelidade em linguagem simples.
+- [ ] UX28 — Medir conclusão/abandono por etapa do checkout, erros de pagamento, tempo para encontrar/aceitar pedidos e sucesso do primeiro cadastro.
+
+Ordem: UX01–UX04; checkout; painel e celular; estados/acessibilidade/desempenho acompanhando esses fluxos; telas operacionais; atendimento, planos e onboarding. Validar critérios descritos na revisão antes de marcar qualquer item como concluído.
+
+## Auditoria e correções críticas — 27/11/2026
+
+Auditoria do código real (não da documentação) em todo o projeto. Os itens `[/]` acima continuam parciais; o detalhamento por item está abaixo.
+
+### Corrigido e verificado (testes automatizados + demo local)
+
+- [x] **Acesso entre restaurantes por URL codificada.** `EmpresaAccessInterceptor` comparava a URI bruta: `/api/empresas/%31/...` e `/api/empresas/0x1/...` chegavam ao controller do restaurante 1 sem verificação (confirmado com chamada real: 200 para o admin do restaurante 2). Agora o id vem do padrão de rota resolvido pelo Spring, e formatos ambíguos são recusados (400). Testes: `idDeEmpresaCodificadoNaUrlNaoEscapaDaVerificacao`, `idDeEmpresaEmFormatoAmbiguoERecusado` (ambos falham com o código antigo).
+- [x] **Sequestro de endereço.** `POST /api/enderecos` aceitava `id`, coordenadas e `ativo` do corpo: dava para puxar o endereço de outro cliente e forjar coordenadas para reduzir o frete. Agora cria sempre um registro novo só com os campos de texto; coordenadas vêm apenas da geocodificação no servidor (também na edição). Teste: `novoEnderecoIgnoraIdECoordenadasDoCliente`.
+- [x] **Banco recriado a cada inicialização.** `ddl-auto=create` fixo e dialeto H2 fixo em `application.properties`. Agora `${JPA_DDL_AUTO:update}` (nunca apaga) e dialeto detectado automaticamente; `.env.example` e `application.properties.example` atualizados.
+- [x] **Edição de produto quebrada (3 causas encadeadas).**
+  1. `EditProductModal.jsx` e `ProductCard.jsx` montavam `/api/api/...`.
+  2. As variações eram apagadas e recriadas: produto com variação já vendida falhava com 409 (FK de `item_pedido`).
+  3. Os grupos de opcionais eram apagados e recriados: falha do Hibernate (500).
+
+  Agora variações, grupos e itens são atualizados no lugar, pelo id. Remover uma variação já vendida é recusado com mensagem clara. Testes: `editarProdutoPreservaVariacaoJaVendida`, `editarProdutoComOpcionaisAtualizaNoLugar` e `frontend/tests/apiUrls.test.js`. Conferido na demo: 409 → 500 → 200.
+- Resultado: backend 55/55, frontend 11/11, build OK.
+
+### Pagamentos — corrigido em 27/11/2026 (testes + demo local, sem homologação no Mercado Pago real)
+
+- [x] **Conta errada.** Uma loja sem Mercado Pago conectado recebia na conta da plataforma, sem aviso. Agora isso só acontece com `MP_PERMITIR_CONTA_GLOBAL=true`; o padrão é não.
+  - Sem conta recebedora, o pedido com PIX/cartão é recusado antes de ser criado (400) e as cobranças retornam 409.
+  - O checkout esconde PIX e cartão e avisa o cliente.
+  - `/mp/public-key` informa `pagamentoOnline`. Também deixou de quebrar (500) quando a chave da loja não é encontrada.
+- [x] **Cobrança em dobro.**
+  - A chave de idempotência do cartão passou a ser pedido + hash do token do cartão. Antes usava o horário: reenvio ou duplo clique cobrava de novo.
+  - O pedido fica travado durante a cobrança.
+  - Não cobra pedido cancelado, já pago ou com cartão aprovado/em análise.
+  - PIX pendente devolve o mesmo QR code.
+  - Débito só vale em pedido de cartão (antes passava em pedido "na entrega").
+- [x] **CPF fictício removido.** Usa o CPF do formulário do cartão ou do pedido; sem CPF válido, a identificação é omitida.
+  - O frontend parou de registrar no console o token do cartão.
+  - Mensagens de erro do cartão aparecem legíveis.
+  - `totalComFrete` indefinido no checkout foi corrigido.
+- Testes: `PagamentosTest` (7) e `MercadoPagoServiceTest` (3). Backend 65/65, frontend 11/11, build OK.
+- **Atenção na implantação:** se algum ambiente real usa a conta global de propósito, os restaurantes não conectados param de oferecer PIX/cartão até alguém definir `MP_PERMITIR_CONTA_GLOBAL=true` ou cada loja conectar a própria conta.
+- **Pendente:** homologar PIX, cartão e débito no sandbox do Mercado Pago (P05). O webhook ainda aceita repetição de eventos, ignora `topic` e não cancela o pedido em estorno (item 3 abaixo).
+
+### Riscos ainda abertos (por prioridade)
+
+1. ~~Pagamento~~ — corrigido (ver acima), exceto a homologação no sandbox.
+2. **Dados expostos a papéis operacionais:** GET em `/api/empresas/{id}/**` exige só vínculo; ENTREGADOR e ATENDENTE leem clientes, analytics, equipe e estatísticas.
+3. **Webhook do Mercado Pago:**
+   - sem janela de tempo e sem deduplicação;
+   - `topic` merchant_order gera 500;
+   - estorno não cancela o pedido.
+4. **Sessão:**
+   - access token no localStorage, válido por 24h e não revogável;
+   - `app.cookie-secure` falso por padrão;
+   - duas abas renovando ao mesmo tempo derrubam a sessão.
+5. **Rate limit:** usa `getRemoteAddr` (atrás de proxy todos dividem o mesmo IP); com o mapa cheio, todo IP novo recebe 429; o WebSocket aceita qualquer origem.
+6. **Seed de demonstração** (`ProdutoInitializer`) roda em qualquer perfil diferente de `test`: num banco real, insere restaurantes e pedidos fictícios. O H2 console fica habilitado por padrão.
+7. **Fidelidade:**
+   - crédito e estorno de pontos sem lock;
+   - resgate sem idempotência (duplo clique gera 2 cupons);
+   - card do cardápio com limites 5/10/15 fixos;
+   - o programa aparece mesmo desativado.
+8. **Recuperação de senha:** só existe para equipe, mas a tela do cliente leva a ela; a nova senha vai na query string.
+
+### Funções com backend pronto e sem tela
+
+Entregador (fila, concluir entrega, GPS), rastreamento para o cliente, relatórios CSV/PDF, fila de agendados (o agendamento também ignora o horário de funcionamento) e atendimento WhatsApp (o bot só tem 2 opções e não avisa a loja).
+
+### Ausentes
+
+Cobrança de planos, Dockerfile/deploy, CI, backup, Flyway/Liquibase (as migrações manuais não cobrem `agendado_para`, `entregador_usuario_id`, `entrega_latitude` nem as tabelas de sessão/OAuth).
+
+### Interface
+
+- UX01–UX04 continuam abertos: `/cadastro`, `/produtos` e `/checkout` inexistentes; "Sublime Perfumes" em 10 arquivos, inclusive no aviso de cookies; "Boleto" na Home.
+- Cerca de 35 arquivos órfãos no frontend.
+- Bundle de 1,66 MB sem divisão por rota, atraso artificial de 1,2 s no `App.jsx` e 2 imagens ausentes.
+- O ROADMAP cita um `HANDOFF-PROJETO.md` que não existe.
