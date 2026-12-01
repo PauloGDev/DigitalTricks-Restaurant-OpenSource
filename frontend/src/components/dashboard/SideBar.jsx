@@ -302,7 +302,9 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
 
       <aside
         className={[
-          "fixed inset-y-0 left-0 z-40 w-[310px] transform border-r backdrop-blur-xl md:static md:z-0 md:w-72 md:translate-x-0",
+          // md:sticky + h-screen: a barra fica na altura da tela com rolagem própria. Antes esticava até o fim
+          // da página (5 mil px) com backdrop-blur, o que deixava a rolagem pesada.
+          "fixed inset-y-0 left-0 z-40 w-[310px] transform border-r md:sticky md:top-0 md:z-0 md:h-screen md:w-72 md:shrink-0 md:translate-x-0",
           "transition-transform duration-300",
           isDark
             ? "border-white/10 bg-[#121212]/95 shadow-[0_25px_70px_rgba(0,0,0,0.45)]"

@@ -41,6 +41,20 @@ Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as dema
   - Criado `public/placeholder-food.svg` no estilo da marca.
   - Todas as imagens de produto agora têm `onError` com fallback (cardápio, ofertas, modal, carrinho, popup, pedido confirmado).
 
+### Painel mais leve (01/12/2026)
+- **Medição antes:** rede rápida (cada aba com 1–2 requisições, cerca de 0,2 s), então o peso era outro.
+  - Três cabeçalhos empilhados antes do conteúdo: card da seção com frase genérica, "Painel de gerenciamento" com data, e o cabeçalho do próprio componente.
+  - Conteúdo dentro de uma moldura extra (card dentro de card).
+  - Barra lateral esticando até 5.181 px com `backdrop-blur`.
+  - Arquivo principal de 1,67 MB com todas as abas.
+- **Agora:**
+  - um cabeçalho compacto por aba (ícone, nome, selo, tempo real, sino), sem moldura extra;
+  - barra lateral `md:sticky md:h-screen` com rolagem própria e sem blur;
+  - topo do desktop sem os 80 px vazios;
+  - no celular, o título fica só na barra superior;
+  - cada aba carregada sob demanda (`React.lazy` + `Suspense`): arquivo principal **961 KB**; o Analytics, com 417 KB de gráficos, só baixa ao abrir a aba.
+- **Resta:** o Analytics leva cerca de 0,1 s para montar os gráficos. As abas Pedidos e Analytics ainda têm um título interno ("Gestão de pedidos", "Analytics") abaixo da faixa, porque é ali que ficam os botões Atualizar e Novo pedido.
+
 ## Ainda falta
 - ~~Analytics com números que não fecham~~ — **corrigido em 01/12/2026.** Havia três definições diferentes:
   - o card contava só pedidos entregues/retirados;
