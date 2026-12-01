@@ -154,6 +154,16 @@ public class MercadoPagoService {
     public Map<String, Object> criarPix(String restauranteAccessToken,
                                         String externalReference, String description,
                                         BigDecimal value, String email, String cpf) {
+        return criarPix(restauranteAccessToken, externalReference, description, value, email, cpf, null);
+    }
+
+    /**
+     * @param tentativa identifica a tentativa de PIX do pedido. A mesma tentativa reaproveita a cobrança
+     *                  (idempotência); uma nova (ex.: após PIX expirado ou recusado) gera outro QR code.
+     */
+    public Map<String, Object> criarPix(String restauranteAccessToken,
+                                        String externalReference, String description,
+                                        BigDecimal value, String email, String cpf, String tentativa) {
         if (externalReference == null || externalReference.isBlank()) throw new IllegalArgumentException("externalReference obrigatório");
         if (description == null || description.isBlank()) throw new IllegalArgumentException("description obrigatória");
         if (value == null || value.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("value deve ser > 0");
@@ -175,7 +185,7 @@ public class MercadoPagoService {
         body.put("payer", payer);
         body.put("external_reference", externalReference);
 
-        String idemKey = "pix-" + externalReference;
+        String idemKey = "pix-" + externalReference + (tentativa == null || tentativa.isBlank() ? "" : "-" + tentativa);
         log.info("Criando PIX MP externalReference={} amount={} payerEmail={}", externalReference, value, email);
 
         return exchangeForMap(

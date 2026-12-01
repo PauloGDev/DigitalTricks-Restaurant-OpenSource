@@ -100,7 +100,18 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
             };
 
             setUltimoPedido(body);
-            // Mudanças sincronizam as telas; somente pedidos novos geram alerta.
+            // Problemas de pagamento que exigem ação da loja (reembolso ou decisão sobre o pedido).
+            const alertaPagamento = {
+              PAGAMENTO_ESTORNADO: `Pedido #${body.pedidoId}: pagamento estornado/reembolsado. Decida se o pedido segue ou deve ser cancelado.`,
+              PAGAMENTO_DUPLICADO: `Pedido #${body.pedidoId}: recebeu dois pagamentos aprovados. Reembolse um deles no Mercado Pago.`,
+              PAGAMENTO_EM_PEDIDO_CANCELADO: `Pedido #${body.pedidoId} estava cancelado e foi pago. Reembolse no Mercado Pago.`,
+            }[body.tipo];
+            if (alertaPagamento) {
+              setNotificacoes((prev) => [{ ...notificacao, mensagem: alertaPagamento }, ...prev]);
+              toast.warning(alertaPagamento, { autoClose: false });
+              return;
+            }
+            // Demais mudanças só sincronizam as telas; pedidos novos geram alerta.
             if (body.tipo && body.tipo !== "NOVO") return;
             setNotificacoes((prev) => [notificacao, ...prev]);
 

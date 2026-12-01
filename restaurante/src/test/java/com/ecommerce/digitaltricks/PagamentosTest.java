@@ -68,6 +68,18 @@ class PagamentosTest {
     void nenhumaCobranca() {
         verify(mp, never()).criarCartaoComItens(any(), any(), any(), anyDouble(), any(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any());
         verify(mp, never()).criarPix(any(), any(), any(), any(), any(), any());
+        verify(mp, never()).criarPix(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test void pixExpiradoGeraNovaTentativaEPrimeiraMantemAChaveOriginal() throws Exception {
+        when(mp.recebeOnline(any())).thenReturn(true);
+        when(mp.criarPix(any(), any(), any(), any(), any(), any(), any())).thenReturn(Map.of("id", 888, "status", "pending"));
+        var primeiro = pedido(TipoPagamento.PIX);
+        pix(primeiro).andExpect(status().isOk());
+        verify(mp).criarPix(any(), eq(String.valueOf(primeiro.getId())), any(), any(), any(), any(), isNull());
+        var expirado = pedido(TipoPagamento.PIX); expirado.setMpPaymentId("777"); expirado.setMpStatus("cancelled"); expirado.setPixPayload("qr-vencido"); pedidos.saveAndFlush(expirado);
+        pix(expirado).andExpect(status().isOk()).andExpect(jsonPath("$.mpPaymentId").value("888"));
+        verify(mp).criarPix(any(), eq(String.valueOf(expirado.getId())), any(), any(), any(), any(), eq("apos-777"));
     }
 
     @Test void pedidoComPixOuCartaoERecusadoQuandoLojaNaoRecebeOnline() throws Exception {

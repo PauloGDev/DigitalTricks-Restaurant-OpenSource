@@ -445,7 +445,7 @@ const Dashboard = () => {
 
                                 <div className="min-w-0 flex-1">
                                   <p className="text-sm font-bold">
-                                    Novo pedido #{n.pedidoId}
+                                    {String(n.tipo || "").startsWith("PAGAMENTO_") ? `Atenção ao pagamento #${n.pedidoId}` : `Novo pedido #${n.pedidoId}`}
                                   </p>
                                   <p
                                     className={[
@@ -453,7 +453,7 @@ const Dashboard = () => {
                                       isDark ? "text-white/60" : "text-zinc-600",
                                     ].join(" ")}
                                   >
-                                    {n.nomeCliente || "Cliente"}
+                                    {String(n.tipo || "").startsWith("PAGAMENTO_") ? n.mensagem : n.nomeCliente || "Cliente"}
                                   </p>
                                   <p
                                     className={[

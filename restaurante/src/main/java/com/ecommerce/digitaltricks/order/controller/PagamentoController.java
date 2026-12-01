@@ -120,13 +120,17 @@ public class PagamentoController {
 
         BigDecimal value = pedido.getTotal().setScale(2, RoundingMode.HALF_UP);
 
+        // Primeira tentativa: chave "pix-{pedido}" (mesma de antes). Depois de um PIX expirado/recusado,
+        // a tentativa muda e o Mercado Pago gera um QR novo em vez de devolver o vencido.
+        String tentativa = pedido.getMpPaymentId() == null ? null : "apos-" + pedido.getMpPaymentId();
         Map<String, Object> payment = mercadoPagoService.criarPix(
                 getEmpresaToken(pedido),
                 String.valueOf(pedido.getId()),
                 "Pedido #" + pedido.getId(),
                 value,
                 perfil.getEmail(),
-                cpf
+                cpf,
+                tentativa
         );
 
         String mpPaymentId = String.valueOf(payment.get("id"));

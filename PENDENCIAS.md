@@ -163,14 +163,27 @@ Auditoria do código real (não da documentação) em todo o projeto. Os itens `
 - **Atenção na implantação:** se algum ambiente real usa a conta global de propósito, os restaurantes não conectados param de oferecer PIX/cartão até alguém definir `MP_PERMITIR_CONTA_GLOBAL=true` ou cada loja conectar a própria conta.
 - **Pendente:** homologar PIX, cartão e débito no sandbox do Mercado Pago (P05). O webhook ainda aceita repetição de eventos, ignora `topic` e não cancela o pedido em estorno (item 3 abaixo).
 
+### Webhook do Mercado Pago — corrigido em 01/12/2026 (testes automatizados; sem homologação real)
+
+- [x] Só notificações de pagamento são processadas. Outros tipos (merchant_order etc.) recebem 200 em vez de 500 com reenvio infinito.
+- [x] Idempotente: notificação repetida sem mudança não regrava nem avisa a equipe de novo.
+  - Não há janela de tempo no `ts` de propósito: a situação é sempre consultada na API do Mercado Pago, então uma repetição só ressincroniza, e uma janela curta poderia descartar reenvios legítimos.
+- [x] Notificação atrasada de um pagamento antigo (ex.: cartão recusado antes de outro aprovado) não sobrescreve mais o pagamento atual.
+- [x] Segundo pagamento aprovado no mesmo pedido: nada é alterado e a loja recebe o alerta "reembolse um deles".
+- [x] Pagamento aprovado em pedido já cancelado: a loja recebe o alerta para reembolsar.
+- [x] Estorno/chargeback/reembolso: pagamento atualizado, fidelidade estornada e alerta à loja. O pedido **não** é cancelado sozinho (pagamento e operação são independentes, Etapa 01), mas não avança enquanto o pagamento online não estiver aprovado.
+- [x] Referência ou valor divergente: registrado em log, nada alterado, 200 (reenvio não resolveria).
+- [x] Pagamento ainda não associado ao pedido: 503, para o Mercado Pago tentar de novo (cobre a corrida entre a cobrança e o aviso).
+- [x] PIX expirado/recusado pode ser gerado de novo: a chave de idempotência inclui a tentativa. Antes, o Mercado Pago devolvia sempre o PIX vencido.
+- [x] Painel: os três alertas de pagamento aparecem como aviso fixo e no sino de notificações.
+- Código morto removido do webhook. Testes: `WebhookMercadoPagoTest` (8) e mais 1 em `PagamentosTest`. Backend 74/74, frontend 11/11, build OK.
+- **Pendente:** configurar `MP_WEBHOOK_SECRET` e a URL de notificação no painel do Mercado Pago e homologar no sandbox (P05). Notificações IPN antigas (sem `x-signature`) continuam recusadas: use "Webhooks", não IPN.
+
 ### Riscos ainda abertos (por prioridade)
 
-1. ~~Pagamento~~ — corrigido (ver acima), exceto a homologação no sandbox.
+1. ~~Pagamento~~ e ~~webhook~~ — corrigidos (ver acima), exceto a homologação no sandbox.
 2. **Dados expostos a papéis operacionais:** GET em `/api/empresas/{id}/**` exige só vínculo; ENTREGADOR e ATENDENTE leem clientes, analytics, equipe e estatísticas.
-3. **Webhook do Mercado Pago:**
-   - sem janela de tempo e sem deduplicação;
-   - `topic` merchant_order gera 500;
-   - estorno não cancela o pedido.
+3. ~~Webhook do Mercado Pago~~ — corrigido em 01/12/2026 (ver acima).
 4. **Sessão:**
    - access token no localStorage, válido por 24h e não revogável;
    - `app.cookie-secure` falso por padrão;
