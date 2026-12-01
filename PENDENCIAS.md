@@ -205,9 +205,32 @@ Entregador (fila, concluir entrega, GPS), rastreamento para o cliente, relatóri
 
 Cobrança de planos, Dockerfile/deploy, CI, backup, Flyway/Liquibase (as migrações manuais não cobrem `agendado_para`, `entregador_usuario_id`, `entrega_latitude` nem as tabelas de sessão/OAuth).
 
+### Textos e links — corrigido em 01/12/2026 (UX01–UX04)
+
+- [x] Marca "Sublime Perfumes" removida dos textos exibidos: aviso de cookies, Política de Privacidade, Termos (`/direitos`) e títulos das páginas de pagamento.
+  - Os textos agora falam da Geste/Digital Tricks e descrevem o que o sistema faz de fato: pedidos ao restaurante, Mercado Pago, CEP/mapas, WhatsApp, fidelidade.
+- [x] Aviso de cookies honesto: só armazenamento essencial e nenhum rastreador. Sem "ao continuar você concorda" e sem um "Recusar" que não mudava nada.
+- [x] Links corrigidos:
+  - CTAs de cadastro e planos (`/cadastro`) → `/dashboard/register`;
+  - "Acessar painel" (`/login`) → `/dashboard/login`;
+  - "Quero ser parceiro" no rodapé (ia para o cadastro de cliente) → cadastro de restaurante;
+  - "Visitar Loja" (`/produtos`) → cardápio real da loja;
+  - "Voltar ao cardápio" e "Meus pedidos" após o pedido (`/cardapio`, `/pedidos`) → rotas reais;
+  - página de pagamento cancelado (`/checkout`) → `/meus-pedidos`.
+- [x] "Pagar agora" no histórico retoma o **mesmo** pedido: PIX devolve o QR pendente ou gera um novo; cartão abre o formulário de cartão.
+  - O botão não aparece mais em pedido cancelado e só aparece para pagamento online pendente ou recusado.
+  - `/api/pedidos/me` passou a trazer `tipoPagamento` e `empresaId`.
+- [x] "Boleto" removido da Home: plano e FAQ.
+- [x] **Build em Linux:** imports `components/cardapio/...` (a pasta é `Cardapio`) e `./PedidosView` (o arquivo é `pedidosView.jsx`) quebrariam a publicação. Corrigidos.
+- [x] Removidos 11 arquivos órfãos com a marca antiga ou links quebrados, incluindo dados e imagens de perfumes.
+- [x] Testes de guarda: `frontend/tests/rotasELinks.test.js` barra link para rota inexistente, import com grafia errada e reaparecimento da marca antiga/"boleto".
+- **Pendente (decisão sua):**
+  - contato do Encarregado de Dados na Política de Privacidade (LGPD art. 41). O contato antigo era de outra empresa e foi removido.
+  - Os planos da Home prometem itens ainda inexistentes: limite de pedidos/mês, "até 5 unidades", "domínio personalizado", "KDS multi-estação", "WhatsApp bot integrado" e "14 dias grátis". É decisão comercial ligada à Etapa 07.
+
 ### Interface
 
-- UX01–UX04 continuam abertos: `/cadastro`, `/produtos` e `/checkout` inexistentes; "Sublime Perfumes" em 10 arquivos, inclusive no aviso de cookies; "Boleto" na Home.
+- ~~UX01–UX04~~ — corrigidos (ver acima). Antes estavam abertos: `/cadastro`, `/produtos` e `/checkout` inexistentes; "Sublime Perfumes" em 10 arquivos, inclusive no aviso de cookies; "Boleto" na Home.
 - Cerca de 35 arquivos órfãos no frontend.
 - Bundle de 1,66 MB sem divisão por rota, atraso artificial de 1,2 s no `App.jsx` e 2 imagens ausentes.
 - O ROADMAP cita um `HANDOFF-PROJETO.md` que não existe.

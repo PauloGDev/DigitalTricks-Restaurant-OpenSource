@@ -66,6 +66,9 @@ public class ClientePedidoController {
             map.put("subtotal", dto.subTotal());
             map.put("nomeCompleto", dto.nomeCompleto());
             map.put("tipoEntrega", dto.tipoEntrega());
+            // Necessários para "Pagar agora" retomar o pagamento do mesmo pedido, na conta do restaurante certo.
+            map.put("tipoPagamento", dto.tipoPagamento());
+            map.put("empresaId", dto.empresaId());
             map.put("itens", dto.itens() != null ? dto.itens().stream().map(item -> {
                 Map<String, Object> itemMap = new java.util.HashMap<>();
                 itemMap.put("nomeProduto", item.nomeProduto());

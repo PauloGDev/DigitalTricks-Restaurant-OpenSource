@@ -488,7 +488,8 @@ public class PedidoFacadeService {
                 pedido.getServicoFrete(),
                 pedido.getValorFrete(),
                 pedido.getPrazoFrete(),
-                pedido.getNumeroMesa(), pedido.getAgendadoPara(), pedido.getEntregadorUsuarioId(), pedido.getObservacao()
+                pedido.getNumeroMesa(), pedido.getAgendadoPara(), pedido.getEntregadorUsuarioId(), pedido.getObservacao(),
+                pedido.getEmpresa() != null ? pedido.getEmpresa().getId() : null
         );
     }
 

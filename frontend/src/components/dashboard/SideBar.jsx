@@ -17,7 +17,9 @@ import {
   QrCode,
   Trophy,
 } from "lucide-react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { apiFetch } from "../../context/http.js";
+import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useAuth } from "../../context/AuthContext";
 import { buildPermissions, normalizeRoles } from "../../utils/acl";
 
@@ -148,15 +150,24 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
   });
 
   const location = useLocation();
-  const { slug } = useParams();
   const navigate = useNavigate();
 
   const isDark = theme === "dark";
 
+  // Endereço público do cardápio deste restaurante (o link antigo ia para /produtos, rota inexistente).
+  const [slugLoja, setSlugLoja] = useState(null);
+  useEffect(() => {
+    let ativo = true;
+    apiFetch(`${API_BASE_URL}/public/restaurantes/me`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (ativo && data?.slug) setSlugLoja(data.slug); })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [user?.empresaId]);
+
   useEffect(() => {
     const syncTheme = () => {
       setTheme(localStorage.getItem("navbar-theme-override") || "dark");
-      console.log("slug:", slug);
     };
 
     window.addEventListener("storage", syncTheme);
@@ -524,13 +535,15 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                     isDark={isDark}
                   />
 
-                  <NavItemLink
-                    to="/produtos"
-                    icon={Store}
-                    label="Visitar Loja"
-                    hint="Visualizar o catálogo público"
-                    isDark={isDark}
-                  />
+                  {slugLoja && (
+                    <NavItemLink
+                      to={`/restaurante/${slugLoja}`}
+                      icon={Store}
+                      label="Visitar Loja"
+                      hint="Ver o cardápio como o cliente vê"
+                      isDark={isDark}
+                    />
+                  )}
                 </div>
               </div>
 

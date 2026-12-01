@@ -61,8 +61,8 @@ const Footer = () => {
         { label: "Como funciona", path: "/#como-funciona" },
         { label: "Planos", path: "/#planos" },
         { label: "Dúvidas", path: "/#duvidas" },
-        { label: "Acessar painel", path: "/login" },
-        { label: "Quero ser parceiro", path: "/register" },
+        { label: "Acessar painel", path: "/dashboard/login" },
+        { label: "Quero ser parceiro", path: "/dashboard/register" },
         { label: "Privacidade e Termos", path: "/direitos" },
       ],
     };

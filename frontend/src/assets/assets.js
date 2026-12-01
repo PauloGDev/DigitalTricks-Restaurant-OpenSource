@@ -11,9 +11,6 @@ import sobre from "./sobre.jpg";
 import fundo from "./fundo-1.jpg";
 import fundo2 from "./fundo-2.jpg";
 import fundo3 from "./fundo-3.jpg";
-import masculino from "./masculino.png";
-import feminino from "./feminino.png";
-import arabe from "./arabe.png";
 
 export const assets = {
   // Gerais
@@ -29,7 +26,4 @@ export const assets = {
   fundo,
   fundo2,
   fundo3,
-  masculino,
-  feminino,
-  arabe,
 };

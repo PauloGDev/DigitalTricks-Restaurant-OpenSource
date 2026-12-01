@@ -10,9 +10,9 @@ import ProdutoCard from "./Produtos/ProdutoCard";
 
 import { MOCK_CATEGORIAS, mockListarFiltroShop } from "../mock/mockCardapio";
 
-import CategorySelector from "../components/cardapio/CategorySelector";
+import CategorySelector from "../components/Cardapio/CategorySelector";
 import CarrinhoPopup from "../context/CarrinhoPopup";
-import OfertasCarousel from "../components/cardapio/OfertasCarousel";
+import OfertasCarousel from "../components/Cardapio/OfertasCarousel";
 import RestaurantHero from "../components/Cardapio/RestaurantHero";
 
 const containerVariants = {

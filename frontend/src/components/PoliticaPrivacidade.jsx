@@ -1,11 +1,13 @@
 import React from "react";
 import { motion } from "framer-motion";
+import PageTitle from "../context/PageTitle";
 
 const PoliticaPrivacidade = () => {
   return (
     <div className="bg-gray-950 min-h-screen text-gray-200">
+      <PageTitle title="Política de Privacidade" />
       {/* Header */}
-      <div className="bg-amber-600 py-16 text-center">
+      <div className="bg-red-700 py-16 text-center">
         <motion.h1
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -14,7 +16,7 @@ const PoliticaPrivacidade = () => {
         >
           Política de Privacidade
         </motion.h1>
-        <p className="mt-4 text-lg text-amber-100">
+        <p className="mt-4 text-lg text-red-100">
           Transparência e segurança em primeiro lugar.
         </p>
       </div>
@@ -27,9 +29,12 @@ const PoliticaPrivacidade = () => {
             1. Introdução
           </h2>
           <p>
-            A <strong>Sublime Perfumes Fracionados</strong> respeita a sua
+            A <strong>Geste</strong>, plataforma de pedidos online para restaurantes
+            desenvolvida pela <strong>Digital Tricks</strong>, respeita a sua
             privacidade e está comprometida em proteger os dados pessoais de
-            nossos clientes, visitantes e usuários. Esta Política de Privacidade
+            clientes, restaurantes parceiros e visitantes. Os pedidos são feitos
+            diretamente ao restaurante escolhido, que também recebe os dados
+            necessários para preparar e entregar o pedido. Esta Política de Privacidade
             descreve como coletamos, utilizamos, armazenamos e protegemos as
             informações fornecidas, em conformidade com a{" "}
             <strong>Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)</strong>, 
@@ -45,10 +50,10 @@ const PoliticaPrivacidade = () => {
           </h2>
           <p>Podemos coletar diferentes tipos de informações, incluindo:</p>
           <ul className="list-disc list-inside mt-3 space-y-2 text-gray-300">
-            <li>Nome completo, e-mail, telefone e endereço.</li>
-            <li>Dados de pagamento, como informações de cartão de crédito (via provedores seguros).</li>
-            <li>Histórico de compras e preferências de fragrâncias.</li>
-            <li>Informações de navegação, como endereço IP, cookies e localização aproximada.</li>
+            <li>Nome completo, e-mail, telefone, CPF (quando exigido para o pagamento) e endereço de entrega.</li>
+            <li>Dados de pagamento: os dados do cartão são enviados diretamente ao Mercado Pago; não armazenamos o número do cartão.</li>
+            <li>Histórico de pedidos, observações e pontos do programa de fidelidade de cada restaurante.</li>
+            <li>Informações técnicas de acesso, como endereço IP e dados da sessão de login.</li>
           </ul>
         </section>
 
@@ -59,9 +64,10 @@ const PoliticaPrivacidade = () => {
           </h2>
           <p>Utilizamos seus dados pessoais para:</p>
           <ul className="list-disc list-inside mt-3 space-y-2 text-gray-300">
-            <li>Processar pedidos e entregas.</li>
-            <li>Enviar ofertas, promoções e novidades (com seu consentimento).</li>
-            <li>Melhorar sua experiência de navegação no site.</li>
+            <li>Processar pedidos, pagamentos e entregas, e calcular a taxa de entrega pelo endereço.</li>
+            <li>Informar o andamento do pedido, inclusive por WhatsApp.</li>
+            <li>Operar o programa de fidelidade do restaurante.</li>
+            <li>Manter sua sessão segura e prevenir fraudes e abusos.</li>
             <li>Cumprir obrigações legais e regulatórias.</li>
           </ul>
         </section>
@@ -76,8 +82,10 @@ const PoliticaPrivacidade = () => {
             compartilhá-los com:
           </p>
           <ul className="list-disc list-inside mt-3 space-y-2 text-gray-300">
-            <li>Prestadores de serviços de pagamento e entrega.</li>
-            <li>Parceiros tecnológicos que auxiliam no funcionamento da loja.</li>
+            <li>O restaurante em que você fez o pedido.</li>
+            <li>Mercado Pago, para processar pagamentos online.</li>
+            <li>Serviços de CEP e mapas, para localizar o endereço e calcular a entrega.</li>
+            <li>WhatsApp (Meta), quando o restaurante envia mensagens sobre o pedido.</li>
             <li>Autoridades legais, quando exigido por lei.</li>
           </ul>
         </section>
@@ -88,10 +96,11 @@ const PoliticaPrivacidade = () => {
             5. Uso de Cookies
           </h2>
           <p>
-            Utilizamos cookies para melhorar sua experiência, personalizar
-            conteúdo e analisar o tráfego. Você pode gerenciar ou desativar os
-            cookies diretamente em seu navegador. Ao continuar usando nosso
-            site, você concorda com essa prática.
+            Usamos apenas cookies e armazenamento local essenciais: manter seu
+            login, guardar seu carrinho e lembrar preferências, como o tema da
+            tela. Não usamos cookies de publicidade nem ferramentas de
+            rastreamento. Você pode apagá-los nas configurações do navegador,
+            mas o login e o carrinho deixarão de funcionar até o próximo acesso.
           </p>
         </section>
 
@@ -136,27 +145,8 @@ const PoliticaPrivacidade = () => {
           </p>
         </section>
 
-        {/* Contato 
-        <section>
-          <h2 className="text-2xl font-semibold text-white mb-4">
-            9. Contato
-          </h2>
-          <p>
-            Em caso de dúvidas, solicitações ou para exercer seus direitos,
-            entre em contato com nosso Encarregado de Proteção de Dados:
-          </p>
-          <p className="mt-2">
-            📧 E-mail:{" "}
-            <a
-              href="mailto:contato@sublimeperfumes.com"
-              className="text-amber-500 underline hover:text-amber-400"
-            >
-              contato@sublimeperfumes.com
-            </a>
-          </p>
-          <p>📞 Telefone: (85) 99956-0003</p>
-        </section>
-        */}
+        {/* PENDENTE: seção "9. Contato" com o canal do Encarregado de Proteção de Dados (LGPD, art. 41).
+            O contato antigo era de outra empresa e foi removido; incluir o e-mail oficial da Digital Tricks. */}
       </div>
     </div>
   );

@@ -196,7 +196,7 @@ const Home = () => {
       description: "Para operações com múltiplas unidades e necessidades avançadas.",
       features: [
         "Tudo do plano Profissional",
-        "PIX + Cartão + Boleto",
+        "PIX + Cartão (crédito e débito)",
         "Pedidos ilimitados",
         "WhatsApp bot integrado",
         "Cupons com regras avançadas",
@@ -229,7 +229,7 @@ const Home = () => {
     },
     {
       q: "Como funciona o pagamento do meu cliente?",
-      a: "Seu cliente pode pagar por PIX (com QR code na hora), cartão de crédito (processado via Mercado Pago), boleto ou mesmo na entrega (dinheiro ou cartão). Tudo integrado na plataforma.",
+      a: "Seu cliente pode pagar por PIX (com QR code na hora), cartão de crédito ou débito (processados pelo Mercado Pago, na conta do próprio restaurante) ou na entrega (dinheiro ou cartão). Tudo integrado na plataforma.",
     },
     {
       q: "A Geste serve só para delivery?",
@@ -280,7 +280,7 @@ const Home = () => {
 
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Link
-                  to="/cadastro"
+                  to="/dashboard/register"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white font-semibold hover:shadow-[0_14px_35px_rgba(229,37,42,0.28)] transition-all text-base"
                 >
                   Comece grátis por 14 dias
@@ -288,7 +288,7 @@ const Home = () => {
                 </Link>
 
                 <Link
-                  to="/login"
+                  to="/dashboard/login"
                   className="inline-flex items-center justify-center px-6 py-3.5 rounded-2xl border border-white/20 bg-white/5 text-white font-semibold hover:bg-white/10 transition-all text-base"
                 >
                   Acessar painel
@@ -780,14 +780,14 @@ const Home = () => {
 
               <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
                 <Link
-                  to="/cadastro"
+                  to="/dashboard/register"
                   className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white font-semibold text-base hover:shadow-[0_14px_35px_rgba(229,37,42,0.28)] transition-all"
                 >
                   Criar conta grátis
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  to="/login"
+                  to="/dashboard/login"
                   className="inline-flex items-center justify-center px-8 py-3.5 rounded-2xl border border-white/20 text-white font-semibold text-base hover:bg-white/10 transition-all"
                 >
                   Acessar painel

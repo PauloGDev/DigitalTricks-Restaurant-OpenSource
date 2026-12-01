@@ -13,7 +13,7 @@ const SuccessPage = () => {
 
   return (
     <div className="py-20 text-center text-gray-200">
-      <PageTitle title="Pagamento Concluído | Sublime Perfumes" />
+      <PageTitle title="Pagamento Concluído" />
 
       <motion.div
         variants={fadeUp}
@@ -30,7 +30,7 @@ const SuccessPage = () => {
         </p>
         <button
           onClick={() => navigate("/")}
-          className="px-6 py-3 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition"
+          className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
         >
           Voltar à Loja
         </button>

@@ -106,7 +106,12 @@ export default function PedidoFeitoPage() {
             </div>
 
             <button
-              onClick={() => navigate("/cardapio")}
+              onClick={() => {
+                // Último restaurante visitado (salvo pelo carrinho); sem ele, a página inicial.
+                let slug = null;
+                try { slug = localStorage.getItem("carrinho_last_rest"); } catch { /* sem armazenamento */ }
+                navigate(slug ? `/restaurante/${slug}` : "/");
+              }}
               className="hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-2 font-semibold text-gray/85 transition hover:bg-white/10 sm:inline-flex sm:items-center sm:justify-center"
             >
               Voltar ao cardápio
@@ -289,7 +294,7 @@ export default function PedidoFeitoPage() {
                   </a>
 
                   <button
-                    onClick={() => navigate("/pedidos")}
+                    onClick={() => navigate("/meus-pedidos")}
                     className="inline-flex w-full items-center justify-between rounded-2xl border border-zinc-200 bg-white px-4 py-3 font-semibold text-zinc-900 transition hover:bg-zinc-50"
                   >
                     <span className="inline-flex items-center gap-2">

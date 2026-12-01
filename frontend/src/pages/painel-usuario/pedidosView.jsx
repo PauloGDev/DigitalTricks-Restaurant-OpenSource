@@ -94,6 +94,7 @@ export default function PedidosView({
   onPrevPage = () => {},
   onNextPage = () => {},
   onPay = () => {},
+  podePagar: podePagarPedido = () => false,
 }) {
   return (
     <div className="pt-20 bg-gradient-to-b from-amber-50 via-orange-50 to-zinc-50 min-h-screen">
@@ -191,7 +192,8 @@ export default function PedidosView({
                 label: statusNorm || pedido.status,
               };
 
-              const podePagar = statusNorm === "PENDENTE" || statusNorm === "CANCELADO";
+              // Antes: oferecia pagamento até em pedido cancelado. Agora só pagamento online pendente/recusado.
+              const podePagar = podePagarPedido(pedido);
               const hasTrack = statusNorm === "ENVIADO" && isValidUrl(pedido.linkRastreio);
 
               const d = safeDate(pedido.data);

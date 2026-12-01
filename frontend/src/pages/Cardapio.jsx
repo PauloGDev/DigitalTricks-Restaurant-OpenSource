@@ -11,12 +11,12 @@ import ProdutoCard from "./Produtos/ProdutoCard";
 
 import { MOCK_CATEGORIAS, mockListarFiltroShop } from "../mock/mockCardapio";
 
-import CategorySelector from "../components/cardapio/CategorySelector";
-import MobileBottomNav from "../components/cardapio/MobileBottomNav";
+import CategorySelector from "../components/Cardapio/CategorySelector";
+import MobileBottomNav from "../components/Cardapio/MobileBottomNav";
 import DesktopTopNav from "../components/Cardapio/DesktopTopNav";
 import OfertasModal from "../components/Cardapio/OfertasModal";
 import PedidosRestauranteModal from "../components/Cardapio/PedidosRestauranteModal";
-import OfertasCarousel from "../components/cardapio/OfertasCarousel";
+import OfertasCarousel from "../components/Cardapio/OfertasCarousel";
 import RestaurantHero from "../components/Cardapio/RestaurantHero";
 import CarrinhoPopup from "../context/CarrinhoPopup";
 import FidelidadeModal from "../components/Cardapio/FidelidadeModal";

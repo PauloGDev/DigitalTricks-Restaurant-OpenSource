@@ -56,7 +56,7 @@ const PricingCard = ({ plan }) => {
       </div>
 
       <Link
-        to="/cadastro"
+        to="/dashboard/register"
         className={[
           "mt-8 inline-flex w-full items-center justify-center px-5 py-3 rounded-2xl font-semibold transition-all",
           plan.highlight

@@ -71,6 +71,13 @@ class PagamentosTest {
         verify(mp, never()).criarPix(any(), any(), any(), any(), any(), any(), any());
     }
 
+    @Test void historicoDoClienteTrazDadosParaRetomarPagamento() throws Exception {
+        var p = pedido(TipoPagamento.PIX);
+        mvc.perform(get("/api/pedidos/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == " + p.getId() + ")].tipoPagamento").value("PIX"))
+            .andExpect(jsonPath("$[?(@.id == " + p.getId() + ")].empresaId").value(empresa.getId().intValue()));
+    }
+
     @Test void pixExpiradoGeraNovaTentativaEPrimeiraMantemAChaveOriginal() throws Exception {
         when(mp.recebeOnline(any())).thenReturn(true);
         when(mp.criarPix(any(), any(), any(), any(), any(), any(), any())).thenReturn(Map.of("id", 888, "status", "pending"));

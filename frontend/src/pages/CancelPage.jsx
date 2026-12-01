@@ -13,7 +13,7 @@ const CancelPage = () => {
 
   return (
     <div className="py-20 text-center text-gray-200">
-      <PageTitle title="Pagamento Cancelado | Sublime Perfumes" />
+      <PageTitle title="Pagamento Cancelado" />
 
       <motion.div
         variants={fadeUp}
@@ -29,10 +29,10 @@ const CancelPage = () => {
           Você pode tentar novamente ou escolher outro método.
         </p>
         <button
-          onClick={() => navigate("/checkout")}
-          className="px-6 py-3 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition"
+          onClick={() => navigate("/meus-pedidos")}
+          className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
         >
-          Voltar ao Checkout
+          Ver meus pedidos
         </button>
       </motion.div>
     </div>

@@ -36,5 +36,7 @@ public record PedidoDTO(
         Integer numeroMesa,
         java.time.Instant agendadoPara,
         Long entregadorUsuarioId,
-        String observacao
+        String observacao,
+        /** Restaurante do pedido: o histórico do cliente usa para retomar o pagamento com a conta certa. */
+        Long empresaId
 ) {}
