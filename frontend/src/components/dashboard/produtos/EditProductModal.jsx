@@ -146,7 +146,7 @@ function SectionCard({ icon: Icon, title, subtitle, isDark, children, action }) 
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white shadow-sm">
+          <span className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-sm">
             <Icon className="h-5 w-5" />
           </span>
 
@@ -196,7 +196,7 @@ function Toggle({ checked, onChange, isDark, disabled = false }) {
         "relative h-9 w-16 rounded-full border transition-all duration-300",
         disabled ? "opacity-60 cursor-not-allowed" : "",
         checked
-          ? "border-red-600 bg-red-600"
+          ? "border-brand-600 bg-brand-600"
           : isDark
           ? "border-white/10 bg-white/10"
           : "border-zinc-300 bg-zinc-100",
@@ -374,15 +374,15 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
     "mt-1 w-full rounded-2xl border px-4 text-sm outline-none transition-all duration-300",
     "h-11",
     isDark
-      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-red-500/20"
-      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-red-500/20",
+      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-brand-500/20"
+      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-500/20",
   ].join(" ");
 
   const textareaClass = [
     "mt-1 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all duration-300",
     isDark
-      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-red-500/20"
-      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-red-500/20",
+      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-brand-500/20"
+      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-500/20",
   ].join(" ");
 
   const shellInputClass = [
@@ -731,7 +731,7 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
                 <label
                   className={[
                     "mt-3 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl font-extrabold text-white transition",
-                    saving ? "bg-red-400/70 cursor-not-allowed" : "bg-red-600 hover:bg-red-500",
+                    saving ? "bg-brand-400/70 cursor-not-allowed" : "bg-brand-600 hover:bg-brand-500",
                   ].join(" ")}
                 >
                   <input
@@ -796,7 +796,7 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
                         className={[
                           "rounded-full border px-3 py-1.5 text-xs font-extrabold transition",
                           isSelected
-                            ? "border-red-500 bg-red-600 text-white"
+                            ? "border-brand-500 bg-brand-600 text-white"
                             : isDark
                             ? "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
                             : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
@@ -885,7 +885,7 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
                     type="button"
                     onClick={addVariacao}
                     disabled={saving}
-                    className="inline-flex h-10 items-center gap-2 rounded-2xl bg-red-600 px-4 font-extrabold text-white transition hover:bg-red-500"
+                    className="inline-flex h-10 items-center gap-2 rounded-2xl bg-brand-600 px-4 font-extrabold text-white transition hover:bg-brand-500"
                   >
                     <Plus className="h-4 w-4" />
                     Adicionar
@@ -951,7 +951,7 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
                             type="button"
                             onClick={() => removeVariacao(i)}
                             disabled={saving}
-                            className="grid h-11 w-11 place-items-center rounded-2xl bg-red-600 text-white transition hover:bg-red-500"
+                            className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-600 text-white transition hover:bg-brand-500"
                             title="Remover variação"
                           >
                             <Trash className="h-4 w-4" />
@@ -1215,7 +1215,7 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
               "inline-flex h-11 items-center gap-2 rounded-2xl px-5 font-extrabold transition",
               saving
                 ? "cursor-not-allowed bg-red-400/70 text-white"
-                : "bg-red-600 text-white hover:bg-red-500 shadow-[0_14px_30px_rgba(239,68,68,0.20)]",
+                : "bg-brand-600 text-white hover:bg-brand-500 shadow-[0_14px_30px_rgba(124,92,255,0.20)]",
             ].join(" ")}
           >
             {saving ? (

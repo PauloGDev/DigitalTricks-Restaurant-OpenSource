@@ -34,7 +34,7 @@ export default function MobileBottomNav({
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-zinc-200 bg-white/95 backdrop-blur-xl">
+    <nav aria-label="Navegação do cardápio" className="md:hidden fixed bottom-0 inset-x-0 z-50 pb-[env(safe-area-inset-bottom)] border-t border-brand-100 bg-white/95 backdrop-blur-xl">
       <div className="grid grid-cols-4 h-16">
         {items.map((item) => {
           const Icon = item.icon;
@@ -42,7 +42,7 @@ export default function MobileBottomNav({
             <button
               key={item.label}
               onClick={item.action}
-              className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-zinc-500 transition hover:text-red-600"
+              className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-zinc-500 transition hover:text-brand-600"
             >
               <Icon className="h-5 w-5" />
               <span>{item.label}</span>

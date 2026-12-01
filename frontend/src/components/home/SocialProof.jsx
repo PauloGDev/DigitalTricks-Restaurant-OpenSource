@@ -9,11 +9,11 @@ const SocialProof = () => {
     <section className="pt-14">
       <div className="rounded-[32px] border border-zinc-200 bg-zinc-50 p-6 sm:p-8">
         <div className="max-w-3xl">
-          <span className="inline-flex px-3 py-1 rounded-full bg-white border border-zinc-200 text-[#E5252A] text-xs font-bold uppercase tracking-[0.12em]">
+          <span className="inline-flex px-3 py-1 rounded-full bg-white border border-zinc-200 text-brand-600 text-xs font-bold uppercase tracking-[0.12em]">
             Valor percebido
           </span>
 
-          <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
+          <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-ink">
             Uma solução feita para restaurantes que querem profissionalizar o digital
           </h2>
 

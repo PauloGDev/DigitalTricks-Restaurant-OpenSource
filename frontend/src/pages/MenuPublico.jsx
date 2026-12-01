@@ -492,7 +492,7 @@ const MenuPublico = () => {
 
   if (!USE_MOCK && restauranteErro) {
     return (
-      <div className="min-h-screen bg-zinc-50 pb-24 md:pb-10">
+      <div className="min-h-screen bg-canvas pb-24 md:pb-10">
         <div className="mx-auto max-w-3xl px-4 py-24">
           <div className="rounded-3xl border border-zinc-200 bg-white p-10 text-center shadow-sm">
             <h1 className="mb-3 text-2xl font-black text-zinc-900">Restaurante não encontrado</h1>
@@ -505,7 +505,7 @@ const MenuPublico = () => {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 pb-24 md:pb-10">
+    <div className="min-h-screen bg-canvas pb-24 md:pb-10">
       <RestaurantHero
         restaurante={restauranteView}
         endereco={null}

@@ -106,18 +106,18 @@ export default function OfertasModal({ produtos = [], slug, onClose, onAdicionar
                       <button
                         key={produto.id}
                         onClick={() => setProdutoSelecionado(produto)}
-                        className="group w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm text-left transition hover:border-red-200 hover:shadow-md"
+                        className="group w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm text-left transition hover:border-brand-200 hover:shadow-md"
                       >
                         <div className="flex gap-3">
                           <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-zinc-100">
                             <img
-                              src={produto?.imagem || produto?.imagemUrl || "/placeholder-food.jpg"}
+                              src={produto?.imagem || produto?.imagemUrl || "/placeholder-food.svg"}
                               alt={produto?.nome}
                               className="h-full w-full object-cover"
-                              onError={(e) => (e.target.src = "/placeholder-food.jpg")}
+                              onError={(e) => (e.target.src = "/placeholder-food.svg")}
                             />
                             {desconto > 0 && (
-                              <div className="absolute top-1 left-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                              <div className="absolute top-1 left-1 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-black text-white">
                                 -{desconto}%
                               </div>
                             )}

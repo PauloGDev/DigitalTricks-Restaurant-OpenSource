@@ -7,7 +7,7 @@ const PoliticaPrivacidade = () => {
     <div className="bg-gray-950 min-h-screen text-gray-200">
       <PageTitle title="Política de Privacidade" />
       {/* Header */}
-      <div className="bg-red-700 py-16 text-center">
+      <div className="bg-brand-700 py-16 text-center">
         <motion.h1
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}

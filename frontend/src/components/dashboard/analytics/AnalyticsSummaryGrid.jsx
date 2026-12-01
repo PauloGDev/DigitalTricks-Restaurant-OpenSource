@@ -47,7 +47,7 @@ function SummaryCard({ title, value, hint, icon: Icon, loading, isDark = true })
         <span
           className={[
             "grid h-11 w-11 place-items-center rounded-2xl",
-            isDark ? "bg-white/5 text-[#ff6b6f]" : "bg-zinc-100 text-red-600",
+            isDark ? "bg-white/5 text-brand-300" : "bg-zinc-100 text-brand-600",
           ].join(" ")}
         >
           <Icon className="h-5 w-5" />
@@ -125,25 +125,25 @@ export default function AnalyticsSummaryGrid({ dados, loading, isDark = true }) 
     {
       title: "Faturamento total",
       value: formatCurrency(resumo?.faturamentoTotal ?? 0),
-      hint: "Total vendido no período",
+      hint: "Pagamentos confirmados (sem cancelados e estornos)",
       icon: Wallet,
     },
     {
       title: "Pedidos",
       value: formatNumber(resumo?.totalPedidos || 0),
-      hint: "Quantidade total de pedidos",
+      hint: "Todos os pedidos, inclusive em aberto",
       icon: ShoppingCart,
     },
     {
       title: "Ticket médio",
       value: formatCurrency(resumo?.ticketMedio || 0),
-      hint: "Média por pedido",
+      hint: "Média por pedido pago",
       icon: TrendingUp,
     },
     {
       title: "Clientes únicos",
       value: formatNumber(totalClientes),
-      hint: "Clientes distintos no período",
+      hint: "Clientes com pedido pago",
       icon: Users,
     },
     {

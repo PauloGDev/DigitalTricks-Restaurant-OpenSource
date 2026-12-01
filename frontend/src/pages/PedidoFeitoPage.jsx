@@ -78,7 +78,7 @@ export default function PedidoFeitoPage() {
       : status;
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <PageTitle title="Pedido feito | Restaurante" />
 
       <div className="border-b pt-20 pb-6 backdrop-blur">

@@ -21,7 +21,7 @@ const UserPanel = () => {
   if (!user) return null;
 
   return (
-    <section className="min-h-screen pt-20 bg-zinc-50 px-4 py-10">
+    <section className="min-h-screen pt-20 bg-canvas px-4 py-10">
       <div className="mx-auto max-w-6xl space-y-4">
 
         <UserPanelHeader

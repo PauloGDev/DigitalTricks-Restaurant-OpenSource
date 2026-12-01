@@ -125,7 +125,8 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
       <div className="flex items-start gap-4">
         <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-zinc-50 border border-zinc-200 overflow-hidden shrink-0">
           <img
-            src={item.imagemUrl || "/placeholder.png"}
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
+            src={item.imagemUrl || "/placeholder-food.svg"}
             alt={titulo}
             className="w-full h-full object-cover"
             loading="lazy"

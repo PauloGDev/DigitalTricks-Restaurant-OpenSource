@@ -114,8 +114,8 @@ function Input({ isDark = true, className = "", ...props }) {
       className={cx(
         "w-full rounded-2xl border px-4 py-3 text-sm outline-none transition",
         isDark
-          ? "border-white/10 bg-white/5 text-white placeholder:text-white/25 focus:border-[#E5252A]/40"
-          : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:border-red-400 focus:ring-4 focus:ring-red-100",
+          ? "border-white/10 bg-white/5 text-white placeholder:text-white/25 focus:border-brand-600/40"
+          : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100",
         className
       )}
     />
@@ -129,8 +129,8 @@ function Select({ isDark = true, className = "", children, ...props }) {
       className={cx(
         "w-full rounded-2xl border px-4 py-3 text-sm outline-none transition",
         isDark
-          ? "border-white/10 bg-white/5 text-white focus:border-[#E5252A]/40"
-          : "border-zinc-200 bg-white text-zinc-900 focus:border-red-400 focus:ring-4 focus:ring-red-100",
+          ? "border-white/10 bg-white/5 text-white focus:border-brand-600/40"
+          : "border-zinc-200 bg-white text-zinc-900 focus:border-brand-400 focus:ring-4 focus:ring-brand-100",
         className
       )}
     >
@@ -146,8 +146,8 @@ function Textarea({ isDark = true, className = "", ...props }) {
       className={cx(
         "w-full rounded-2xl border px-4 py-3 text-sm outline-none transition",
         isDark
-          ? "border-white/10 bg-white/5 text-white placeholder:text-white/25 focus:border-[#E5252A]/40"
-          : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:border-red-400 focus:ring-4 focus:ring-red-100",
+          ? "border-white/10 bg-white/5 text-white placeholder:text-white/25 focus:border-brand-600/40"
+          : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100",
         className
       )}
     />
@@ -168,7 +168,7 @@ function Checkbox({ label, checked, onChange, isDark = true }) {
         type="checkbox"
         checked={!!checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded border-zinc-300 text-red-600 focus:ring-red-500"
+        className="h-4 w-4 rounded border-zinc-300 text-red-600 focus:ring-brand-500"
       />
       <span
         className={cx(
@@ -660,7 +660,7 @@ function CupomModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-5 py-3 text-sm font-extrabold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 py-3 text-sm font-extrabold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Save size={16} />
                   {saving
@@ -1012,7 +1012,7 @@ function CupomCard({
           <button
             type="button"
             onClick={() => onEdit(cupom)}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-4 py-3 text-sm font-extrabold text-white transition hover:opacity-90"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 py-3 text-sm font-extrabold text-white transition hover:opacity-90"
           >
             <Pencil size={17} />
             <span className="hidden sm:inline">Editar</span>
@@ -1350,7 +1350,7 @@ const GerenciarCupons = ({ isDark = true, user }) => {
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white shadow-lg">
+            <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-lg">
               <TicketPercent className="h-5 w-5" />
             </span>
 
@@ -1377,7 +1377,7 @@ const GerenciarCupons = ({ isDark = true, user }) => {
           <button
             type="button"
             onClick={abrirNovo}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-5 text-sm font-extrabold text-white transition hover:opacity-90 shadow-[0_12px_30px_rgba(229,37,42,0.25)]"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 text-sm font-extrabold text-white transition hover:opacity-90 shadow-[0_12px_30px_rgba(124,92,255,0.25)]"
           >
             <Plus size={18} />
             Novo cupom

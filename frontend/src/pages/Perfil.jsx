@@ -268,9 +268,15 @@ export default function Perfil() {
       ["ENTREGUE", "RETIRADO"].includes(p.status)
     ).length;
     const cancelados = pedidos.filter((p) => p.status === "CANCELADO").length;
-    const totalGasto = pedidos
-      .filter((p) => ["ENTREGUE", "RETIRADO"].includes(p.status))
-      .reduce((acc, p) => acc + Number(p.total || 0), 0);
+    // Mesma regra do Analytics: pagamento confirmado (online aprovado ou pago na entrega já concluída),
+    // sem cancelados, estornos e reembolsos.
+    const pago = (p) => {
+      if (p.status === "CANCELADO") return false;
+      if (["REEMBOLSADO", "ESTORNADO"].includes(p.statusPagamento)) return false;
+      if (p.statusPagamento === "APROVADO") return true;
+      return p.tipoPagamento === "PAY_ON_DELIVERY" && ["ENTREGUE", "RETIRADO"].includes(p.status);
+    };
+    const totalGasto = pedidos.filter(pago).reduce((acc, p) => acc + Number(p.total || 0), 0);
     return { total, entregues, cancelados, totalGasto };
   }, [pedidos]);
 
@@ -359,7 +365,7 @@ export default function Perfil() {
                 onClick={() => { setActiveTab(key); setModalEndereco(null); }}
                 className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold transition-all ${
                   activeTab === key
-                    ? "bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-zinc-900 shadow-[0_12px_28px_rgba(229,37,42,0.25)]"
+                    ? "bg-gradient-to-r from-brand-600 to-brand-700 text-zinc-900 shadow-[0_12px_28px_rgba(124,92,255,0.25)]"
                     : "border border-zinc-200 bg-zinc-50 text-zinc-900/70 hover:bg-white/10"
                 }`}
               >
@@ -397,7 +403,7 @@ export default function Perfil() {
                     type="text"
                     value={formPerfil.nomeCompleto || ""}
                     onChange={(e) => setFormPerfil({ ...formPerfil, nomeCompleto: e.target.value })}
-                    className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-900/25 focus:border-red-400 focus:ring-2 focus:ring-red-500/20"
+                    className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-900/25 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20"
                   />
                 ) : (
                   <div className="mt-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
@@ -414,7 +420,7 @@ export default function Perfil() {
                     type="email"
                     value={formPerfil.email || ""}
                     onChange={(e) => setFormPerfil({ ...formPerfil, email: e.target.value })}
-                    className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-900/25 focus:border-red-400 focus:ring-2 focus:ring-red-500/20"
+                    className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-900/25 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20"
                   />
                 ) : (
                   <div className="mt-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700 flex items-center gap-2">
@@ -441,7 +447,7 @@ export default function Perfil() {
                     type="date"
                     value={formPerfil.dataNascimento || ""}
                     onChange={(e) => setFormPerfil({ ...formPerfil, dataNascimento: e.target.value })}
-                    className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20"
+                    className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20"
                   />
                 ) : (
                   <div className="mt-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
@@ -456,7 +462,7 @@ export default function Perfil() {
                 <button
                   onClick={salvarPerfil}
                   disabled={savingPerfil}
-                  className="rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-5 py-2.5 text-sm font-bold text-zinc-900 disabled:opacity-50 shadow-[0_12px_28px_rgba(229,37,42,0.25)] transition"
+                  className="rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 py-2.5 text-sm font-bold text-zinc-900 disabled:opacity-50 shadow-[0_12px_28px_rgba(124,92,255,0.25)] transition"
                 >
                   {savingPerfil ? "Salvando..." : "Salvar"}
                 </button>
@@ -478,7 +484,7 @@ export default function Perfil() {
               <h2 className="text-base font-extrabold">Seus endereços</h2>
               <button
                 onClick={() => { setFormEndereco({}); setModalEndereco(true); }}
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#E5252A] px-4 py-2 text-sm font-bold text-zinc-900 shadow-[0_12px_28px_rgba(229,37,42,0.25)] transition"
+                className="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-2 text-sm font-bold text-zinc-900 shadow-[0_12px_28px_rgba(124,92,255,0.25)] transition"
               >
                 <Plus className="h-4 w-4" /> Novo endereço
               </button>
@@ -554,37 +560,37 @@ export default function Perfil() {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="sm:col-span-2">
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Rua / Logradouro</label>
-                      <input type="text" value={formEndereco.logradouro || ""} onChange={(e) => setFormEndereco({ ...formEndereco, logradouro: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" />
+                      <input type="text" value={formEndereco.logradouro || ""} onChange={(e) => setFormEndereco({ ...formEndereco, logradouro: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Número</label>
-                      <input type="text" value={formEndereco.numero || ""} onChange={(e) => setFormEndereco({ ...formEndereco, numero: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" />
+                      <input type="text" value={formEndereco.numero || ""} onChange={(e) => setFormEndereco({ ...formEndereco, numero: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Complemento</label>
-                      <input type="text" value={formEndereco.complemento || ""} onChange={(e) => setFormEndereco({ ...formEndereco, complemento: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" placeholder="Apto 101" />
+                      <input type="text" value={formEndereco.complemento || ""} onChange={(e) => setFormEndereco({ ...formEndereco, complemento: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" placeholder="Apto 101" />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Bairro</label>
-                      <input type="text" value={formEndereco.bairro || ""} onChange={(e) => setFormEndereco({ ...formEndereco, bairro: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" />
+                      <input type="text" value={formEndereco.bairro || ""} onChange={(e) => setFormEndereco({ ...formEndereco, bairro: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">CEP</label>
-                      <input type="text" value={formEndereco.cep || ""} onChange={(e) => setFormEndereco({ ...formEndereco, cep: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" />
+                      <input type="text" value={formEndereco.cep || ""} onChange={(e) => setFormEndereco({ ...formEndereco, cep: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Cidade</label>
-                      <input type="text" value={formEndereco.cidade || ""} onChange={(e) => setFormEndereco({ ...formEndereco, cidade: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" />
+                      <input type="text" value={formEndereco.cidade || ""} onChange={(e) => setFormEndereco({ ...formEndereco, cidade: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Estado</label>
-                      <input type="text" value={formEndereco.estado || ""} onChange={(e) => setFormEndereco({ ...formEndereco, estado: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-500/20" />
+                      <input type="text" value={formEndereco.estado || ""} onChange={(e) => setFormEndereco({ ...formEndereco, estado: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
                     </div>
                   </div>
 
                   <div className="flex items-center justify-end gap-3 pt-2">
                     <button onClick={() => setModalEndereco(null)} className="rounded-2xl border border-zinc-200 bg-zinc-50 px-5 py-2.5 text-sm font-bold text-zinc-900/70 hover:bg-white/10 transition">Cancelar</button>
-                    <button onClick={salvarEndereco} disabled={savingEndereco} className="rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-5 py-2.5 text-sm font-bold text-zinc-900 disabled:opacity-50 transition">
+                    <button onClick={salvarEndereco} disabled={savingEndereco} className="rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 py-2.5 text-sm font-bold text-zinc-900 disabled:opacity-50 transition">
                       {savingEndereco ? "Salvando..." : "Salvar"}
                     </button>
                   </div>
@@ -620,7 +626,7 @@ export default function Perfil() {
                       <div className="flex items-center justify-between gap-4">
                         {/* Left */}
                         <div className="flex items-center gap-4">
-                          <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-zinc-900 grid place-items-center text-sm font-black shadow-[0_10px_24px_rgba(229,37,42,0.28)] shrink-0">
+                          <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-zinc-900 grid place-items-center text-sm font-black shadow-[0_10px_24px_rgba(124,92,255,0.28)] shrink-0">
                             #{p.id}
                           </div>
                           <div>

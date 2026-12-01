@@ -445,7 +445,7 @@ export default function FinalizarCompra({
                     onChange={(e) => setCpf?.(e.target.value.replace(/[^\d.-]/g, "").slice(0, 14))}
                     placeholder="000.000.000-00"
                     inputMode="numeric"
-                    className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-red-500/30 focus:border-red-300"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-brand-500/30 focus:border-brand-300"
                   />
                 </div>
               </div>
@@ -455,7 +455,7 @@ export default function FinalizarCompra({
           <button
             onClick={criarPedido}
             disabled={loadingPedido || !tipoPagamento}
-            className="w-full rounded-2xl bg-red-600 py-3 font-bold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-2xl bg-brand-600 py-3 font-bold text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loadingPedido ? "Finalizando..." : "Finalizar pedido"}
           </button>

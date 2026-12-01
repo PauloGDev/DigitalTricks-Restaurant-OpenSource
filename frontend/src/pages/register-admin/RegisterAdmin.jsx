@@ -286,7 +286,7 @@ export default function RegisterAdmin() {
   const headerClass = [
     "sticky top-0 pt-20 z-20 border-b transition-colors",
     isDark
-      ? "bg-[#1A1A1A]/90 backdrop-blur-xl border-white/5"
+      ? "bg-ink/90 backdrop-blur-xl border-white/5"
       : "bg-white/90 backdrop-blur border-zinc-200",
   ].join(" ");
 
@@ -295,14 +295,14 @@ export default function RegisterAdmin() {
     : "shadow-[0_12px_35px_rgba(15,23,42,0.05)]";
 
   const baseInput = [
-    "w-full rounded-2xl border pl-11 pr-4 py-3.5 text-[15px] leading-5 outline-none transition-all duration-300 focus:ring-2 focus:ring-red-500/25 focus:border-red-500/50",
+    "w-full rounded-2xl border pl-11 pr-4 py-3.5 text-[15px] leading-5 outline-none transition-all duration-300 focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/50",
     isDark
       ? "border-white/10 bg-white/5 text-white placeholder:text-white/30"
       : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400",
   ].join(" ");
 
   const inputNoIcon = [
-    "w-full rounded-2xl border px-4 py-3.5 text-[15px] leading-5 outline-none transition-all duration-300 focus:ring-2 focus:ring-red-500/25 focus:border-red-500/50",
+    "w-full rounded-2xl border px-4 py-3.5 text-[15px] leading-5 outline-none transition-all duration-300 focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/50",
     isDark
       ? "border-white/10 bg-white/5 text-white placeholder:text-white/30"
       : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400",
@@ -321,7 +321,7 @@ export default function RegisterAdmin() {
         <div
           key={s}
           className={`h-1.5 flex-1 rounded-full transition-colors ${
-            s <= step ? "bg-[#E5252A]" : isDark ? "bg-white/10" : "bg-zinc-200"
+            s <= step ? "bg-brand-600" : isDark ? "bg-white/10" : "bg-zinc-200"
           }`}
         />
       ))}
@@ -329,7 +329,7 @@ export default function RegisterAdmin() {
   );
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${isDark ? "bg-[#1A1A1A] text-white" : "bg-zinc-50 text-zinc-900"}`}>
+    <div className={`min-h-screen transition-colors duration-300 ${isDark ? "bg-ink text-white" : "bg-zinc-50 text-zinc-900"}`}>
       <PageTitle title="Cadastro Admin | Painel" />
 
       <button
@@ -521,7 +521,7 @@ export default function RegisterAdmin() {
                       <div className="sm:col-span-2 pt-2">
                         <button
                           type="submit"
-                          className="w-full inline-flex items-center justify-center gap-2 rounded-2xl py-3.5 font-extrabold bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white hover:opacity-90 transition shadow-[0_14px_30px_rgba(229,37,42,0.20)]"
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-2xl py-3.5 font-extrabold bg-gradient-to-r from-brand-600 to-brand-700 text-white hover:opacity-90 transition shadow-[0_14px_30px_rgba(124,92,255,0.20)]"
                         >
                           Próximo: Dados do restaurante <ArrowRight className="w-5 h-5" />
                         </button>
@@ -530,7 +530,7 @@ export default function RegisterAdmin() {
                           Já tem uma conta?{" "}
                           <Link
                             to="/dashboard/login"
-                            className={`font-semibold transition ${isDark ? "text-red-400 hover:text-red-300" : "text-red-600 hover:text-red-500"}`}
+                            className={`font-semibold transition ${isDark ? "text-brand-300 hover:text-brand-200" : "text-brand-700 hover:text-brand-800"}`}
                           >
                             Fazer login
                           </Link>
@@ -648,12 +648,12 @@ export default function RegisterAdmin() {
                         <button
                           type="submit"
                           disabled={loading}
-                          className={`flex-1 inline-flex items-center justify-center gap-2 rounded-2xl py-3.5 font-extrabold transition shadow-[0_14px_30px_rgba(229,37,42,0.20)] ${
+                          className={`flex-1 inline-flex items-center justify-center gap-2 rounded-2xl py-3.5 font-extrabold transition shadow-[0_14px_30px_rgba(124,92,255,0.20)] ${
                             loading
                               ? isDark
                                 ? "bg-white/5 text-white/30 cursor-not-allowed"
                                 : "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                              : "bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] hover:opacity-90 text-white"
+                              : "bg-gradient-to-r from-brand-600 to-brand-700 hover:opacity-90 text-white"
                           }`}
                         >
                           {loading ? (

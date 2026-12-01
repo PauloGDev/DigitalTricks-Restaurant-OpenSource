@@ -80,6 +80,6 @@ export default function NovoPedidoPresencial({ onClose, onCreated }) {
       <label className="flex items-center gap-3 text-sm"><input type="checkbox" disabled={!allReady||!paid} checked={direct} onChange={e=>setDirect(e.target.checked)}/>Finalizar venda diretamente no caixa</label><p className="text-xs text-zinc-600">Venda direta exige todos os produtos sem preparo e pagamento recebido. Sem venda direta, o pedido entra em preparo ou pronto conforme os itens.</p>
     </fieldset>
     {frozen&&!busy&&<p className="mt-4 text-sm">As escolhas foram preservadas para evitar um lançamento duplicado.</p>}
-    <div className="mt-5 flex justify-end gap-3"><button className={button} disabled={busy} onClick={onClose}>Fechar</button><button disabled={busy||!items.length} className="min-h-11 rounded-lg bg-red-600 px-5 py-2 font-bold text-white disabled:opacity-50" onClick={submit}>{busy?'Registrando…':frozen?'Tentar novamente':direct?'Confirmar venda recebida':'Confirmar pedido presencial'}</button></div>
+    <div className="mt-5 flex justify-end gap-3"><button className={button} disabled={busy} onClick={onClose}>Fechar</button><button disabled={busy||!items.length} className="min-h-11 rounded-lg bg-brand-600 px-5 py-2 font-bold text-white disabled:opacity-50" onClick={submit}>{busy?'Registrando…':frozen?'Tentar novamente':direct?'Confirmar venda recebida':'Confirmar pedido presencial'}</button></div>
   </PedidoDialog>;
 }

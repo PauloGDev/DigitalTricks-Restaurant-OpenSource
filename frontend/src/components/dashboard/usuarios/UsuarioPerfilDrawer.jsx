@@ -130,7 +130,7 @@ const UsuarioPerfilModal = ({ perfil, onClose }) => {
           <div className="px-5 sm:px-6 py-4 border-b border-zinc-200 bg-white">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="h-12 w-12 rounded-full bg-red-600 text-white grid place-items-center font-bold">
+                <div className="h-12 w-12 rounded-full bg-brand-600 text-white grid place-items-center font-bold">
                   {inicial}
                 </div>
 
@@ -219,7 +219,7 @@ const UsuarioPerfilModal = ({ perfil, onClose }) => {
                           </div>
 
                           {e.padrao ? (
-                            <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-semibold">
+                            <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-brand-600 text-white text-xs font-semibold">
                               Padrão
                             </span>
                           ) : null}
@@ -337,7 +337,7 @@ const UsuarioPerfilModal = ({ perfil, onClose }) => {
 
             <button
               onClick={onClose}
-              className="h-10 px-4 rounded-xl bg-red-600 hover:bg-red-500 transition text-white font-semibold"
+              className="h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 transition text-white font-semibold"
             >
               OK
             </button>

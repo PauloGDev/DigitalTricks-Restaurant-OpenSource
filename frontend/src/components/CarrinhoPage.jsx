@@ -226,35 +226,35 @@ export default function CarrinhoPage() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="checkout-page min-h-screen bg-canvas text-ink">
       <PageTitle title="Carrinho | Restaurante" />
 
-      <div className="border-b pt-20 pb-6 backdrop-blur">
+      <div className="border-b border-brand-100 bg-white pt-8 pb-6 sm:pt-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <motion.div
             variants={fadeUp}
             initial="hidden"
             animate="show"
-            className="flex items-start justify-between gap-4"
+            className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
           >
             <div>
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-gray/80">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-700">
                 <ShoppingBag className="h-4 w-4" />
                 Pedido
               </div>
 
-              <h1 className="mt-2 text-2xl font-extrabold text-gray sm:text-3xl">
+              <h1 className="mt-2 text-2xl font-extrabold text-zinc-700 sm:text-3xl">
                 Meu carrinho
               </h1>
 
-              <p className="mt-1 text-sm text-gray/60">
+              <p className="mt-1 text-sm text-zinc-700">
                 Revise os itens, selecione o endereço e finalize o pagamento.
               </p>
             </div>
 
             <button
               onClick={() => navigate(`/restaurante/${slug}`)}
-              className="hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-2 font-semibold text-gray/85 transition hover:bg-white/10 sm:inline-flex sm:items-center sm:justify-center"
+              className="button-secondary shrink-0 rounded-2xl border border-brand-100 bg-white px-4 py-2 font-semibold text-zinc-700 transition hover:bg-brand-50 sm:inline-flex sm:items-center sm:justify-center"
             >
               Voltar ao cardápio
             </button>
@@ -271,19 +271,19 @@ export default function CarrinhoPage() {
               whileInView="show"
               viewport={{ once: true, amount: 0.2 }}
             >
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-6">
+              <div className="surface-card">
                 <div className="mb-3 flex items-center gap-2">
-                  <div className="grid h-10 w-10 place-items-center rounded-2xl border border-white/10 bg-white/5">
+                  <div className="grid h-10 w-10 place-items-center rounded-2xl border border-brand-100 bg-white">
                     {tipoEntrega === "DELIVERY"
-                      ? <Truck className="h-5 w-5 text-gray/80" />
-                      : <Store className="h-5 w-5 text-gray/80" />}
+                      ? <Truck className="h-5 w-5 text-zinc-700" />
+                      : <Store className="h-5 w-5 text-zinc-700" />}
                   </div>
 
                   <div>
-                    <p className="font-extrabold text-gray">
+                    <p className="font-extrabold text-zinc-700">
                       {tipoEntrega === "DELIVERY" ? "Endereço de entrega" : "Retirada no local"}
                     </p>
-                    <p className="text-xs text-gray/55">
+                    <p className="text-xs text-zinc-700">
                       {tipoEntrega === "DELIVERY"
                         ? "Selecione onde deseja receber o pedido"
                         : "Você irá buscar o pedido no estabelecimento"}
@@ -294,22 +294,24 @@ export default function CarrinhoPage() {
                 <div className="mb-4 flex gap-2">
                   <button
                     type="button"
+                    aria-pressed={tipoEntrega === "DELIVERY"}
                     onClick={() => setTipoEntrega("DELIVERY")}
                     className={`flex-1 rounded-xl border px-4 py-2.5 text-sm font-extrabold transition ${
                       tipoEntrega === "DELIVERY"
-                        ? "border-red-600 bg-red-600 text-white"
-                        : "border-white/10 bg-white/5 text-gray/70 hover:bg-white/10"
+                        ? "border-brand-600 bg-brand-600 text-white"
+                        : "border-brand-100 bg-white text-zinc-700 hover:bg-brand-50"
                     }`}
                   >
                     Entrega
                   </button>
                   <button
                     type="button"
+                    aria-pressed={tipoEntrega === "RETIRADA"}
                     onClick={() => setTipoEntrega("RETIRADA")}
                     className={`flex-1 rounded-xl border px-4 py-2.5 text-sm font-extrabold transition ${
                       tipoEntrega === "RETIRADA"
-                        ? "border-red-600 bg-red-600 text-white"
-                        : "border-white/10 bg-white/5 text-gray/70 hover:bg-white/10"
+                        ? "border-brand-600 bg-brand-600 text-white"
+                        : "border-brand-100 bg-white text-zinc-700 hover:bg-brand-50"
                     }`}
                   >
                     Retirada
@@ -327,30 +329,31 @@ export default function CarrinhoPage() {
                 )}
 
                 {tipoEntrega === "RETIRADA" && (
-                  <div className="rounded-2xl border border-white/10 bg-white/5 p-3 text-center">
+                  <div className="rounded-2xl border border-brand-100 bg-white p-3 text-center">
                     <Store className="mx-auto h-6 w-6 text-green-600" />
-                    <p className="mt-2 text-sm font-extrabold text-gray/80">Retirada no estabelecimento</p>
-                    <p className="text-xs text-gray/55">Sem custo de frete</p>
+                    <p className="mt-2 text-sm font-extrabold text-zinc-700">Retirada no estabelecimento</p>
+                    <p className="text-xs text-zinc-700">Sem custo de frete</p>
                   </div>
                 )}
 
-                <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div className="mt-4 rounded-2xl border border-brand-100 bg-white p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="grid h-8 w-8 place-items-center rounded-xl border border-white/10 bg-white/5">
-                      <Armchair className="h-4 w-4 text-gray/60" />
+                    <div className="grid h-8 w-8 place-items-center rounded-xl border border-brand-100 bg-white">
+                      <Armchair className="h-4 w-4 text-zinc-700" />
                     </div>
                     <div>
-                      <p className="text-sm font-extrabold text-gray/80">Número da Mesa <span className="font-normal text-gray/50 text-xs">(opcional)</span></p>
-                      <p className="text-xs text-gray/55">Informe a mesa para pedidos no local. Deixe em branco se escaneou um QR Universal.</p>
+                      <p className="text-sm font-extrabold text-zinc-700">Número da Mesa <span className="font-normal text-zinc-700 text-xs">(opcional)</span></p>
+                      <p className="text-xs text-zinc-700">Informe a mesa para pedidos no local. Deixe em branco se escaneou um QR Universal.</p>
                     </div>
                   </div>
                   <input
                     type="number"
+                    aria-label="Número da mesa (opcional)"
                     min="1"
                     placeholder="Ex: 5 (deixe em branco se QR Universal)"
                     value={numeroMesa}
                     onChange={(e) => setNumeroMesa(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-semibold text-gray/80 placeholder:text-gray/40 focus:outline-none focus:ring-2 focus:ring-red-500/40"
+                    className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2.5 text-sm font-semibold text-zinc-700 placeholder:text-zinc-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                   />
                 </div>
               </div>
@@ -362,24 +365,24 @@ export default function CarrinhoPage() {
               whileInView="show"
               viewport={{ once: true, amount: 0.2 }}
             >
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-6">
+              <div className="surface-card">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <div className="grid h-10 w-10 place-items-center rounded-2xl border border-white/10 bg-white/5">
-                      <ShoppingBag className="h-5 w-5 text-gray/80" />
+                    <div className="grid h-10 w-10 place-items-center rounded-2xl border border-brand-100 bg-white">
+                      <ShoppingBag className="h-5 w-5 text-zinc-700" />
                     </div>
 
                     <div>
-                      <p className="font-extrabold text-gray">Itens do carrinho</p>
-                      <p className="text-xs text-gray/55">
+                      <p className="font-extrabold text-zinc-700">Itens do carrinho</p>
+                      <p className="text-xs text-zinc-700">
                         {itens.length} {itens.length === 1 ? "item" : "itens"}
                       </p>
                     </div>
                   </div>
 
                   <button
-                    onClick={() => navigate(`/restaurantes/${slug}/cardapio`)}
-                    className="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-gray/85 transition hover:bg-white/10 sm:hidden"
+                    onClick={() => navigate(`/restaurante/${slug}`)}
+                    className="inline-flex items-center justify-center rounded-2xl border border-brand-100 bg-white px-3 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-brand-50 sm:hidden"
                   >
                     Cardápio
                   </button>
@@ -442,15 +445,15 @@ export default function CarrinhoPage() {
               >
                 <div
                   id="finalizar-bloco"
-                  className="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-6"
+                  className="surface-card"
                 >
                   {!podeFinalizar && (
-                    <div className="mb-4 rounded-2xl border border-white/10 bg-black/20 p-3">
-                      <p className="text-sm font-semibold text-gray/80">
+                    <div className="mb-4 rounded-2xl border border-white/10 bg-brand-50 p-3">
+                      <p className="text-sm font-semibold text-zinc-700">
                         Para finalizar:
                       </p>
 
-                      <ul className="mt-2 space-y-1 text-xs text-gray/60">
+                      <ul className="mt-2 space-y-1 text-xs text-zinc-700">
                         {itens.length === 0 && <li>• Adicione itens ao carrinho</li>}
                         {tipoEntrega === "DELIVERY" && !enderecoEntrega?.id && <li>• Selecione um endereço</li>}
                         {!empresaId && <li>• Aguarde carregar os dados do restaurante</li>}

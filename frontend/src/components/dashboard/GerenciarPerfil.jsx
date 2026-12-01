@@ -240,7 +240,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold whitespace-nowrap transition ${
                 isActive
-                  ? "border-[#E5252A]/30 bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white"
+                  ? "border-brand-600/30 bg-gradient-to-r from-brand-600 to-brand-700 text-white"
                   : isDark
                   ? "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
                   : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
@@ -272,7 +272,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.nomeFantasia}
                 onChange={(e) => updateForm("nomeFantasia", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
                 }`}
               />
@@ -285,7 +285,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.razaoSocial}
                 onChange={(e) => updateForm("razaoSocial", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
                 }`}
               />
@@ -298,7 +298,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.cnpj}
                 onChange={(e) => updateForm("cnpj", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
                 }`}
               />
@@ -311,7 +311,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.telefone}
                 onChange={(e) => updateForm("telefone", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
                 }`}
               />
@@ -321,7 +321,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           <button
             onClick={handleSalvar}
             disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
             Salvar alterações
@@ -346,7 +346,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.cep}
                 onChange={(e) => updateForm("cep", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -355,7 +355,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.numero}
                 onChange={(e) => updateForm("numero", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div className="md:col-span-2">
@@ -364,7 +364,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.logradouro}
                 onChange={(e) => updateForm("logradouro", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -373,7 +373,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.bairro}
                 onChange={(e) => updateForm("bairro", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -382,7 +382,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="text"
                 value={form.cidade}
                 onChange={(e) => updateForm("cidade", e.target.value)}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -392,7 +392,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 value={form.uf}
                 onChange={(e) => updateForm("uf", e.target.value)}
                 maxLength={2}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
           </div>
@@ -400,7 +400,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           <button
             onClick={handleSalvar}
             disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
             Salvar endereço
@@ -442,7 +442,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 type="number"
                 value={form.raioEntregaKm}
                 onChange={(e) => updateForm("raioEntregaKm", Number(e.target.value))}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -454,7 +454,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 step="0.01"
                 value={form.taxaEntregaFixa}
                 onChange={(e) => updateForm("taxaEntregaFixa", Number(e.target.value))}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -466,7 +466,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 step="0.1"
                 value={form.valorPorKm}
                 onChange={(e) => updateForm("valorPorKm", Number(e.target.value))}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
             <div>
@@ -478,7 +478,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
                 step="1"
                 value={form.pedidoMinimoDelivery}
                 onChange={(e) => updateForm("pedidoMinimoDelivery", Number(e.target.value))}
-                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
+                className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
           </div>
@@ -486,7 +486,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           <button
             onClick={handleSalvar}
             disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
             Salvar configurações

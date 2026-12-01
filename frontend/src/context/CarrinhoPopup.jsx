@@ -104,10 +104,10 @@ const hidden =
     <>
       {/* MOBILE: barra de finalizar pedido */}
       {qtd > 0 && restauranteSlug && (
-        <div className="md:hidden fixed inset-x-0 bottom-16 z-40 px-3 pb-3">
+        <div className="md:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-3 pb-3">
           <button
             onClick={irParaCarrinho}
-            className="w-full rounded-2xl bg-red-600 hover:bg-red-500 text-white shadow-[0_14px_30px_rgba(220,38,38,0.20)] transition px-4 py-3"
+            className="w-full rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-[0_14px_30px_rgba(124,92,255,0.20)] transition px-4 py-3"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 text-left">
@@ -134,8 +134,8 @@ const hidden =
         className={[
           "hidden md:grid fixed bottom-6 right-6 z-50",
           "h-14 w-14 rounded-full",
-          "bg-red-600 hover:bg-red-500 text-white",
-          "shadow-[0_18px_40px_rgba(220,38,38,0.28)]",
+          "bg-brand-600 hover:bg-brand-700 text-white",
+          "shadow-[0_18px_40px_rgba(124,92,255,0.28)]",
           "place-items-center transition",
         ].join(" ")}
         aria-label="Abrir carrinho"
@@ -181,7 +181,7 @@ const hidden =
                       Seu pedido
                     </p>
                     <h2 className="text-lg font-extrabold text-zinc-900 flex items-center gap-2">
-                      <span className="h-9 w-9 rounded-2xl bg-red-600 text-white grid place-items-center shadow-[0_12px_28px_rgba(220,38,38,0.18)]">
+                      <span className="h-9 w-9 rounded-2xl bg-brand-600 text-white grid place-items-center shadow-[0_12px_28px_rgba(124,92,255,0.18)]">
                         <ShoppingCart className="w-5 h-5" />
                       </span>
                       Carrinho
@@ -221,7 +221,8 @@ const hidden =
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={item.imagemUrl}
+                          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
+                          src={item.imagemUrl || "/placeholder-food.svg"}
                           alt={item.nomeProduto}
                           className="w-14 h-14 object-cover rounded-2xl border border-zinc-200 bg-zinc-50"
                           draggable={false}
@@ -262,7 +263,7 @@ const hidden =
                   ))
                 ) : (
                   <div className="rounded-3xl border border-zinc-200 bg-zinc-50 p-6 text-center">
-                    <PackageSearch className="w-12 h-12 text-red-600 mx-auto" />
+                    <PackageSearch className="w-12 h-12 text-brand-600 mx-auto" />
                     <p className="mt-3 text-zinc-900 font-extrabold text-lg">
                       Seu carrinho está vazio
                     </p>
@@ -273,7 +274,7 @@ const hidden =
                     <Link
                       to={rotaCardapio}
                       onClick={() => setAberto(false)}
-                      className="mt-5 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold transition shadow-[0_14px_30px_rgba(220,38,38,0.18)] w-full"
+                      className="mt-5 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold transition shadow-[0_14px_30px_rgba(124,92,255,0.18)] w-full"
                     >
                       Ver cardápio
                       <ChevronRight className="w-4 h-4" />
@@ -288,7 +289,7 @@ const hidden =
                     <span className="text-sm font-extrabold text-zinc-800">
                       Total
                     </span>
-                    <span className="text-lg font-extrabold text-red-600">
+                    <span className="text-lg font-extrabold text-brand-600">
                       {formatBRL(total)}
                     </span>
                   </div>
@@ -296,7 +297,7 @@ const hidden =
                   <Link
                     to={rotaCarrinho}
                     onClick={() => setAberto(false)}
-                    className="block text-center w-full bg-red-600 hover:bg-red-500 text-white font-extrabold py-3 rounded-2xl shadow-[0_14px_30px_rgba(220,38,38,0.20)] transition"
+                    className="block text-center w-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold py-3 rounded-2xl shadow-[0_14px_30px_rgba(124,92,255,0.20)] transition"
                   >
                     Finalizar pedido
                   </Link>

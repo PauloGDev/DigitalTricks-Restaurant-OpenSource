@@ -162,7 +162,7 @@ const UsuarioTabela = ({
                       <div className="flex justify-end gap-2">
                         <button
                           onClick={() => abrirModal(u)}
-                          className="flex h-9 items-center gap-2 rounded-xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-3 text-sm font-extrabold text-white shadow-[0_10px_25px_rgba(229,37,42,0.25)] transition hover:opacity-90"
+                          className="flex h-9 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-3 text-sm font-extrabold text-white shadow-[0_10px_25px_rgba(124,92,255,0.25)] transition hover:opacity-90"
                         >
                           <Pencil className="h-4 w-4" />
                           Editar
@@ -215,7 +215,7 @@ const UsuarioTabela = ({
         <button
           disabled={page + 1 >= totalPages}
           onClick={() => setPage((p) => p + 1)}
-          className="h-10 rounded-xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-4 font-extrabold text-white transition hover:opacity-90 disabled:opacity-50"
+          className="h-10 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 font-extrabold text-white transition hover:opacity-90 disabled:opacity-50"
         >
           Próxima
         </button>

@@ -158,8 +158,8 @@ function SectionCard({ title, subtitle, icon: Icon, isDark, children, action }) 
             className={[
               "grid h-11 w-11 place-items-center rounded-3xl shadow-sm",
               isDark
-                ? "bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white"
-                : "bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white",
+                ? "bg-gradient-to-br from-brand-600 to-brand-700 text-white"
+                : "bg-gradient-to-br from-brand-600 to-brand-700 text-white",
             ].join(" ")}
           >
             <Icon className="h-5 w-5" />
@@ -209,7 +209,7 @@ function Toggle({ checked, onChange, isDark }) {
       className={[
         "relative h-9 w-16 rounded-full border transition-all duration-300",
         checked
-          ? "border-red-600 bg-red-600"
+          ? "border-brand-600 bg-brand-600"
           : isDark
           ? "border-white/10 bg-white/10"
           : "border-zinc-300 bg-zinc-100",
@@ -366,15 +366,15 @@ const ProductForm = ({ empresaId, produtoInicial = null, onSaved, onCancel }) =>
     "mt-1 w-full rounded-2xl border px-4 text-sm outline-none transition-all duration-300",
     "h-11",
     isDark
-      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-red-500/20"
-      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-red-500/20",
+      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-brand-500/20"
+      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-500/20",
   ].join(" ");
 
   const textareaClass = [
     "mt-1 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all duration-300",
     isDark
-      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-red-500/20"
-      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-red-500/20",
+      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/30 focus:ring-2 focus:ring-brand-500/20"
+      : "border-zinc-200 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-500/20",
   ].join(" ");
 
   const shellInputClass = [
@@ -836,7 +836,7 @@ const ProductForm = ({ empresaId, produtoInicial = null, onSaved, onCancel }) =>
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white shadow-sm">
+          <span className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-sm">
             {isEdit ? <Edit3 className="h-6 w-6" /> : <PlusCircle className="h-6 w-6" />}
           </span>
           <div>
@@ -1061,7 +1061,7 @@ const ProductForm = ({ empresaId, produtoInicial = null, onSaved, onCancel }) =>
             <button
               type="button"
               onClick={addVariacao}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 text-sm font-extrabold text-white transition hover:bg-red-500"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-4 text-sm font-extrabold text-white transition hover:bg-brand-500"
             >
               <Plus className="h-4 w-4" />
               Adicionar variação
@@ -1383,7 +1383,7 @@ const ProductForm = ({ empresaId, produtoInicial = null, onSaved, onCancel }) =>
                     ? isDark
                       ? "cursor-not-allowed bg-white/10 text-white/40"
                       : "cursor-not-allowed bg-zinc-200 text-zinc-500"
-                    : "bg-red-600 text-white hover:bg-red-500",
+                    : "bg-brand-600 text-white hover:bg-brand-500",
                 ].join(" ")}
               >
                 {loading ? (

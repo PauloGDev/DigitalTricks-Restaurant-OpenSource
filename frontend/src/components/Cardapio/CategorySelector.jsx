@@ -16,10 +16,11 @@ export default function CategorySelector({
               key={cat}
               onClick={() => onSelectCategoria(cat)}
               disabled={disabled}
-              className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              aria-pressed={active}
+              className={`shrink-0 min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition ${
                 active
-                  ? "bg-red-600 text-white shadow-sm"
-                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                  ? "bg-brand-600 text-white shadow-sm"
+                  : "bg-white text-zinc-700 hover:bg-brand-50"
               } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               {cat}

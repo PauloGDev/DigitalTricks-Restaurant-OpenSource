@@ -145,7 +145,7 @@ function EnderecoModal({ modal, onClose, onSave, onEdit, onDelete, apiUrl }) {
 
   const inputBase =
     "w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none transition";
-  const focusClass = "focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+  const focusClass = "focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
 
   return (
     <div className="fixed inset-0 z-[999]">
@@ -346,7 +346,7 @@ function EnderecoModal({ modal, onClose, onSave, onEdit, onDelete, apiUrl }) {
                   "inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition",
                   !canSubmit
                     ? "cursor-not-allowed border border-zinc-200 bg-zinc-100 text-zinc-400"
-                    : "bg-red-600 text-white shadow-[0_14px_30px_rgba(239,68,68,0.15)] hover:bg-red-500",
+                    : "bg-brand-600 text-white shadow-[0_14px_30px_rgba(124,92,255,0.15)] hover:bg-brand-500",
                 ].join(" ")}
               >
                 {isDelete ? (
@@ -642,7 +642,7 @@ export default function AddressSelector({ onSelect }) {
             <button
               onClick={() => setModal({ type: "add" })}
               type="button"
-              className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-3 font-semibold text-white transition hover:bg-red-500"
+              className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-3 font-semibold text-white transition hover:bg-brand-500"
             >
               <Plus className="h-5 w-5" />
               Adicionar endereço
@@ -674,7 +674,7 @@ export default function AddressSelector({ onSelect }) {
                     "w-full cursor-pointer rounded-3xl border p-5 text-left transition",
                     "bg-white hover:bg-zinc-50",
                     active
-                      ? "border-red-200 ring-2 ring-red-500/30"
+                      ? "border-brand-200 ring-2 ring-brand-500/30"
                       : "border-zinc-200",
                   ].join(" ")}
                 >
@@ -768,7 +768,7 @@ export default function AddressSelector({ onSelect }) {
             <button
               onClick={() => setModal({ type: "add" })}
               type="button"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 px-5 py-3 font-semibold text-white shadow-[0_14px_30px_rgba(239,68,68,0.15)] transition hover:bg-red-500 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 px-5 py-3 font-semibold text-white shadow-[0_14px_30px_rgba(124,92,255,0.15)] transition hover:bg-brand-500 sm:w-auto"
             >
               <Plus className="h-5 w-5" />
               Adicionar novo endereço

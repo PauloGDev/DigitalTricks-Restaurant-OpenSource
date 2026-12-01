@@ -1,7 +1,7 @@
 import { Gift, Star, ArrowUpRight } from "lucide-react";
 
 function proximoRecompensa(pontos) {
-  if (pontos >= 15) return { nivel: "Mestre", falta: 0, cor: "text-purple-600" };
+  if (pontos >= 15) return { nivel: "Mestre", falta: 0, cor: "text-brand-600" };
   if (pontos >= 10) return { nivel: "Ouro", falta: 15 - pontos, cor: "text-amber-600" };
   if (pontos >= 5) return { nivel: "Prata", falta: 10 - pontos, cor: "text-zinc-600" };
   return { nivel: "Bronze", falta: 5 - pontos, cor: "text-orange-600" };
@@ -30,7 +30,7 @@ export default function FidelidadeCard({ pontos, totalPedidos, onAbrirFidelidade
           </p>
         )}
         {prog.falta === 0 && (
-          <p className="text-[10px] text-purple-500 font-semibold">
+          <p className="text-[10px] text-brand-500 font-semibold">
             Nivel maximo atingido!
           </p>
         )}

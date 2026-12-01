@@ -60,7 +60,7 @@ const Footer = () => {
         { label: "Recursos", path: "/#recursos" },
         { label: "Como funciona", path: "/#como-funciona" },
         { label: "Planos", path: "/#planos" },
-        { label: "Dúvidas", path: "/#duvidas" },
+        { label: "Dúvidas", path: "/#faq" },
         { label: "Acessar painel", path: "/dashboard/login" },
         { label: "Quero ser parceiro", path: "/dashboard/register" },
         { label: "Privacidade e Termos", path: "/direitos" },
@@ -79,7 +79,7 @@ const Footer = () => {
             </p>
             <Link
               to={restauranteSlug ? `/restaurante/${restauranteSlug}/carrinho` : "/"}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition shadow-[0_10px_30px_rgba(229,37,42,0.25)]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition shadow-[0_10px_30px_rgba(124,92,255,0.25)]"
             >
               Ver carrinho
             </Link>
@@ -99,7 +99,7 @@ const Footer = () => {
                 href={link.path}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-red-300 transition"
+                className="hover:text-brand-300 transition"
               >
                 {link.label}
               </a>
@@ -107,7 +107,7 @@ const Footer = () => {
               <Link
                 key={link.label}
                 to={link.path}
-                className="hover:text-red-300 transition"
+                className="hover:text-brand-300 transition"
               >
                 {link.label}
               </Link>
@@ -132,9 +132,9 @@ const Footer = () => {
                 recebimento de pedidos de forma simples.
               </p>
               <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/75">
-                <span className="inline-flex h-2 w-2 rounded-full bg-red-500" />
-                sua-plataforma.com/
-                <span className="text-red-300 font-semibold">pizzaria-da-maria</span>
+                <span className="inline-flex h-2 w-2 rounded-full bg-brand-500" />
+                Seu cardápio / 
+                <span className="text-brand-300 font-semibold">pizzaria-da-maria</span>
               </div>
             </>
           )}
@@ -166,7 +166,7 @@ const Footer = () => {
               href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-red-300 transition"
+              className="hover:text-brand-300 transition"
               aria-label="Instagram"
             >
               <RiInstagramLine className="w-6 h-6" />
@@ -175,7 +175,7 @@ const Footer = () => {
               href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-red-300 transition"
+              className="hover:text-brand-300 transition"
               aria-label="WhatsApp"
             >
               <RiWhatsappLine className="w-6 h-6" />
@@ -186,7 +186,7 @@ const Footer = () => {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center justify-center px-5 py-3 rounded-2xl bg-red-600 text-white font-semibold hover:bg-red-500 transition shadow-[0_14px_40px_rgba(239,68,68,0.18)]"
+            className="mt-2 inline-flex items-center justify-center px-5 py-3 rounded-2xl bg-brand-600 text-white font-semibold hover:bg-brand-500 transition shadow-[0_14px_40px_rgba(239,68,68,0.18)]"
           >
             Chamar no WhatsApp
           </a>

@@ -19,7 +19,7 @@ export default function AnalyticsHeader({
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white shadow-[0_12px_28px_rgba(229,37,42,0.22)]">
+          <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-[0_12px_28px_rgba(124,92,255,0.22)]">
             <BarChart3 className="h-5 w-5" />
           </span>
 

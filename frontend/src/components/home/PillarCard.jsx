@@ -2,7 +2,7 @@ const PillarCard = ({ title, desc, Icon }) => {
   return (
     <div className="rounded-3xl border border-white/10 bg-white/5 p-5 sm:p-6 backdrop-blur-sm">
       <div className="h-11 w-11 rounded-2xl bg-white/10 border border-white/10 grid place-items-center">
-        <Icon className="h-5 w-5 text-[#E5252A]" />
+        <Icon className="h-5 w-5 text-brand-600" />
       </div>
 
       <div className="mt-4">

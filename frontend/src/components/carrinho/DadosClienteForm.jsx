@@ -119,7 +119,7 @@ const DadosClienteForm = ({
   const InputBase =
     "w-full rounded-2xl border bg-white px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none transition";
   const Focus =
-    "focus:ring-2 focus:ring-red-500/30 focus:border-red-300";
+    "focus:ring-2 focus:ring-brand-500/30 focus:border-brand-300";
   const Disabled =
     "disabled:bg-zinc-50 disabled:text-zinc-500 disabled:cursor-not-allowed";
 

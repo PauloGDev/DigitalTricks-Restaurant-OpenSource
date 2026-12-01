@@ -963,7 +963,7 @@ const ProductCard = ({ produto, onChange, onProdutoAtualizado }) => {
               className={[
                 "inline-flex h-11 items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition",
                 produto?.ativo
-                  ? "bg-red-600 shadow-[0_12px_26px_rgba(220,38,38,0.18)] hover:bg-red-500"
+                  ? "bg-brand-600 shadow-[0_12px_26px_rgba(124,92,255,0.18)] hover:bg-brand-500"
                   : "bg-emerald-600 shadow-[0_12px_26px_rgba(16,185,129,0.18)] hover:bg-emerald-500",
               ].join(" ")}
               title={produto?.ativo ? "Desativar produto" : "Reativar produto"}

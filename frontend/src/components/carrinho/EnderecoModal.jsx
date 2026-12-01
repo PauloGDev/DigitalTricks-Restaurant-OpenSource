@@ -96,7 +96,7 @@ function EnderecoModal({ modal, onClose, onSave, onEdit, onDelete, apiUrl }) {
 
   const InputBase =
     "w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none transition";
-  const Focus = "focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+  const Focus = "focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
 
   return (
     <div className="fixed inset-0 z-[999]">
@@ -298,7 +298,7 @@ function EnderecoModal({ modal, onClose, onSave, onEdit, onDelete, apiUrl }) {
                   "px-5 py-3 rounded-2xl font-semibold transition",
                   !canSubmit
                     ? "bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed"
-                    : "bg-red-600 text-white hover:bg-red-500 shadow-[0_14px_30px_rgba(239,68,68,0.15)]",
+                    : "bg-brand-600 text-white hover:bg-brand-500 shadow-[0_14px_30px_rgba(124,92,255,0.15)]",
                 ].join(" ")}
               >
                 {isDelete ? (

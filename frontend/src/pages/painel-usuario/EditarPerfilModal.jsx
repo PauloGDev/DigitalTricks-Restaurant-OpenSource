@@ -67,7 +67,7 @@ function Switch({ checked, onChange, label }) {
       <span
         className={[
           "relative inline-flex h-6 w-11 items-center rounded-full transition",
-          checked ? "bg-red-600" : "bg-zinc-300",
+          checked ? "bg-brand-600" : "bg-zinc-300",
         ].join(" ")}
       >
         <span
@@ -84,9 +84,9 @@ function Switch({ checked, onChange, label }) {
 
 const EnderecoCard = ({ endereco, index, onUpdate, onRemove, onSetPadrao }) => {
   const input =
-    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
   const inputNoIcon =
-    "w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+    "w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
 
   return (
     <div className="rounded-3xl border border-zinc-200 bg-white p-4 sm:p-5">
@@ -273,7 +273,7 @@ export default function EditarPerfilModal({ isOpen, onClose, perfilAtual, onSave
   }, [isOpen, onClose]);
 
   const input =
-    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
 
   const onUpdateEndereco = (index, patch) => {
     setPerfil((prev) => {
@@ -476,7 +476,7 @@ export default function EditarPerfilModal({ isOpen, onClose, perfilAtual, onSave
                     <button
                       type="button"
                       onClick={onAddEndereco}
-                      className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold transition"
+                      className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-extrabold transition"
                     >
                       <Plus className="w-4 h-4" />
                       Adicionar
@@ -525,7 +525,7 @@ export default function EditarPerfilModal({ isOpen, onClose, perfilAtual, onSave
                       "shadow-[0_14px_30px_rgba(220,38,38,0.18)]",
                       !canSave || saving
                         ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                        : "bg-red-600 hover:bg-red-500 text-white",
+                        : "bg-brand-600 hover:bg-brand-500 text-white",
                     ].join(" ")}
                   >
                     {saving ? (

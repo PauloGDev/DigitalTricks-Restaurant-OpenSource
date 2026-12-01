@@ -286,7 +286,7 @@ const GrupoOpcionalCard = ({
           <button
             type="button"
             onClick={() => onAddItem(index)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-red-600 px-3 text-sm font-extrabold text-white transition hover:bg-red-500"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-3 text-sm font-extrabold text-white transition hover:bg-brand-500"
           >
             <Plus className="h-4 w-4" />
             Adicionar item

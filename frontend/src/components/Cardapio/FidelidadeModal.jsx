@@ -20,7 +20,7 @@ import { useCarrinho } from "../../context/CarrinhoContext";
 const PENDING_LOYALTY_COUPON_KEY = (slug) => `fidelidade_cupom_${slug}`;
 
 const DEFAULT_LEVELS = [
-  { id: "bronze", nome: "Bronze", minPontos: 0, cor: "#f97316", descricao: "Nivel inicial", recompensaId: null },
+  { id: "bronze", nome: "Bronze", minPontos: 0, cor: "#f97316", descricao: "Nível inicial", recompensaId: null },
   { id: "prata", nome: "Prata", minPontos: 5, cor: "#71717a", descricao: "Cliente frequente", recompensaId: null },
   { id: "ouro", nome: "Ouro", minPontos: 10, cor: "#f59e0b", descricao: "Cliente VIP", recompensaId: null },
   { id: "mestre", nome: "Mestre", minPontos: 15, cor: "#8b5cf6", descricao: "Cliente mestre", recompensaId: null },
@@ -160,7 +160,7 @@ export default function FidelidadeModal({
       }
     } catch (err) {
       console.error("Erro ao carregar fidelidade:", err);
-      setMensagem("Nao foi possivel carregar as informacoes de fidelidade agora.");
+      setMensagem("Não foi possível carregar as informações de fidelidade agora.");
       setLevels(DEFAULT_LEVELS);
       setRecompensas([]);
       setCatalogoRecompensas([]);
@@ -189,7 +189,7 @@ export default function FidelidadeModal({
       const token = localStorage.getItem("token");
 
       if (!token) {
-        throw new Error("Voce precisa estar logado para resgatar");
+        throw new Error("Você precisa estar logado para resgatar");
       }
 
       if (!API_URL) {

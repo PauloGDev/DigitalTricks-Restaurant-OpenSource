@@ -117,7 +117,7 @@ const GerenciarClientes = ({ empresaId, isDark = true }) => {
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <span className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white grid place-items-center shadow-[0_12px_28px_rgba(229,37,42,0.22)]">
+            <span className="h-11 w-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white grid place-items-center shadow-[0_12px_28px_rgba(124,92,255,0.22)]">
               <Users className="w-5 h-5" />
             </span>
 
@@ -336,7 +336,7 @@ const StatCard = ({ label, value, icon, isDark }) => (
         isDark ? "text-white/45" : "text-zinc-500"
       }`}
     >
-      <span className="text-[#E5252A]">{icon}</span>
+      <span className="text-brand-600">{icon}</span>
       {label}
     </div>
 
@@ -356,8 +356,8 @@ const MiniInfoCard = ({ label, value, isDark, highlight = false }) => (
       "rounded-2xl border px-3 py-3",
       highlight
         ? isDark
-          ? "border-[#E5252A]/20 bg-[#E5252A]/10"
-          : "border-red-200 bg-red-50"
+          ? "border-brand-600/20 bg-brand-600/10"
+          : "border-brand-200 bg-brand-50"
         : isDark
         ? "border-white/10 bg-white/5"
         : "border-zinc-200 bg-zinc-50",
@@ -367,8 +367,8 @@ const MiniInfoCard = ({ label, value, isDark, highlight = false }) => (
       className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${
         highlight
           ? isDark
-            ? "text-red-300"
-            : "text-red-600"
+            ? "text-brand-300"
+            : "text-brand-700"
           : isDark
           ? "text-white/45"
           : "text-zinc-500"

@@ -124,7 +124,7 @@ const UsuarioModalNovo = ({
             <button
               onClick={handleCreate}
               disabled={loading}
-              className="px-5 py-2 bg-red-500 text-white rounded-xl flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2 bg-brand-500 text-white rounded-xl flex items-center gap-2 disabled:opacity-50"
             >
               {loading && <Loader2 className="animate-spin w-4 h-4" />}
               {loading ? "Vinculando..." : "Vincular"}

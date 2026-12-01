@@ -191,11 +191,12 @@ export default function OfertasCarousel({ produtos = [], onAdicionar }) {
               >
                 <div className="relative h-44 w-full overflow-hidden bg-zinc-100">
                   <img
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
                     src={
                       produto?.imagem ||
                       produto?.imagemUrl ||
                       produto?.foto ||
-                      "/placeholder-food.jpg"
+                      "/placeholder-food.svg"
                     }
                     alt={produto?.nome || "Produto"}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"

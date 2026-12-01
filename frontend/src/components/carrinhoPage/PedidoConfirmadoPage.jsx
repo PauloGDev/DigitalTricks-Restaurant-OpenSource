@@ -137,7 +137,8 @@ export default function PedidoSucessoPage() {
               >
                 <div className="flex items-center gap-3">
                   <img
-                    src={item.imagemUrl}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
+                    src={item.imagemUrl || "/placeholder-food.svg"}
                     alt={item.nomeProduto}
                     className="w-16 h-16 object-cover rounded"
                   />

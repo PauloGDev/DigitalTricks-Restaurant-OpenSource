@@ -28,7 +28,7 @@ export default function DashboardTV() {
   const escuro = tema !== 'light';
   const painel = escuro ? 'border-zinc-700 bg-zinc-900' : 'border-zinc-200 bg-white';
   const secundario = escuro ? 'text-zinc-300' : 'text-zinc-600';
-  const botao = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50 ${escuro ? 'border-zinc-600 bg-zinc-900 hover:bg-zinc-800' : 'border-zinc-300 bg-white hover:bg-zinc-100'}`;
+  const botao = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-50 ${escuro ? 'border-zinc-600 bg-zinc-900 hover:bg-zinc-800' : 'border-zinc-300 bg-white hover:bg-zinc-100'}`;
 
   const tocarSom = useCallback(() => {
     if (!somAtivo.current || !audio.current) return;
@@ -123,10 +123,10 @@ export default function DashboardTV() {
   const atrasados = fila.pedidos.filter(p => estaAtrasado(segundosDeEspera(p, fila.recebidoEm, agora), limite)).length;
   const unidades = fila.pedidos.reduce((sum, p) => sum + p.itens.reduce((s, i) => s + i.quantidade, 0), 0);
 
-  return <main ref={raiz} className={`min-h-dvh overflow-y-auto p-4 sm:p-6 lg:p-8 ${escuro ? 'bg-zinc-950 text-zinc-50' : 'bg-zinc-100 text-zinc-950'}`}>
+  return <main ref={raiz} className={`min-h-dvh overflow-y-auto p-4 sm:p-6 lg:p-8 ${escuro ? 'bg-night text-zinc-50' : 'bg-canvas text-ink'}`}>
     <div className="mx-auto max-w-[1920px]">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-500/30 pb-5">
-        <div className="flex items-center gap-3"><span className="rounded-2xl bg-red-600 p-3 text-white"><ChefHat size={28} /></span><div><h1 className="text-2xl font-bold sm:text-3xl">Cozinha</h1><p className={`mt-1 text-sm ${secundario}`}>Preparo por ordem de entrada</p></div></div>
+        <div className="flex items-center gap-3"><span className="rounded-2xl bg-brand-600 p-3 text-white"><ChefHat size={28} /></span><div><h1 className="text-2xl font-bold sm:text-3xl">Cozinha</h1><p className={`mt-1 text-sm ${secundario}`}>Preparo por ordem de entrada</p></div></div>
         <nav aria-label="Controles da cozinha" className="flex flex-wrap gap-2">
           <a href="/dashboard" className={botao}>Gestão de pedidos</a>
           <button className={botao} aria-pressed={som} onClick={alternarSom}>{som ? <Volume2 size={19} /> : <VolumeX size={19} />}{som ? 'Som ativado' : 'Ativar som'}</button>
@@ -135,7 +135,7 @@ export default function DashboardTV() {
         </nav>
       </header>
       <section aria-label="Resumo da fila" className="my-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2"><h2 className="text-xl font-bold">Em preparo <span className="ml-2 rounded-lg bg-red-600 px-2.5 py-1 text-white">{fila.pedidos.length}</span></h2><span className={secundario}>{unidades} itens</span><span className={`font-semibold ${atrasados ? escuro ? 'text-amber-300' : 'text-amber-800' : secundario}`}>{atrasados} {atrasados === 1 ? 'pedido atrasado' : 'pedidos atrasados'}</span></div>
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2"><h2 className="text-xl font-bold">Em preparo <span className="ml-2 rounded-lg bg-brand-600 px-2.5 py-1 text-white">{fila.pedidos.length}</span></h2><span className={secundario}>{unidades} itens</span><span className={`font-semibold ${atrasados ? escuro ? 'text-amber-300' : 'text-amber-800' : secundario}`}>{atrasados} {atrasados === 1 ? 'pedido atrasado' : 'pedidos atrasados'}</span></div>
         <label className={`flex items-center gap-2 text-sm ${secundario}`}>Destacar após
           <select aria-label="Limite de atraso" value={limite} onChange={e => { setLimite(Number(e.target.value)); salvar(`cozinha-atraso-${empresaId}`, e.target.value); }} className={`min-h-11 rounded-lg border px-3 ${painel}`}>
             {[15, 20, 30, 45, 60].map(n => <option key={n} value={n}>{n} min</option>)}
@@ -161,7 +161,7 @@ export default function DashboardTV() {
               </header>
               <ul className="divide-y divide-zinc-500/25 px-4">
                 {pedido.itens.map(item => <li key={item.id} className="py-4 [overflow-wrap:anywhere]">
-                  <p className="flex items-start gap-3 text-lg font-bold"><span className="min-w-10 shrink-0 rounded-lg bg-red-600 px-2 py-1 text-center text-white">{item.quantidade}×</span><span className="pt-1">{item.nomeProduto}</span></p>
+                  <p className="flex items-start gap-3 text-lg font-bold"><span className="min-w-10 shrink-0 rounded-lg bg-brand-600 px-2 py-1 text-center text-white">{item.quantidade}×</span><span className="pt-1">{item.nomeProduto}</span></p>
                   {!!item.opcionais.filter(o => !o.removido).length && <div className="mt-3"><p className={`text-sm ${secundario}`}>Adicionais e escolhas · por unidade</p><ul className="mt-1 space-y-1">{item.opcionais.filter(o => !o.removido).map((o, n) => <li key={n}>{o.quantidade}× {o.nome}{o.grupo && <span className={`text-sm ${secundario}`}> · {o.grupo}</span>}</li>)}</ul></div>}
                   {item.opcionais.filter(o => o.removido).map((o, n) => <p key={n} className={`mt-2 rounded-lg px-3 py-2 font-bold ${escuro ? 'bg-red-950 text-red-200' : 'bg-red-50 text-red-800'}`}>Remover: {o.nome}</p>)}
                   {item.observacao && <p className={`mt-3 whitespace-pre-wrap rounded-lg border-l-4 border-amber-500 p-3 ${escuro ? 'bg-zinc-800' : 'bg-amber-50'}`}><span className="font-bold">Observação: </span>{item.observacao}</p>}

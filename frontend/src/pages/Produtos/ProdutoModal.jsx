@@ -373,7 +373,8 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
             <div className="px-4 sm:px-6 py-4 flex items-start gap-4">
               <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-zinc-50 border border-zinc-200 overflow-hidden shrink-0">
                 <img
-                  src={produto?.imagemUrl || "/placeholder.png"}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
+                  src={produto?.imagemUrl || "/placeholder-food.svg"}
                   alt={produto?.nome}
                   className="w-full h-full object-cover"
                   loading="lazy"
@@ -410,7 +411,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                         <span
                           className={[
                             "font-extrabold",
-                            temDescontoAtivo ? "text-red-600" : "text-zinc-900",
+                            temDescontoAtivo ? "text-brand-700" : "text-zinc-900",
                           ].join(" ")}
                         >
                           {formatBRL(precoUnitarioComExtras)}
@@ -498,7 +499,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                           disponivel
                             ? "bg-white border-zinc-200 hover:bg-zinc-50"
                             : "bg-zinc-50 border-zinc-200 opacity-70 cursor-not-allowed",
-                          ativo ? "ring-2 ring-red-500 border-red-200" : "",
+                          ativo ? "ring-2 ring-brand-500 border-brand-200" : "",
                         ].join(" ")}
                       >
                         <div className="min-w-0">
@@ -546,7 +547,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                             className={[
                               "h-9 w-9 rounded-2xl grid place-items-center border transition",
                               ativo
-                                ? "bg-red-600 border-red-600 text-white"
+                                ? "bg-brand-600 border-brand-600 text-white"
                                 : "bg-white border-zinc-200 text-zinc-400",
                             ].join(" ")}
                             aria-hidden="true"
@@ -736,7 +737,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                                 disabled
                                   ? "bg-zinc-50 border-zinc-200 opacity-70 cursor-not-allowed"
                                   : "bg-white border-zinc-200 hover:bg-zinc-50",
-                                selected ? "ring-2 ring-red-500 border-red-200" : "",
+                                selected ? "ring-2 ring-brand-500 border-brand-200" : "",
                               ].join(" ")}
                             >
                               <div className="min-w-0">
@@ -777,7 +778,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                                   className={[
                                     "h-9 w-9 rounded-2xl grid place-items-center border transition",
                                     selected
-                                      ? "bg-red-600 border-red-600 text-white"
+                                      ? "bg-brand-600 border-brand-600 text-white"
                                       : "bg-white border-zinc-200 text-zinc-400",
                                   ].join(" ")}
                                   aria-hidden="true"
@@ -821,7 +822,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                     }}
                     rows={3}
                     placeholder="Ex.: sem cebola, bem passado, etc."
-                    className="mt-3 w-full resize-none rounded-2xl border border-zinc-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-red-500"
+                    className="mt-3 w-full resize-none rounded-2xl border border-zinc-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </div>
@@ -926,7 +927,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                   "px-5 py-3 rounded-2xl font-semibold transition",
                   !podeAdicionar
                     ? "bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed"
-                    : "bg-red-600 text-white hover:bg-red-500 shadow-[0_14px_30px_rgba(239,68,68,0.18)]",
+                    : "bg-brand-600 text-white hover:bg-brand-700 shadow-brand",
                 ].join(" ")}
               >
                 <ShoppingCart className="h-5 w-5" />

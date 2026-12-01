@@ -103,7 +103,7 @@ export default function LoginAdmin() {
   };
 
   const inputStyle =
-    "w-full rounded-xl border border-zinc-200 pl-10 pr-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-500/20";
+    "w-full rounded-xl border border-zinc-200 pl-10 pr-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20";
 
   return (
     <div className="min-h-screen bg-zinc-950 flex items-center justify-center px-4">
@@ -117,7 +117,7 @@ export default function LoginAdmin() {
             </span>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-500 shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700 shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               Deslogar
@@ -144,7 +144,7 @@ export default function LoginAdmin() {
 
           <p className="text-xs text-center text-zinc-500 mt-2">
             Nao tem conta?{" "}
-            <Link to="/dashboard/register" className="text-red-600 hover:text-red-500 font-semibold">
+            <Link to="/dashboard/register" className="text-brand-700 hover:text-brand-800 font-semibold">
               Criar conta admin
             </Link>
           </p>
@@ -193,7 +193,7 @@ export default function LoginAdmin() {
               className={`w-full py-3 rounded-xl font-bold transition ${
                 loading
                   ? "bg-zinc-200 text-zinc-500"
-                  : "bg-red-600 hover:bg-red-500 text-white"
+                  : "bg-brand-600 hover:bg-brand-700 text-white"
               }`}
             >
               {loading ? (

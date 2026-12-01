@@ -40,9 +40,9 @@ const Paginacao = ({ pagina, totalPaginas, mudarPagina }) => {
         disabled
           ? "bg-zinc-50 text-zinc-300 border-zinc-200 cursor-not-allowed"
           : active
-          ? "bg-red-600 text-white border-red-600 shadow-[0_12px_30px_rgba(239,68,68,0.18)]"
+          ? "bg-brand-600 text-white border-brand-600 shadow-[0_12px_30px_rgba(239,68,68,0.18)]"
           : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
       ].join(" ")}
     >
       {children}

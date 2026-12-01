@@ -185,7 +185,7 @@ const handleLogin = async (e) => {
 };
 
   const baseInput =
-    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
 
   return (
     <div className="bg-white min-h-screen">
@@ -220,7 +220,7 @@ const handleLogin = async (e) => {
             <div className="rounded-3xl border border-zinc-200 bg-white overflow-hidden">
               <div className="px-5 sm:px-8 py-5 border-b border-zinc-100 bg-white">
                 <h3 className="text-sm font-extrabold text-zinc-900 flex items-center gap-2">
-                  <LogIn className="w-4 h-4 text-red-600" />
+                  <LogIn className="w-4 h-4 text-brand-600" />
                   Login
                 </h3>
                 <p className="text-xs text-zinc-500 mt-1">
@@ -273,7 +273,7 @@ const handleLogin = async (e) => {
                       <button
                         type="button"
                         onClick={() => navigate("/forgot-password")}
-                        className="text-sm font-semibold text-red-700 hover:text-red-800 hover:underline"
+                        className="text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline"
                       >
                         Esqueceu sua senha?
                       </button>
@@ -297,7 +297,7 @@ const handleLogin = async (e) => {
                       "transition shadow-[0_14px_30px_rgba(220,38,38,0.18)]",
                       loading
                         ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                        : "bg-red-600 hover:bg-red-500 text-white",
+                        : "bg-brand-600 hover:bg-brand-700 text-white",
                     ].join(" ")}
                   >
                     {loading ? (

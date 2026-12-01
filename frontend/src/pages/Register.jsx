@@ -191,7 +191,7 @@ export default function Register() {
   };
 
   const baseInput =
-    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-red-500/25 focus:border-red-300";
+    "w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 py-3.5 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:ring-2 focus:ring-brand-500/25 focus:border-brand-300";
 
   return (
     <div className="bg-white min-h-screen">
@@ -383,7 +383,7 @@ export default function Register() {
                       className={`w-full inline-flex items-center justify-center gap-2 rounded-2xl py-3.5 font-extrabold transition shadow-[0_14px_30px_rgba(220,38,38,0.18)] ${
                         loading
                           ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                          : "bg-red-600 hover:bg-red-500 text-white"
+                          : "bg-brand-600 hover:bg-brand-700 text-white"
                       }`}
                     >
                       {loading ? (
@@ -404,7 +404,7 @@ export default function Register() {
 
                     <p className="mt-3 text-sm text-center text-zinc-600">
                       Já tem conta?{" "}
-                      <Link to="/login" className="font-semibold text-red-700 hover:text-red-800">
+                      <Link to="/login" className="font-semibold text-brand-700 hover:text-brand-800">
                         Entrar
                       </Link>
                     </p>

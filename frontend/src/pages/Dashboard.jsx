@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, ShoppingBag, ChevronRight, Package, Users, TicketPercent, BarChart3, Store, QrCode, Trophy } from "lucide-react";
+import { Bell, ShoppingBag, ChevronRight, Package, Users, TicketPercent, BarChart3, Store, QrCode, Trophy, Menu } from "lucide-react";
 import PageTitle from "../context/PageTitle";
 import GerenciarProdutos from "../components/dashboard/GerenciarProdutos";
 import GerenciarUsuarios from "../components/dashboard/GerenciarUsuarios";
@@ -240,7 +240,7 @@ const Dashboard = () => {
 
   if (loadingAuth || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0D0D0D]">
+      <div className="min-h-screen flex items-center justify-center bg-night">
         <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
       </div>
     );
@@ -250,7 +250,7 @@ const Dashboard = () => {
     <section
       className={[
         "min-h-screen flex transition-colors duration-300",
-        isDark ? "bg-[#0D0D0D] text-white" : "bg-[#F6F7FB] text-zinc-900",
+        isDark ? "bg-night text-white" : "bg-canvas text-ink",
       ].join(" ")}
     >
       <Sidebar
@@ -262,6 +262,31 @@ const Dashboard = () => {
 
       <main className="flex-1 min-h-screen overflow-y-auto px-4 pb-10 pt-20 sm:px-6 lg:px-10 md:pt-20">
         <PageTitle title={`Dashboard | ${sectionLabel}`} />
+
+        {/* Barra do celular: sem ela não havia como abrir o menu lateral em telas pequenas. */}
+        <div
+          className={[
+            "fixed inset-x-0 top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur-xl md:hidden",
+            isDark ? "border-white/10 bg-night/85 text-white" : "border-zinc-200 bg-white/90 text-ink",
+          ].join(" ")}
+        >
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Abrir menu"
+            aria-expanded={sidebarOpen}
+            className={[
+              "grid h-11 w-11 place-items-center rounded-2xl border transition",
+              isDark ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-zinc-200 bg-white hover:bg-zinc-50",
+            ].join(" ")}
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="font-display text-sm font-extrabold leading-tight">Geste</p>
+            <p className={["truncate text-xs", isDark ? "text-white/55" : "text-zinc-500"].join(" ")}>{sectionLabel}</p>
+          </div>
+        </div>
 
         <div className="mt-6 space-y-6">
           <div
@@ -276,8 +301,8 @@ const Dashboard = () => {
               className={[
                 "pointer-events-none absolute inset-0 opacity-100",
                 isDark
-                  ? "bg-[radial-gradient(circle_at_top_right,rgba(229,37,42,0.18),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.04),transparent_30%)]"
-                  : "bg-[radial-gradient(circle_at_top_right,rgba(229,37,42,0.08),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(239,68,68,0.05),transparent_30%)]",
+                  ? "bg-[radial-gradient(circle_at_top_right,rgba(124,92,255,0.18),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.04),transparent_30%)]"
+                  : "bg-[radial-gradient(circle_at_top_right,rgba(124,92,255,0.08),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(239,68,68,0.05),transparent_30%)]",
               ].join(" ")}
             />
 
@@ -288,8 +313,8 @@ const Dashboard = () => {
                     className={[
                       "grid h-14 w-14 shrink-0 place-items-center rounded-3xl border",
                       isDark
-                        ? "border-[#E5252A]/20 bg-gradient-to-br from-[#E5252A]/20 to-[#ff4b4f]/10 text-[#ff6b6f]"
-                        : "border-red-200 bg-gradient-to-br from-red-50 to-white text-[#E5252A]",
+                        ? "border-brand-600/20 bg-gradient-to-br from-brand-600/20 to-brand-700/10 text-brand-300"
+                        : "border-brand-200 bg-gradient-to-br from-brand-50 to-white text-brand-600",
                     ].join(" ")}
                   >
                     <CurrentSectionIcon className="h-6 w-6" />
@@ -353,14 +378,14 @@ const Dashboard = () => {
                         "relative rounded-2xl border p-3 transition-all duration-300 hover:scale-[1.02]",
                         isDark
                           ? "border-white/10 bg-white/5 text-white hover:bg-white/10"
-                          : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
+                          : "border-zinc-200 bg-white text-zinc-700 hover:bg-canvas",
                       ].join(" ")}
                       aria-label="Abrir notificações"
                     >
                       <Bell className="h-5 w-5" />
 
                       {quantidadeNaoLidas > 0 && (
-                        <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white shadow-lg">
+                        <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white shadow-lg">
                           {quantidadeNaoLidas > 99 ? "99+" : quantidadeNaoLidas}
                         </span>
                       )}
@@ -369,7 +394,7 @@ const Dashboard = () => {
                     {notifOpen && (
                       <div
                         className={[
-                          "absolute right-0 z-30 mt-3 w-[360px] overflow-hidden rounded-3xl border backdrop-blur-2xl shadow-2xl",
+                          "absolute right-0 z-30 mt-3 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-3xl border backdrop-blur-2xl shadow-2xl",
                           isDark
                             ? "border-white/10 bg-[#121212]"
                             : "border-zinc-200 bg-white",
@@ -397,7 +422,7 @@ const Dashboard = () => {
                             <button
                               type="button"
                               onClick={limparNotificacoes}
-                              className="text-xs font-bold text-red-500 transition hover:opacity-80"
+                              className="text-xs font-bold text-brand-500 transition hover:opacity-80"
                             >
                               Limpar
                             </button>
@@ -424,11 +449,11 @@ const Dashboard = () => {
                                   "flex w-full items-start gap-3 border-b px-4 py-4 text-left transition-all duration-300",
                                   isDark
                                     ? "border-white/10 hover:bg-white/5"
-                                    : "border-zinc-100 hover:bg-zinc-50",
+                                    : "border-zinc-100 hover:bg-canvas",
                                   !n.lida
                                     ? isDark
-                                      ? "bg-red-500/5"
-                                      : "bg-red-50/70"
+                                      ? "bg-brand-500/5"
+                                      : "bg-brand-50/70"
                                     : "",
                                 ].join(" ")}
                               >
@@ -436,8 +461,8 @@ const Dashboard = () => {
                                   className={[
                                     "mt-0.5 rounded-2xl p-2",
                                     isDark
-                                      ? "bg-red-500/10 text-red-300"
-                                      : "bg-red-100 text-red-600",
+                                      ? "bg-brand-500/10 text-brand-300"
+                                      : "bg-brand-100 text-brand-600",
                                   ].join(" ")}
                                 >
                                   <ShoppingBag className="h-4 w-4" />
@@ -485,10 +510,10 @@ const Dashboard = () => {
                     className={[
                       "rounded-2xl px-4 py-3 text-sm font-extrabold transition-all duration-300 hover:scale-[1.02]",
                       section === "pedidos"
-                        ? "bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white shadow-[0_14px_35px_rgba(229,37,42,0.25)]"
+                        ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-[0_14px_35px_rgba(124,92,255,0.25)]"
                         : isDark
                         ? "border border-white/10 bg-white/5 text-white hover:bg-white/10"
-                        : "border border-red-200 bg-white text-red-700 hover:bg-red-50",
+                        : "border border-brand-200 bg-white text-brand-700 hover:bg-brand-50",
                     ].join(" ")}
                   >
                     Ir para pedidos
@@ -532,7 +557,7 @@ const Dashboard = () => {
                     "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold",
                     isDark
                       ? "border-white/10 bg-white/5 text-white/70"
-                      : "border-zinc-200 bg-zinc-50 text-zinc-600",
+                      : "border-zinc-200 bg-canvas text-zinc-600",
                   ].join(" ")}
                 >
                   {new Date().toLocaleDateString("pt-BR")}

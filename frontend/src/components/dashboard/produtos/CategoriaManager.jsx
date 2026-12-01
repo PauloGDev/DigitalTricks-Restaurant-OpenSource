@@ -238,7 +238,7 @@ const CategoriaManager = ({
         />
         <button
           onClick={handleAddCategoria}
-          className="bg-red-600 text-white px-3 rounded-xl"
+          className="bg-brand-600 text-white px-3 rounded-xl"
         >
           <Plus />
         </button>
@@ -260,7 +260,7 @@ const CategoriaManager = ({
                 className={cx(
                   "px-3 py-1.5 rounded-full border flex items-center gap-2",
                   selected
-                    ? "bg-red-600 text-white"
+                    ? "bg-brand-600 text-white"
                     : isDark
                     ? "bg-white/5 border-white/10"
                     : "bg-white border-zinc-200"

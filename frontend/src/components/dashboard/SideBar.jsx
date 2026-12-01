@@ -32,8 +32,8 @@ function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark }) {
         "flex items-center gap-3",
         active
           ? isDark
-            ? "border-[#E5252A]/30 bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white shadow-[0_16px_35px_rgba(229,37,42,0.25)]"
-            : "border-red-200 bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white shadow-[0_16px_35px_rgba(229,37,42,0.22)]"
+            ? "border-brand-600/30 bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-[0_16px_35px_rgba(124,92,255,0.25)]"
+            : "border-brand-200 bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-[0_16px_35px_rgba(124,92,255,0.22)]"
           : isDark
           ? "border-white/10 bg-white/5 text-white/85 hover:border-white/15 hover:bg-white/[0.075]"
           : "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-300 hover:bg-zinc-50",
@@ -52,7 +52,7 @@ function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark }) {
         <Icon
           className={[
             "h-5 w-5 transition",
-            active ? "text-white" : isDark ? "text-[#ff6b6f]" : "text-[#E5252A]",
+            active ? "text-white" : isDark ? "text-brand-300" : "text-brand-600",
           ].join(" ")}
         />
       </span>
@@ -104,7 +104,7 @@ function NavItemLink({ to, icon: Icon, label, hint, isDark }) {
             : "border-zinc-200 bg-zinc-50 group-hover:bg-white",
         ].join(" ")}
       >
-        <Icon className={`h-5 w-5 ${isDark ? "text-[#ff6b6f]" : "text-[#E5252A]"}`} />
+        <Icon className={`h-5 w-5 ${isDark ? "text-brand-300" : "text-brand-600"}`} />
       </span>
 
       <span className="min-w-0 flex-1">
@@ -321,8 +321,8 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                 <span
                   className={[
                     "grid h-12 w-12 place-items-center rounded-3xl text-white",
-                    "bg-gradient-to-br from-[#E5252A] to-[#ff4b4f]",
-                    "shadow-[0_14px_30px_rgba(229,37,42,0.28)]",
+                    "bg-gradient-to-br from-brand-600 to-brand-700",
+                    "shadow-[0_14px_30px_rgba(124,92,255,0.28)]",
                   ].join(" ")}
                 >
                   <LayoutDashboard className="h-6 w-6" />
@@ -387,7 +387,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                 "mt-4 w-full flex items-center justify-between rounded-2xl border px-4 py-3 transition-all duration-300",
                 isDark
                   ? "border-white/10 bg-white/5 text-white hover:bg-white/10"
-                  : "border-zinc-200 bg-zinc-50 text-[#1A1A1A] hover:bg-zinc-100",
+                  : "border-zinc-200 bg-zinc-50 text-ink hover:bg-zinc-100",
               ].join(" ")}
             >
               <span className="flex items-center gap-2 text-sm font-bold">
@@ -561,7 +561,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                     className={[
                       "flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-extrabold transition-all duration-300",
                       isDark
-                        ? "border-[#E5252A]/20 bg-[#E5252A]/10 text-red-200 hover:bg-[#E5252A]/15"
+                        ? "border-red-500/20 bg-red-500/10 text-red-200 hover:bg-red-500/15"
                         : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
                     ].join(" ")}
                   >
@@ -569,7 +569,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                       className={[
                         "grid h-10 w-10 shrink-0 place-items-center rounded-2xl border",
                         isDark
-                          ? "border-[#E5252A]/20 bg-white/5"
+                          ? "border-brand-600/20 bg-white/5"
                           : "border-red-200 bg-white",
                       ].join(" ")}
                     >
@@ -591,7 +591,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                   <Link
                     to="/dashboard/login"
                     onClick={closeMobile}
-                    className="block rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-4 py-3 text-center font-extrabold text-white transition-all duration-300 hover:shadow-[0_14px_30px_rgba(229,37,42,0.25)]"
+                    className="block rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 py-3 text-center font-extrabold text-white transition-all duration-300 hover:shadow-[0_14px_30px_rgba(124,92,255,0.25)]"
                   >
                     Fazer Login
                   </Link>

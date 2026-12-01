@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home";
 import NavBar from "./components/NavBar";
@@ -37,14 +37,9 @@ import MenuPublico from "./pages/MenuPublico";
 import { normalizeRoles, getPrimaryRole, buildPermissions } from "./utils/acl";
 
 const App = () => {
-  const [loadingInicial, setLoadingInicial] = useState(true);
   const location = useLocation();
   const { user, loadingAuth } = useAuth();
 
-  useEffect(() => {
-const timer = setTimeout(() => setLoadingInicial(false), 1200);
-    return () => clearTimeout(timer);
-  }, []);
 
   const pathname = location.pathname;
 
@@ -87,7 +82,7 @@ const timer = setTimeout(() => setLoadingInicial(false), 1200);
 
   if (loadingAuth) {
     return (
-      <div className="min-h-screen bg-gray-50 text-gray-900">
+      <div className="min-h-screen bg-canvas text-ink">
         <div className="absolute inset-0 z-50">
           <LoadingScreen />
         </div>
@@ -96,12 +91,7 @@ const timer = setTimeout(() => setLoadingInicial(false), 1200);
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      {loadingInicial && (
-        <div className="absolute inset-0 z-50">
-          <LoadingScreen />
-        </div>
-      )}
+    <div className="min-h-screen bg-canvas text-ink">
 
       <ToastContainer />
       <ScrollToTop />

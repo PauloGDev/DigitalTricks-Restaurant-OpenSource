@@ -264,7 +264,7 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white shadow-lg">
+            <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-lg">
               <User className="h-5 w-5" />
             </span>
 
@@ -304,7 +304,7 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
 
             <button
               onClick={() => setModalNovo(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-4 text-white font-extrabold hover:opacity-90 transition"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 text-white font-extrabold hover:opacity-90 transition"
             >
               <Plus className="h-4 w-4" />
               Vincular

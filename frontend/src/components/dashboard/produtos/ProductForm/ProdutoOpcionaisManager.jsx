@@ -110,7 +110,7 @@ const ProdutoOpcionaisManager = ({ grupos = [], onChange }) => {
     <div className={shellClass}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-[#E5252A] to-[#ff4b4f] text-white shadow-sm">
+          <span className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-sm">
             <Settings2 className="h-5 w-5" />
           </span>
 
@@ -138,7 +138,7 @@ const ProdutoOpcionaisManager = ({ grupos = [], onChange }) => {
         <button
           type="button"
           onClick={addGrupo}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 text-sm font-extrabold text-white transition hover:bg-red-500"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-4 text-sm font-extrabold text-white transition hover:bg-brand-500"
         >
           <Plus className="h-4 w-4" />
           Adicionar grupo
@@ -253,7 +253,7 @@ const ProdutoOpcionaisManager = ({ grupos = [], onChange }) => {
               <button
                 type="button"
                 onClick={addGrupo}
-                className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 text-sm font-extrabold text-white transition hover:bg-red-500"
+                className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-4 text-sm font-extrabold text-white transition hover:bg-brand-500"
               >
                 <Plus className="h-4 w-4" />
                 Criar primeiro grupo

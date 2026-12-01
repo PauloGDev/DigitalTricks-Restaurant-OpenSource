@@ -1,15 +1,14 @@
+import { Fragment } from "react";
 import PageTitle from "../context/PageTitle";
 import PricingCard from "../components/home/PricingCard";
 import FAQItem from "../components/home/FAQItem";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   BadgeDollarSign,
   BarChart3,
   Bot,
   Check,
   CheckCircle2,
-  ChevronRight,
   Clock,
   CreditCard,
   LayoutGrid,
@@ -250,25 +249,25 @@ const Home = () => {
   /* ------------------------------------------------------------------ */
 
   return (
-    <div className="min-h-screen bg-white text-[#1A1A1A]">
+    <div className="home-page min-h-screen bg-canvas text-ink">
       <PageTitle title="Geste | Sistema de gestão para restaurantes" />
 
       {/* ==================== HERO ==================== */}
-      <section className="relative overflow-hidden bg-[#1A1A1A] text-white border-b border-white/10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(229,37,42,0.18),transparent_35%)]" />
+      <section className="home-hero relative overflow-hidden text-white border-b border-white/10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(124,92,255,0.18),transparent_35%)]" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-28 pb-20 sm:pt-36 sm:pb-28">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-36 pb-16 sm:pt-44 sm:pb-24">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             {/* Left */}
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/80 text-xs font-semibold uppercase tracking-[0.12em]">
-                <Store className="h-4 w-4 text-[#E5252A]" />
+                <Store className="h-4 w-4 text-brand-300" />
                 Sistema para restaurantes
               </div>
 
               <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
                 Seu{" "}
-                <span className="text-[#E5252A]">canal próprio</span>
+                <span className="text-brand-300">canal próprio</span>
                 {" "}de vendas, pedidos e gestão
               </h1>
 
@@ -281,10 +280,9 @@ const Home = () => {
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Link
                   to="/dashboard/register"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white font-semibold hover:shadow-[0_14px_35px_rgba(229,37,42,0.28)] transition-all text-base"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 text-white font-semibold hover:shadow-[0_14px_35px_rgba(124,92,255,0.28)] transition-all text-base"
                 >
                   Comece grátis por 14 dias
-                  <ArrowRight className="h-4 w-4" />
                 </Link>
 
                 <Link
@@ -318,7 +316,7 @@ const Home = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-white font-bold">Painel Geste</p>
-                      <p className="text-xs text-white/50">Dashboard de vendas</p>
+                      <p className="text-xs text-white/65">Prévia ilustrativa do painel</p>
                     </div>
                     <div className="px-3 py-1 rounded-full bg-green-400/15 text-green-400 text-xs font-semibold border border-green-400/20">
                       Hoje
@@ -331,7 +329,7 @@ const Home = () => {
                         key={m.label}
                         className="rounded-2xl border border-white/10 bg-white/5 p-3"
                       >
-                        <p className="text-white/50 text-[11px] uppercase tracking-wide font-medium">
+                        <p className="text-white/65 text-xs uppercase tracking-wide font-medium">
                           {m.label}
                         </p>
                         <p className="mt-1 text-white text-lg font-extrabold">
@@ -346,11 +344,11 @@ const Home = () => {
 
                   <div className="mt-4">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs text-white/50 font-semibold uppercase tracking-wide">
+                      <p className="text-xs text-white/65 font-semibold uppercase tracking-wide">
                         Pedidos por status
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {kanbanPreview.map((k) => (
                         <div
                           key={k.col}
@@ -359,7 +357,7 @@ const Home = () => {
                           <p className={`text-lg font-extrabold ${k.color}`}>
                             {k.count}
                           </p>
-                          <p className="text-white/40 text-[10px]">{k.col}</p>
+                          <p className="text-white/65 text-xs">{k.col}</p>
                         </div>
                       ))}
                     </div>
@@ -372,7 +370,7 @@ const Home = () => {
       </section>
 
       {/* ==================== SOCIAL PROOF: tipos de restaurante ==================== */}
-      <section className="bg-zinc-50 border-b border-zinc-200">
+      <section className="bg-white border-b border-zinc-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-8">
           <p className="text-xs uppercase tracking-[0.14em] text-zinc-400 font-semibold text-center mb-6">
             Para qualquer tipo de restaurante
@@ -394,15 +392,36 @@ const Home = () => {
       {/* ==================== MAIN CONTENT ==================== */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
 
+        <section id="como-funciona">
+          <div className="max-w-2xl">
+            <span className="home-eyebrow">Como funciona</span>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Do cardápio à cozinha, tudo no mesmo lugar.</h2>
+            <p className="mt-4 text-base leading-7 text-zinc-600">Uma experiência simples para quem pede. Mais organização para quem prepara.</p>
+          </div>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {[
+              { Icon: Store, title: "Monte seu cardápio", text: "Organize produtos, preços e adicionais. Compartilhe o link do seu restaurante com os clientes." },
+              { Icon: ShoppingCart, title: "Receba os pedidos", text: "O cliente escolhe os itens e a forma de receber. Revê o total antes de confirmar o pedido." },
+              { Icon: UtensilsCrossed, title: "Acompanhe o preparo", text: "Sua equipe acompanha cada etapa no painel e na cozinha, até a retirada ou entrega." },
+            ].map(({ Icon, title, text }) => (
+              <article key={title} className="surface-card">
+                <span className="inline-flex rounded-2xl bg-brand-100 p-3 text-brand-700"><Icon size={24} aria-hidden="true" /></span>
+                <h3 className="mt-5 text-xl font-bold">{title}</h3>
+                <p className="mt-3 text-base leading-7 text-zinc-600">{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
         {/* ==================== COMPARATIVO ==================== */}
         <section id="comparativo" className="pt-16">
           <div className="text-center max-w-2xl mx-auto">
-            <span className="inline-flex px-3 py-1 rounded-full bg-red-50 text-[#E5252A] text-xs font-bold uppercase tracking-[0.12em]">
+            <span className="inline-flex px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold uppercase tracking-[0.12em]">
               Por que ter canal próprio
             </span>
-            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
+            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-ink">
               Pare de pagar comissão sobre{" "}
-              <span className="text-[#E5252A]">suas próprias vendas</span>
+              <span className="text-brand-700">suas próprias vendas</span>
             </h2>
             <p className="mt-2 text-sm sm:text-base text-zinc-600 leading-7">
               Marketplaces cobram até 27% por pedido. Com a Geste, você tem sua
@@ -412,10 +431,10 @@ const Home = () => {
           </div>
 
           <div className="mt-10 max-w-3xl mx-auto">
-            <div className="grid grid-cols-[1fr_auto_auto] border rounded-[24px] border-zinc-200 overflow-hidden divide-x divide-zinc-100">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)] bg-white border rounded-[24px] border-zinc-200 overflow-hidden divide-x divide-zinc-100">
               {/* Header */}
-              <div className="p-4 bg-[#1A1A1A]" />
-              <div className="px-6 py-4 bg-[#E5252A] text-white text-sm font-bold text-center">
+              <div className="p-4 bg-ink" />
+              <div className="px-6 py-4 bg-brand-600 text-white text-sm font-bold text-center">
                 Geste
               </div>
               <div className="px-6 py-4 bg-zinc-100 text-zinc-500 text-sm font-bold text-center">
@@ -424,17 +443,17 @@ const Home = () => {
 
               {/* Rows */}
               {comparisonRows.map((row, i) => (
-                <>
-                  <div key={i + "-f"} className={`p-4 text-sm font-semibold text-[#1A1A1A] bg-white flex items-center ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>
+                <Fragment key={row.feature}>
+                  <div key={i + "-f"} className={`p-2.5 sm:p-4 text-sm font-semibold text-ink bg-white flex items-center ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>
                     {row.feature}
                   </div>
-                  <div className={`p-4 text-sm text-center font-semibold text-[#1A1A1A] bg-white ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>
+                  <div className={`p-2.5 sm:p-4 text-sm text-center font-semibold text-ink bg-white ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>
                     {row.gest}
                   </div>
-                  <div className={`p-4 text-sm text-center text-zinc-500 bg-zinc-50 ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>
+                  <div className={`p-2.5 sm:p-4 text-sm text-center text-zinc-500 bg-brand-50 ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>
                     {row.others}
                   </div>
-                </>
+                </Fragment>
               ))}
             </div>
           </div>
@@ -443,10 +462,10 @@ const Home = () => {
         {/* ==================== FEATURES GRID ==================== */}
         <section id="recursos" className="pt-16">
           <div className="text-center max-w-2xl mx-auto">
-            <span className="inline-flex px-3 py-1 rounded-full bg-red-50 text-[#E5252A] text-xs font-bold uppercase tracking-[0.12em]">
+            <span className="inline-flex px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold uppercase tracking-[0.12em]">
               Recursos
             </span>
-            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
+            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-ink">
               Uma plataforma inteira para seu restaurante
             </h2>
             <p className="mt-2 text-sm sm:text-base text-zinc-600 leading-7">
@@ -458,11 +477,11 @@ const Home = () => {
           {/* Feature cards grandes (top 2) */}
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-[32px] border border-zinc-200 bg-gradient-to-br from-white to-zinc-50/60 p-6 sm:p-7 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#E5252A]">
+              <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
                 <LayoutGrid className="h-4 w-4" />
                 {features[0].label}
               </div>
-              <h3 className="mt-3 text-lg font-bold text-[#1A1A1A]">
+              <h3 className="mt-3 text-lg font-bold text-ink">
                 {features[0].title}
               </h3>
               <p className="mt-2 text-sm text-zinc-600 leading-6">{features[0].desc}</p>
@@ -476,11 +495,11 @@ const Home = () => {
               </div>
             </div>
             <div className="rounded-[32px] border border-zinc-200 bg-gradient-to-br from-white to-zinc-50/60 p-6 sm:p-7 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#E5252A]">
+              <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
                 <CreditCard className="h-4 w-4" />
                 {features[1].label}
               </div>
-              <h3 className="mt-3 text-lg font-bold text-[#1A1A1A]">
+              <h3 className="mt-3 text-lg font-bold text-ink">
                 {features[1].title}
               </h3>
               <p className="mt-2 text-sm text-zinc-600 leading-6">{features[1].desc}</p>
@@ -502,18 +521,17 @@ const Home = () => {
                 key={f.label}
                 className="rounded-[32px] border border-zinc-200 bg-white p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] hover:shadow-[0_14px_40px_rgba(0,0,0,0.06)] transition-shadow"
               >
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#E5252A]">
+                <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
                   <f.icon className="h-4 w-4" />
                   {f.label}
                 </div>
-                <h3 className="mt-3 text-lg font-bold text-[#1A1A1A]">
+                <h3 className="mt-3 text-lg font-bold text-ink">
                   {f.title}
                 </h3>
                 <p className="mt-2 text-sm text-zinc-600 leading-6">{f.desc}</p>
                 <div className="mt-4 grid gap-2">
                   {f.points.map((p) => (
                     <div key={p} className="flex items-center gap-2 text-sm text-zinc-700">
-                      <ChevronRight className="h-3.5 w-3.5 text-[#E5252A] shrink-0" />
                       {p}
                     </div>
                   ))}
@@ -525,11 +543,11 @@ const Home = () => {
 
         {/* ==================== KANBAN / DASHBOARD SHOWCASE ==================== */}
         <section id="painel" className="pt-16">
-          <div className="grid lg:grid-cols-2 gap-0 rounded-[32px] bg-[#1A1A1A] border border-white/10 overflow-hidden">
+          <div className="grid lg:grid-cols-2 gap-0 rounded-[32px] bg-ink border border-white/10 overflow-hidden">
             {/* Left: Kanban preview */}
             <div className="p-6 sm:p-8 lg:p-10">
               <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/80 text-xs font-semibold uppercase tracking-[0.12em]">
-                <ReceiptText className="h-4 w-4 text-[#E5252A]" />
+                <ReceiptText className="h-4 w-4 text-brand-700" />
                 Painel Kanban
               </span>
               <h2 className="mt-5 text-2xl sm:text-3xl font-extrabold text-white">
@@ -540,13 +558,13 @@ const Home = () => {
                 Receba notificações instantâneas quando um novo pedido entrar.
               </p>
 
-              <div className="mt-8 grid grid-cols-4 gap-3">
+              <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {kanbanPreview.map((k) => (
                   <div key={k.col}>
                     <p className={`text-sm font-semibold ${k.color}`}>{k.col}</p>
                     <div className={`mt-2 rounded-2xl ${k.bg} border border-white/5 p-3`}>
                       <p className={`text-2xl font-extrabold ${k.color}`}>{k.count}</p>
-                      <p className="text-white/30 text-[10px] mt-0.5">pedidos</p>
+                      <p className="text-white/65 text-xs mt-0.5">pedidos</p>
                     </div>
                   </div>
                 ))}
@@ -555,10 +573,9 @@ const Home = () => {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   to="/dashboard/login"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white text-sm font-semibold hover:shadow-[0_14px_35px_rgba(229,37,42,0.25)] transition-all"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 text-white text-sm font-semibold hover:shadow-[0_14px_35px_rgba(124,92,255,0.25)] transition-all"
                 >
                   Ver em ação
-                  <ArrowRight className="h-4 w-4" />
                 </Link>
                 <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl border border-white/15 text-white text-sm font-semibold">
                   <Zap className="h-4 w-4 text-yellow-400" />
@@ -570,7 +587,7 @@ const Home = () => {
             {/* Right: Dashboard preview */}
             <div className="border-t lg:border-t-0 lg:border-l border-white/10 p-6 sm:p-8 lg:p-10 bg-gradient-to-br from-white/5 to-transparent">
               <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/80 text-xs font-semibold uppercase tracking-[0.12em]">
-                <BarChart3 className="h-4 w-4 text-[#E5252A]" />
+                <BarChart3 className="h-4 w-4 text-brand-700" />
                 Dashboard
               </span>
               <h2 className="mt-5 text-2xl sm:text-3xl font-extrabold text-white">
@@ -588,7 +605,7 @@ const Home = () => {
                     key={m.label}
                     className="rounded-2xl border border-white/10 bg-white/5 p-4"
                   >
-                    <p className="text-white/45 text-xs uppercase tracking-wide font-medium">
+                    <p className="text-white/65 text-xs uppercase tracking-wide font-medium">
                       {m.label}
                     </p>
                     <p className="mt-1 text-white text-xl font-extrabold">
@@ -616,9 +633,9 @@ const Home = () => {
                       {p.name}
                     </span>
                     <div className="w-24 h-2 rounded-full bg-white/10 overflow-hidden">
-                      <div className={`h-full rounded-full bg-[#E5252A] ${p.pct}`} />
+                      <div className={`h-full rounded-full bg-brand-600 ${p.pct}`} />
                     </div>
-                    <span className="text-white/50 text-xs w-8 text-right font-mono">
+                    <span className="text-white/65 text-xs w-8 text-right font-mono">
                       {p.sold}
                     </span>
                   </div>
@@ -630,7 +647,7 @@ const Home = () => {
 
         {/* ==================== NÚMEROS / STATS ==================== */}
         <section className="pt-16">
-          <div className="rounded-[32px] bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] p-8 sm:p-10 text-center text-white">
+          <div className="rounded-[32px] bg-gradient-to-r from-brand-600 to-brand-700 p-8 sm:p-10 text-center text-white">
             <h2 className="text-2xl sm:text-3xl font-extrabold">
               Por que restaurantes escolhem a Geste
             </h2>
@@ -656,13 +673,13 @@ const Home = () => {
 
         {/* ==================== CHECKOUT SHOWCASE ==================== */}
         <section className="pt-16">
-          <div className="rounded-[32px] border border-zinc-200 bg-zinc-50 p-6 sm:p-8 lg:p-10">
+          <div className="rounded-[32px] border border-zinc-200 bg-brand-50 p-6 sm:p-8 lg:p-10">
             <div className="grid lg:grid-cols-3 gap-8">
               <div>
-                <span className="inline-flex px-3 py-1 rounded-full bg-red-50 text-[#E5252A] text-xs font-bold uppercase tracking-[0.12em]">
+                <span className="inline-flex px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold uppercase tracking-[0.12em]">
                   Checkout
                 </span>
-                <h2 className="mt-4 text-2xl font-extrabold text-[#1A1A1A]">
+                <h2 className="mt-4 text-2xl font-extrabold text-ink">
                   Pede, paga e pronto
                 </h2>
                 <p className="mt-2 text-sm text-zinc-600 leading-7">
@@ -693,10 +710,10 @@ const Home = () => {
                     key={item.title}
                     className="rounded-2xl border border-zinc-200 bg-white p-5"
                   >
-                    <div className="h-10 w-10 rounded-xl bg-[#1A1A1A] grid place-items-center">
+                    <div className="h-10 w-10 rounded-xl bg-ink grid place-items-center">
                       <item.Icon className="h-5 w-5 text-white" />
                     </div>
-                    <h3 className="mt-3 text-sm font-bold text-[#1A1A1A]">
+                    <h3 className="mt-3 text-sm font-bold text-ink">
                       {item.title}
                     </h3>
                     <p className="mt-1.5 text-xs text-zinc-600 leading-5">
@@ -712,10 +729,10 @@ const Home = () => {
         {/* ==================== PLANS ==================== */}
         <section id="planos" className="pt-16">
           <div className="text-center max-w-2xl mx-auto">
-            <span className="inline-flex px-3 py-1 rounded-full bg-red-50 text-[#E5252A] text-xs font-bold uppercase tracking-[0.12em]">
+            <span className="inline-flex px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold uppercase tracking-[0.12em]">
               Planos
             </span>
-            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
+            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-ink">
               Preço justo, sem surpresas
             </h2>
             <p className="mt-2 text-sm sm:text-base text-zinc-600 leading-7">
@@ -740,10 +757,10 @@ const Home = () => {
         {/* ==================== FAQ ==================== */}
         <section id="faq" className="pt-16">
           <div className="text-center max-w-2xl mx-auto">
-            <span className="inline-flex px-3 py-1 rounded-full bg-red-50 text-[#E5252A] text-xs font-bold uppercase tracking-[0.12em]">
+            <span className="inline-flex px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold uppercase tracking-[0.12em]">
               FAQ
             </span>
-            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
+            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-ink">
               Perguntas frequentes
             </h2>
             <p className="mt-2 text-sm text-zinc-600 leading-7">
@@ -760,8 +777,8 @@ const Home = () => {
 
         {/* ==================== FINAL CTA ==================== */}
         <section className="pt-16 pb-20">
-          <div className="rounded-[32px] bg-[#1A1A1A] border border-white/10 p-8 sm:p-12 lg:p-14 text-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(229,37,42,0.15),transparent_40%)]" />
+          <div className="rounded-[32px] bg-ink border border-white/10 p-8 sm:p-12 lg:p-14 text-center relative overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(124,92,255,0.15),transparent_40%)]" />
             <div className="relative max-w-2xl mx-auto">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/70 text-xs font-semibold uppercase tracking-[0.12em]">
                 <Zap className="h-3.5 w-3.5 text-yellow-400" />
@@ -770,7 +787,7 @@ const Home = () => {
 
               <h2 className="mt-6 text-3xl sm:text-4xl font-extrabold text-white leading-tight">
                 Seu restaurante merece um canal{" "}
-                <span className="text-[#E5252A]">próprio</span>
+                <span className="text-brand-700">próprio</span>
               </h2>
 
               <p className="mt-4 text-zinc-400 text-sm sm:text-base leading-7 max-w-lg mx-auto">
@@ -781,10 +798,9 @@ const Home = () => {
               <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
                 <Link
                   to="/dashboard/register"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white font-semibold text-base hover:shadow-[0_14px_35px_rgba(229,37,42,0.28)] transition-all"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 text-white font-semibold text-base hover:shadow-[0_14px_35px_rgba(124,92,255,0.28)] transition-all"
                 >
                   Criar conta grátis
-                  <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   to="/dashboard/login"

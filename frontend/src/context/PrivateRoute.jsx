@@ -24,10 +24,10 @@ function AccessDenied({ title, description, icon = "lock" }) {
       : Lock;
 
   return (
-    <section className="min-h-screen bg-zinc-50 flex items-center justify-center px-4 py-12">
+    <section className="min-h-screen bg-canvas flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 sm:p-7 shadow-sm text-center">
-        <div className="mx-auto h-14 w-14 rounded-3xl bg-red-50 border border-red-100 grid place-items-center">
-          <Icon className="w-7 h-7 text-red-600" />
+        <div className="mx-auto h-14 w-14 rounded-3xl bg-brand-50 border border-brand-100 grid place-items-center">
+          <Icon className="w-7 h-7 text-brand-600" />
         </div>
 
         <h2 className="mt-4 text-xl font-extrabold text-zinc-900">
@@ -63,8 +63,8 @@ const PrivateRoute = ({
 
   if (loadingAuth) {
     return (
-      <section className="min-h-screen bg-zinc-50 flex items-center justify-center px-4">
-        <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
+      <section className="min-h-screen bg-canvas flex items-center justify-center px-4">
+        <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
       </section>
     );
   }
@@ -111,7 +111,7 @@ const PrivateRoute = ({
   // Cliente tentando acessar dashboard → aviso interativo com botão de deslogar
   if (redirectToLoginIfDenied) {
     return (
-      <section className="min-h-screen bg-[#0D0D0D] flex items-center justify-center px-4 py-12">
+      <section className="min-h-screen bg-night flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8 text-center">
           <div className="mx-auto h-14 w-14 rounded-3xl bg-amber-500/10 border border-amber-500/20 grid place-items-center">
             <ShieldAlert className="w-7 h-7 text-amber-400" />
@@ -134,7 +134,7 @@ const PrivateRoute = ({
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button
               onClick={() => { logout(); navigate("/dashboard/login", { replace: true }); }}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-5 py-2.5 text-sm font-bold text-white shadow-[0_14px_35px_rgba(229,37,42,0.25)] hover:opacity-90 transition"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 py-2.5 text-sm font-bold text-white shadow-[0_14px_35px_rgba(124,92,255,0.25)] hover:opacity-90 transition"
             >
               <LogOut className="w-4 h-4" />
               Fazer Login como admin

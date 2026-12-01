@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Prata&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -31,7 +31,7 @@ html{
 
 button:disabled{
   cursor: not-allowed;
-  background: #272727;
+  opacity: 0.55;
 }
 
 a.active hr{
@@ -51,13 +51,13 @@ a.active hr{
 }
 
 .home_apresentacao1{
-  background: url(assets/Websites.png);
+  background: linear-gradient(135deg, #211443, #7c5cff);
   background-position: center;
   background-size: cover;
 }
 
 .home_apresentacao2{
-  background: url(assets/Design.png);
+  background: linear-gradient(135deg, #17151d, #45289e);
   background-position: center;
   background-size: cover;
 }
@@ -105,23 +105,16 @@ a.active hr{
 }
 
 *{
-    font-family: "Montserrat", sans-serif;
+    font-family: inherit;
     
 }
 .font-medium{
   font-weight: 500;
 }
   
-  ::-webkit-scrollbar{
-    display: none;
-  }
 
-  @media(max-width: 640px){
-    a.active{
-        background-color: black;
-        color: white;
-    }
-  }
+
+
 
   @keyframes float {
     0% {
@@ -232,4 +225,56 @@ section .animate{
 .sec-3.show-animate .animate {
   transform: translateY(0) scale(1);
   opacity: 1;
+}
+
+@layer base {
+  :root {
+    --brand: #7c5cff;
+    --brand-focus: #9f8cff;
+    --surface: #f5f3f9;
+    --ink: #17151d;
+    font-family: Inter, system-ui, sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    accent-color: #6842e8;
+  }
+  body { margin: 0; min-width: 320px; background: var(--surface); color: var(--ink); }
+  h1, h2, h3, h4, nav, button { font-family: Manrope, Inter, sans-serif; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 3px solid var(--brand-focus);
+    outline-offset: 3px;
+  }
+  input, select, textarea { font-size: 1rem; }
+  section[id] { scroll-margin-top: 7rem; }
+  ::selection { background: #ddd3ff; color: #211443; }
+}
+
+@layer components {
+  .page-shell { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10; }
+  .surface-card { @apply rounded-3xl border border-brand-100 bg-white p-5 shadow-card sm:p-6; }
+  .button-primary { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50; }
+  .button-secondary { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-brand-200 bg-white px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-brand-50; }
+  .home-eyebrow { @apply inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-brand-700; }
+  .home-eyebrow::before { content: ''; @apply h-px w-8 bg-brand-500; }
+  .home-hero { background: radial-gradient(ellipse at 75% 20%, #45289e66, transparent 58%), #050505; }
+  .home-page main > section { @apply pt-20 sm:pt-24; }
+  .home-page main > section:last-child { @apply pb-20; }
+  .home-page .home-hero h1 { letter-spacing: -0.045em; }
+  .checkout-page input, .checkout-page select { min-height: 48px; }
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #a9a2b5; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #7c5cff; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

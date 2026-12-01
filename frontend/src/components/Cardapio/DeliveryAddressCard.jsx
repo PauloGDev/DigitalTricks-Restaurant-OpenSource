@@ -18,7 +18,7 @@ export default function DeliveryAddressCard({ endereco, onTrocarEndereco }) {
           </p>
 
           <div className="mt-3 flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-100">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
               <MapPin className="h-4.5 w-4.5" />
             </div>
 

@@ -5,14 +5,14 @@ const PricingCard = ({ plan }) => {
   return (
     <div
       className={[
-        "rounded-[32px] p-6 sm:p-7 border transition-all duration-300",
+        "flex flex-col rounded-[32px] p-6 sm:p-7 border transition-all duration-300",
         plan.highlight
-          ? "bg-[#1A1A1A] border-white/10 text-white shadow-[0_20px_60px_rgba(0,0,0,0.20)]"
-          : "bg-white border-zinc-200 text-[#1A1A1A]",
+          ? "bg-ink border-white/10 text-white shadow-[0_20px_60px_rgba(0,0,0,0.20)]"
+          : "bg-white border-zinc-200 text-ink",
       ].join(" ")}
     >
       {plan.highlight && (
-        <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold uppercase tracking-[0.12em] bg-[#E5252A]/15 text-[#ff6b6f] border border-[#E5252A]/20">
+        <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold uppercase tracking-[0.12em] bg-brand-600/15 text-brand-300 border border-brand-600/20">
           Mais escolhido
         </span>
       )}
@@ -33,7 +33,7 @@ const PricingCard = ({ plan }) => {
         </span>
       </div>
 
-      <div className="mt-6 grid gap-3">
+      <div className="mt-6 grid flex-1 content-start gap-3">
         {plan.features.map((feature) => (
           <div key={feature} className="flex items-start gap-3">
             <div
@@ -42,7 +42,7 @@ const PricingCard = ({ plan }) => {
                 plan.highlight ? "bg-white/10" : "bg-zinc-100",
               ].join(" ")}
             >
-              <Check className="h-3.5 w-3.5 text-[#E5252A]" />
+              <Check className="h-3.5 w-3.5 text-brand-600" />
             </div>
             <span
               className={`text-sm ${
@@ -58,10 +58,10 @@ const PricingCard = ({ plan }) => {
       <Link
         to="/dashboard/register"
         className={[
-          "mt-8 inline-flex w-full items-center justify-center px-5 py-3 rounded-2xl font-semibold transition-all",
+          "mt-8 inline-flex w-full items-center justify-center px-5 py-3 min-h-12 rounded-full font-semibold transition-all",
           plan.highlight
-            ? "bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] text-white hover:shadow-[0_14px_35px_rgba(229,37,42,0.25)]"
-            : "bg-[#1A1A1A] text-white hover:bg-black",
+            ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white hover:shadow-[0_14px_35px_rgba(124,92,255,0.25)]"
+            : "bg-ink text-white hover:bg-black",
         ].join(" ")}
       >
         Escolher plano

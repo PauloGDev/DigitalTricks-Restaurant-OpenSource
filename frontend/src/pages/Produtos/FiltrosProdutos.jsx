@@ -84,7 +84,7 @@ const FiltrosProdutos = ({
         {categoriasSelecionadas.length > 0 && (
           <button
             onClick={limpar}
-            className="px-4 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 transition"
+            className="px-4 py-2 rounded-full bg-brand-500 text-white hover:bg-brand-600 transition"
           >
             Limpar
           </button>

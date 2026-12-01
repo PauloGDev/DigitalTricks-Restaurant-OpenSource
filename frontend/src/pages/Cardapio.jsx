@@ -798,7 +798,7 @@ const produtosEmOferta = useMemo(() => {
 
   if (!USE_MOCK && restauranteErro) {
     return (
-      <div className="min-h-screen bg-zinc-50 pb-24 md:pb-10">
+      <div className="min-h-screen bg-canvas pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-10">
         <PageTitle title="Restaurante não encontrado" />
         <div className="mx-auto max-w-3xl px-4 py-24">
           <div className="rounded-3xl border border-zinc-200 bg-white p-10 text-center shadow-sm">
@@ -821,7 +821,7 @@ const produtosEmOferta = useMemo(() => {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 pb-24 md:pb-10">
+    <div className="min-h-screen bg-canvas pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-10">
       <PageTitle title={`Cardápio | ${restauranteView.nome}`} />
 
       <DesktopTopNav

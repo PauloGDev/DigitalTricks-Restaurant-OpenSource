@@ -79,7 +79,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        throw new Error("Nao autenticado. Faca login novamente.");
+        throw new Error("Não autenticado. Faça login novamente.");
       }
 
       const response = await fetch(`${API_URL}/admin/empresas/${empresaId}/niveis-fidelidade`, {
@@ -101,7 +101,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       setLevels(Array.isArray(niveis) && niveis.length > 0 ? niveis : initialLevels);
       setLoading(false);
     } catch (err) {
-      setErro("Erro ao carregar configuracao: " + err.message);
+      setErro("Erro ao carregar configuração: " + err.message);
       setLoading(false);
     }
   }, [empresaId]);
@@ -138,7 +138,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
   const adicionarLevel = () => {
     if (!novoLevel.nome.trim() || novoLevel.minPontos < 0) {
-      setErro("Preencha nome e pontos minimos validos");
+      setErro("Preencha nome e pontos mínimos válidos");
       return;
     }
 
@@ -151,7 +151,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
   const removerLevel = (id) => {
     if (levels.length <= 1) {
-      setErro("E necessario ter pelo menos um nivel");
+      setErro("É necessário ter pelo menos um nível");
       return;
     }
     setLevels(levels.filter(l => l.id !== id));
@@ -173,7 +173,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        setErro("Nao autenticado. Faca login novamente.");
+        setErro("Não autenticado. Faça login novamente.");
         setCarregandoRecompensas(false);
         return;
       }
@@ -199,7 +199,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       setRecompensas(data);
     } catch (err) {
       console.error("Erro ao carregar recompensas:", err);
-      setErro("Falha ao carregar recompensas. Verifique sua conexao.");
+      setErro("Falha ao carregar recompensas. Verifique sua conexão.");
       setRecompensas([]);
     } finally {
       setCarregandoRecompensas(false);
@@ -247,7 +247,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
           const inicio = new Date(novaRecompensa.dataInicio);
           const fim = new Date(novaRecompensa.dataFim);
           if (fim < inicio) {
-            throw new Error("Data de fim nao pode ser anterior a  data de inicio");
+            throw new Error("A data de fim não pode ser anterior à data de início");
           }
         }
       }
@@ -262,7 +262,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
       const token = localStorage.getItem("token");
       if (!token) {
-        setErro("Nao autenticado. Faca login novamente.");
+        setErro("Não autenticado. Faça login novamente.");
         return;
       }
 
@@ -319,11 +319,11 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
   const excluirRecompensa = async (id) => {
     if (!empresaId) return;
-    if (!confirm("Tem certeza que deseja excluir esta recompensa? Esta acao nao pode ser desfeita.")) return;
+    if (!confirm("Tem certeza que deseja excluir esta recompensa? Esta ação não pode ser desfeita.")) return;
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        setErro("Nao autenticado. Faca login novamente.");
+        setErro("Não autenticado. Faça login novamente.");
         return;
       }
 
@@ -340,7 +340,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       }
 
       setRecompensas(recompensas.filter(r => r.id !== id));
-      setMensagem("Recompensa excluida com sucesso!");
+      setMensagem("Recompensa excluída com sucesso!");
     } catch (err) {
       setErro("Erro ao excluir recompensa: " + err.message);
     }
@@ -351,7 +351,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        setErro("Nao autenticado. Faca login novamente.");
+        setErro("Não autenticado. Faça login novamente.");
         return;
       }
 
@@ -420,7 +420,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       const inicio = new Date(novaData.dataInicio);
       const fim = new Date(valor);
       if (fim < inicio) {
-        setErro("Data de fim nao pode ser anterior a  data de inicio");
+        setErro("A data de fim não pode ser anterior à data de início");
         // Nao atualizar o estado se a data for invalida
         return;
       }
@@ -428,7 +428,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       const inicio = new Date(valor);
       const fim = new Date(novaRecompensa.dataFim);
       if (fim < inicio) {
-        setErro("Data de fim nao pode ser anterior a  data de inicio");
+        setErro("A data de fim não pode ser anterior à data de início");
         return;
       }
     }
@@ -491,7 +491,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        throw new Error("Nao autenticado. Faca login novamente.");
+        throw new Error("Não autenticado. Faça login novamente.");
       }
 
       const updatedLevels = levels.map(l => l.id === levelId ? { ...l, recompensaId } : l);
@@ -520,10 +520,10 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       const savedLevels = await response.json();
       setLevels(Array.isArray(savedLevels) && savedLevels.length > 0 ? savedLevels : updatedLevels);
       setLevelEditandoRecompensas(null);
-      setMensagem("Recompensa associada ao nivel com sucesso!");
+      setMensagem("Recompensa associada ao nível com sucesso!");
     } catch (err) {
-      console.error("Erro ao salvar associacao de nivel:", err);
-      setErro("Erro ao salvar associacao: " + err.message);
+      console.error("Erro ao salvar associação de nivel:", err);
+      setErro("Erro ao salvar associação: " + err.message);
     } finally {
       setSalvandoRecompensa(false);
     }
@@ -590,7 +590,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
           <button
             onClick={salvarRecompensa}
             disabled={salvandoRecompensa}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-500 to-blue-500 px-4 py-3 font-bold text-white transition hover:shadow-[0_8px_25px_rgba(147,51,234,0.3)] disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-brand-600 hover:bg-brand-500 px-4 py-3 font-bold text-white transition hover:shadow-[0_8px_25px_rgba(124,92,255,0.3)] disabled:opacity-50"
           >
             {salvandoRecompensa ? <RefreshCw className="h-4 w-4 animate-spin" /> : (editingRecompensa ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />)}
             {salvandoRecompensa ? "Salvando..." : (editingRecompensa ? "Atualizar Recompensa" : "Nova Recompensa")}
@@ -602,16 +602,16 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       <div className={`flex gap-2 border-b ${isDark ? "border-white/10" : "border-zinc-200"}`}>
         <button
           onClick={() => setAbaAtiva("config")}
-          className={`px-4 py-2 text-sm font-bold transition ${abaAtiva === "config" ? (isDark ? "text-amber-300 border-b-2 border-amber-300" : "text-amber-600 border-b-2 border-amber-600") : (isDark ? "text-white/50 hover:text-white/80" : "text-zinc-500 hover:text-zinc-700")}`}
+          className={`px-4 py-2 text-sm font-bold transition ${abaAtiva === "config" ? (isDark ? "text-brand-300 border-b-2 border-brand-300" : "text-brand-700 border-b-2 border-brand-600") : (isDark ? "text-white/50 hover:text-white/80" : "text-zinc-500 hover:text-zinc-700")}`}
         >
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4" />
-            Configuracao
+            Configuração
           </div>
         </button>
         <button
           onClick={() => setAbaAtiva("recompensas")}
-          className={`px-4 py-2 text-sm font-bold transition ${abaAtiva === "recompensas" ? (isDark ? "text-purple-300 border-b-2 border-purple-300" : "text-purple-600 border-b-2 border-purple-600") : (isDark ? "text-white/50 hover:text-white/80" : "text-zinc-500 hover:text-zinc-700")}`}
+          className={`px-4 py-2 text-sm font-bold transition ${abaAtiva === "recompensas" ? (isDark ? "text-brand-300 border-b-2 border-brand-300" : "text-brand-700 border-b-2 border-brand-600") : (isDark ? "text-white/50 hover:text-white/80" : "text-zinc-500 hover:text-zinc-700")}`}
         >
           <div className="flex items-center gap-2">
             <Gift className="h-4 w-4" />
@@ -662,7 +662,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
         <div className={`rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
           <div className="flex items-center gap-2">
-            <Gift className={`h-4 w-4 ${isDark ? "text-purple-400" : "text-purple-500"}`} />
+            <Gift className={`h-4 w-4 ${isDark ? "text-brand-400" : "text-brand-500"}`} />
             <span className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Recompensas</span>
           </div>
           <p className={`mt-2 text-2xl font-black ${isDark ? "text-white" : "text-zinc-900"}`}>
@@ -687,12 +687,12 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
         <h3 className={`mb-4 flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
           <Settings className="h-5 w-5" />
-          Configuracao Geral
+          Configuração geral
         </h3>
 
         <div className={`mb-5 rounded-2xl border p-4 ${isDark ? "border-amber-500/20 bg-amber-500/10" : "border-amber-200 bg-amber-50"}`}>
           <p className={`text-sm font-semibold ${isDark ? "text-amber-200" : "text-amber-800"}`}>
-            Tutorial rapido
+            Tutorial rápido
           </p>
           <p className={`mt-2 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
             Ative o programa, defina quantos pontos o cliente ganha e personalize a mensagem inicial.
@@ -777,27 +777,27 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h3 className={`flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
             <Award className="h-5 w-5" />
-            Niveis de Fidelidade
+            Níveis de fidelidade
           </h3>
           <button
             onClick={salvarConfig}
             disabled={salvando}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3 font-bold text-white transition hover:shadow-[0_8px_25px_rgba(245,158,11,0.3)] disabled:opacity-50 md:self-start"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-brand-600 hover:bg-brand-500 px-4 py-3 font-bold text-white transition hover:shadow-[0_8px_25px_rgba(124,92,255,0.3)] disabled:opacity-50 md:self-start"
           >
             {salvando ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {salvando ? "Salvando..." : "Salvar Configuracao"}
+            {salvando ? "Salvando..." : "Salvar configuração"}
           </button>
         </div>
 
         <div className="mb-5 grid gap-3 md:grid-cols-3">
           <div className={`rounded-2xl border p-4 ${isDark ? "border-blue-500/20 bg-blue-500/10" : "border-blue-200 bg-blue-50"}`}>
-            <p className={`text-sm font-semibold ${isDark ? "text-blue-200" : "text-blue-800"}`}>1. Crie o nivel</p>
+            <p className={`text-sm font-semibold ${isDark ? "text-blue-200" : "text-blue-800"}`}>1. Crie o nível</p>
             <p className={`mt-1 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
               Escolha nome, pontuacao minima, cor e uma descricao curta para identificar a faixa.
             </p>
           </div>
-          <div className={`rounded-2xl border p-4 ${isDark ? "border-purple-500/20 bg-purple-500/10" : "border-purple-200 bg-purple-50"}`}>
-            <p className={`text-sm font-semibold ${isDark ? "text-purple-200" : "text-purple-800"}`}>2. Ligue a recompensa</p>
+          <div className={`rounded-2xl border p-4 ${isDark ? "border-brand-500/20 bg-brand-500/10" : "border-brand-200 bg-brand-50"}`}>
+            <p className={`text-sm font-semibold ${isDark ? "text-brand-200" : "text-brand-800"}`}>2. Ligue a recompensa</p>
             <p className={`mt-1 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
               Use o icone de presente para associar uma recompensa especifica a cada nivel.
             </p>
@@ -814,7 +814,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <input
               type="text"
-              placeholder="Nome do nivel"
+              placeholder="Nome do nível"
               value={novoLevel.nome}
               onChange={(e) => setNovoLevel({...novoLevel, nome: e.target.value})}
               className={`rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
@@ -845,7 +845,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
             </button>
             <input
               type="text"
-              placeholder="Descricao"
+              placeholder="Descrição"
               value={novoLevel.descricao}
               onChange={(e) => setNovoLevel({...novoLevel, descricao: e.target.value})}
               className={`rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
@@ -853,7 +853,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
           </div>
           <button
             onClick={adicionarLevel}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-500 px-4 py-3 font-bold text-white"
+            className="flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-500 px-4 py-3 font-bold text-white"
           >
             <Plus className="h-4 w-4" />
             Adicionar Nivel
@@ -1054,7 +1054,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
               </button>
               <button
                 onClick={() => salvarRecompensasLevel(levelEditandoRecompensas.id, levelEditandoRecompensas.recompensaId)}
-                className="rounded-xl bg-gradient-to-r from-blue-500 to-purple-500 px-4 py-2 font-bold text-white"
+                className="rounded-xl bg-brand-600 hover:bg-brand-500 px-4 py-2 font-bold text-white"
               >
                 Salvar Associacao
               </button>
@@ -1078,7 +1078,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
             </div>
             <div className="flex items-center gap-2">
               <div className="h-3 w-24 rounded-full bg-zinc-700">
-                <div className="h-full w-3/4 rounded-full bg-amber-500"></div>
+                <div className="h-full w-3/4 rounded-full bg-brand-500"></div>
               </div>
               <span className={`text-xs ${isDark ? "text-white/60" : "text-zinc-500"}`}>75%</span>
             </div>
@@ -1139,8 +1139,8 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
               {editingRecompensa ? "Editar Recompensa" : "Nova Recompensa"}
             </h3>
 
-            <div className={`mb-5 rounded-2xl border p-4 ${isDark ? "border-purple-500/20 bg-purple-500/10" : "border-purple-200 bg-purple-50"}`}>
-              <p className={`text-sm font-semibold ${isDark ? "text-purple-200" : "text-purple-800"}`}>
+            <div className={`mb-5 rounded-2xl border p-4 ${isDark ? "border-brand-500/20 bg-brand-500/10" : "border-brand-200 bg-brand-50"}`}>
+              <p className={`text-sm font-semibold ${isDark ? "text-brand-200" : "text-brand-800"}`}>
                 Dica de configuracao
               </p>
               <p className={`mt-2 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
@@ -1286,7 +1286,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                   Descricao
                 </label>
                 <textarea
-                  placeholder="Descricao da recompensa"
+                  placeholder="Descrição da recompensa"
                   value={novaRecompensa.descricao}
                   onChange={(e) => setNovaRecompensa({...novaRecompensa, descricao: e.target.value})}
                   rows="2"
@@ -1418,7 +1418,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                           </div>
                           {recompensa.dataInicio && (
                             <div className="flex items-center gap-2">
-                              <Calendar className="h-4 w-4 text-purple-500" />
+                              <Calendar className="h-4 w-4 text-brand-500" />
                               <span className={`text-sm ${isDark ? "text-white/70" : "text-zinc-600"}`}>
                                 {new Date(recompensa.dataInicio).toLocaleDateString()}
                               </span>

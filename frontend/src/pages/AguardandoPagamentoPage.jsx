@@ -135,7 +135,7 @@ export default function AguardandoPagamentoPage() {
   // Pagamento recusado
   if (pagamentoRecusado) {
     return (
-      <div className="min-h-screen bg-gray-50 text-gray-900">
+      <div className="min-h-screen bg-canvas text-ink">
         <PageTitle title="Pagamento recusado | Restaurante" />
         <div className="flex min-h-screen items-center justify-center px-4">
           <motion.div
@@ -153,7 +153,7 @@ export default function AguardandoPagamentoPage() {
             </p>
             <button
               onClick={() => navigate(-1)}
-              className="mt-6 w-full rounded-2xl bg-red-600 py-3 font-bold text-white transition hover:bg-red-500"
+              className="mt-6 w-full rounded-2xl bg-brand-600 py-3 font-bold text-white transition hover:bg-brand-500"
             >
               Voltar ao carrinho
             </button>
@@ -166,7 +166,7 @@ export default function AguardandoPagamentoPage() {
   // Erro / Timeout
   if (erroPagamento) {
     return (
-      <div className="min-h-screen bg-gray-50 text-gray-900">
+      <div className="min-h-screen bg-canvas text-ink">
         <PageTitle title="Erro no pagamento | Restaurante" />
         <div className="flex min-h-screen items-center justify-center px-4">
           <motion.div
@@ -185,7 +185,7 @@ export default function AguardandoPagamentoPage() {
             <div className="mt-6 flex flex-col gap-2">
               <button
                 onClick={() => navigate(-1)}
-                className="w-full rounded-2xl bg-red-600 py-3 font-bold text-white transition hover:bg-red-500"
+                className="w-full rounded-2xl bg-brand-600 py-3 font-bold text-white transition hover:bg-brand-500"
               >
                 Voltar ao carrinho
               </button>
@@ -205,7 +205,7 @@ export default function AguardandoPagamentoPage() {
   // Aguardando PIX
   if (tipoPagamento === "PIX") {
     return (
-      <div className="min-h-screen bg-gray-50 text-gray-900">
+      <div className="min-h-screen bg-canvas text-ink">
         <PageTitle title="Aguardando pagamento | Restaurante" />
 
         <div className="border-b pt-20 pb-6 backdrop-blur">
@@ -286,7 +286,7 @@ export default function AguardandoPagamentoPage() {
                   className="rounded-3xl border border-white/10 bg-white/5 p-6"
                 >
                   <div className="flex items-center gap-3 mb-4">
-                    <Loader2 className="h-5 w-5 animate-spin text-red-600" />
+                    <Loader2 className="h-5 w-5 animate-spin text-brand-600" />
                     <span className="text-sm font-extrabold">Aguardando pagto.</span>
                   </div>
 
@@ -332,7 +332,7 @@ export default function AguardandoPagamentoPage() {
 
   // Cartao
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <PageTitle title="Pagamento | Restaurante" />
 
       <div className="border-b pt-20 pb-6 backdrop-blur">
@@ -375,7 +375,7 @@ export default function AguardandoPagamentoPage() {
               <p className="mt-2 text-sm text-gray/60">
                 Aguardando confirmação do pagamento pelo operadora.
               </p>
-              <Loader2 className="mx-auto mt-6 h-8 w-8 animate-spin text-red-600" />
+              <Loader2 className="mx-auto mt-6 h-8 w-8 animate-spin text-brand-600" />
             </motion.div>
           </div>
 

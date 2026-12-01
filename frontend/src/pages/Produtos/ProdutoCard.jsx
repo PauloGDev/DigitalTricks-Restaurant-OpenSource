@@ -75,14 +75,14 @@ const pickTotalStock = (produto) => {
 const Badge = ({ kind, children }) => {
   const cls =
     kind === "hot"
-      ? "bg-red-600 text-white"
+      ? "bg-brand-600 text-white"
       : kind === "off"
       ? "bg-zinc-900/90 text-white"
       : kind === "promo"
-      ? "bg-red-50 text-red-700 border border-red-100"
+      ? "bg-brand-50 text-brand-700 border border-brand-100"
       : kind === "ok"
       ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-      : "bg-red-50 text-red-700 border border-red-100";
+      : "bg-brand-50 text-brand-700 border border-brand-100";
 
   return (
     <span
@@ -209,7 +209,7 @@ const ProdutoCard = ({ produto, variants, onAdicionar }) => {
                               a partir de
                             </span>
                           )}
-                          <span className={temDescontoVisivel ? "text-red-600" : ""}>
+                          <span className={temDescontoVisivel ? "text-brand-600" : ""}>
                             {formatBRL(precoFinalExibido)}
                           </span>
                         </p>
@@ -228,7 +228,8 @@ const ProdutoCard = ({ produto, variants, onAdicionar }) => {
               <div className="shrink-0">
                 <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-zinc-50 border border-zinc-200">
                   <img
-                    src={produto?.imagemUrl || "/placeholder.png"}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
+                    src={produto?.imagemUrl || "/placeholder-food.svg"}
                     alt={produto?.nome || "Produto"}
                     className="w-full h-full object-cover"
                     loading="lazy"

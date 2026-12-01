@@ -141,7 +141,7 @@ export default function RestaurantHero({
             <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-black/50" />
           </>
         ) : (
-          <div className="relative h-full w-full bg-gradient-to-br from-red-600 via-red-500 to-orange-400">
+          <div className="relative h-full w-full bg-gradient-to-br from-brand-600 via-brand-500 to-brand-300">
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/40" />
           </div>
         )}
@@ -203,7 +203,7 @@ export default function RestaurantHero({
                 {horariosDetalhados.length > 0 && horarioResumo && (
                   <button
                     onClick={() => setShowHours((p) => !p)}
-                    className="inline-flex items-center gap-1 transition hover:text-red-600"
+                    className="inline-flex items-center gap-1 transition hover:text-brand-600"
                   >
                     <Clock className="h-3.5 w-3.5" />
                     <span className="font-semibold">{horarioResumo}</span>

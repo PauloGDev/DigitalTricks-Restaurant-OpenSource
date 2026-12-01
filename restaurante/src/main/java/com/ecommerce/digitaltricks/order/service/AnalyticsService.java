@@ -1,6 +1,8 @@
 package com.ecommerce.digitaltricks.order.service;
 
 import com.ecommerce.digitaltricks.order.enums.StatusPedido;
+import com.ecommerce.digitaltricks.order.enums.StatusPagamento;
+import com.ecommerce.digitaltricks.order.enums.TipoPagamento;
 import com.ecommerce.digitaltricks.order.dto.analytics.*;
 import com.ecommerce.digitaltricks.shared.exception.ForbiddenException;
 import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
@@ -89,6 +91,7 @@ public class AnalyticsService {
         LocalDateTime inicioAnterior = agora.minusDays(14);
 
         BigDecimal faturamentoTotal = BigDecimal.ZERO;
+        int pedidosFaturados = 0;
         int totalPedidos = pedidos.size();
 
         int cancelados = 0;
@@ -108,9 +111,8 @@ public class AnalyticsService {
             BigDecimal descontoCupom = p.getDescontoCupom() != null ? p.getDescontoCupom() : BigDecimal.ZERO;
 
             boolean pedidoCancelado = p.getStatus() == StatusPedido.CANCELADO;
-            boolean pedidoValido =
-                    p.getStatus() == StatusPedido.ENTREGUE ||
-                            p.getStatus() == StatusPedido.RETIRADO;
+            // Uma única definição para todos os indicadores de receita (card, ticket, gráfico, períodos).
+            boolean pedidoValido = pagamentoRecebido(p);
 
             if (pedidoCancelado) {
                 cancelados++;
@@ -123,6 +125,7 @@ public class AnalyticsService {
                 }
             } else if (pedidoValido) {
                 faturamentoTotal = faturamentoTotal.add(total);
+                pedidosFaturados++;
 
                 if (p.getTipoEntrega() != null) {
                     String tipo = p.getTipoEntrega().name();
@@ -134,7 +137,7 @@ public class AnalyticsService {
             if (p.getData() != null) {
                 String dia = p.getData().toLocalDate().toString();
 
-                if (!pedidoCancelado) {
+                if (pedidoValido) {
                     faturamentoPorDia.merge(dia, total, BigDecimal::add);
                 }
 
@@ -143,7 +146,7 @@ public class AnalyticsService {
                 int hora = p.getData().getHour();
                 pedidosPorHora.merge(hora, 1, Integer::sum);
 
-                if (!pedidoCancelado) {
+                if (pedidoValido) {
                     if (!p.getData().isBefore(inicioAtual)) {
                         faturamentoPeriodoAtual = faturamentoPeriodoAtual.add(total);
                     } else if (!p.getData().isBefore(inicioAnterior) && p.getData().isBefore(inicioAtual)) {
@@ -166,13 +169,14 @@ public class AnalyticsService {
 
             if (p.getCupomCodigo() != null && !p.getCupomCodigo().isBlank()) {
                 pedidosComCupom++;
-                if (!pedidoCancelado) {
+                if (pedidoValido) {
                     faturamentoComCupom = faturamentoComCupom.add(total);
                     descontoTotalCupons = descontoTotalCupons.add(descontoCupom);
                 }
             }
 
-            if (p.getItens() != null) {
+            // Produtos mais vendidos: pedidos cancelados não contam como venda.
+            if (!pedidoCancelado && p.getItens() != null) {
                 for (ItemPedido item : p.getItens()) {
                     Produto produto = item.getProduto();
                     if (produto == null || produto.getId() == null) {
@@ -230,10 +234,10 @@ public class AnalyticsService {
 
         int totalClientes = pedidosPorCliente.size();
 
-        int totalPedidosValidos = Math.max(totalPedidos - cancelados, 1);
-
-        BigDecimal ticketMedio = totalPedidos > 0
-                ? faturamentoTotal.divide(BigDecimal.valueOf(totalPedidosValidos), 2, RoundingMode.HALF_UP)
+        // Ticket médio = receita recebida ÷ pedidos que geraram essa receita (antes dividia por todos os não
+        // cancelados, inclusive os ainda sem pagamento, e o resultado não fechava com o faturamento).
+        BigDecimal ticketMedio = pedidosFaturados > 0
+                ? faturamentoTotal.divide(BigDecimal.valueOf(pedidosFaturados), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
         List<FaturamentoDiaDTO> faturamento = faturamentoPorDia.entrySet()
@@ -351,6 +355,19 @@ public class AnalyticsService {
                 receitaPorEntrega,
                 tempoMedioEntregaFinal
         );
+    }
+
+    /**
+     * Receita efetivamente recebida: pagamento online aprovado, ou pagamento na entrega de pedido já
+     * entregue/retirado (ou com recebimento registrado no caixa). Cancelados, estornos e reembolsos não contam.
+     */
+    static boolean pagamentoRecebido(Pedido p) {
+        if (p.getStatus() == StatusPedido.CANCELADO) return false;
+        StatusPagamento pagamento = p.getStatusPagamento();
+        if (pagamento == StatusPagamento.REEMBOLSADO || pagamento == StatusPagamento.ESTORNADO) return false;
+        if (pagamento == StatusPagamento.APROVADO) return true;
+        return p.getTipoPagamento() == TipoPagamento.PAY_ON_DELIVERY
+                && (p.getStatus() == StatusPedido.ENTREGUE || p.getStatus() == StatusPedido.RETIRADO);
     }
 
     private LocalDateTime firstLogTime(List<PedidoStatusLog> logs, StatusPedido status) {

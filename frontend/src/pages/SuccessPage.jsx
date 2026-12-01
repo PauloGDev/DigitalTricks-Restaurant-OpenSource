@@ -30,7 +30,7 @@ const SuccessPage = () => {
         </p>
         <button
           onClick={() => navigate("/")}
-          className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+          className="px-6 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition"
         >
           Voltar à Loja
         </button>

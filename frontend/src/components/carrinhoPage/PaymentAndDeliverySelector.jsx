@@ -129,8 +129,8 @@ function OptionButton({ active, onClick, icon: Icon, label, tone = "neutral" }) 
   const toneClasses =
     tone === "red"
       ? active
-        ? "bg-red-600 text-white border-red-700 ring-2 ring-red-500/20 shadow-[0_16px_34px_rgba(220,38,38,0.20)]"
-        : "bg-white text-red-700 border-red-200 hover:bg-red-50"
+        ? "bg-brand-600 text-white border-brand-700 ring-2 ring-brand-500/20 shadow-brand"
+        : "bg-white text-brand-700 border-brand-200 hover:bg-brand-50"
       : tone === "emerald"
       ? active
         ? "bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-500/20"
@@ -403,7 +403,7 @@ export default function PaymentAndDeliverySelector({
                 "w-full sm:w-auto px-6 py-3 rounded-2xl font-extrabold transition",
                 !selectedPayOnTemp
                   ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                  : "bg-red-600 hover:bg-red-500 text-white",
+                  : "bg-brand-600 hover:bg-brand-500 text-white",
               ].join(" ")}
             >
               Confirmar

@@ -586,8 +586,8 @@ export default function CupomSection({
               placeholder="Digite seu cupom"
               className={`flex-1 rounded-2xl border bg-white px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none placeholder:text-zinc-400 transition focus:ring-4 ${
                 erroVisivel
-                  ? "border-red-300 focus:border-red-500 focus:ring-red-100"
-                  : "border-zinc-300 focus:border-red-400 focus:ring-red-100"
+                  ? "border-red-300 focus:border-brand-500 focus:ring-brand-100"
+                  : "border-zinc-300 focus:border-brand-400 focus:ring-brand-100"
               }`}
             />
 
@@ -597,7 +597,7 @@ export default function CupomSection({
               type="button"
               onClick={onAplicarCupom}
               disabled={loadingCupom}
-              className="inline-flex min-w-[80px] items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex min-w-[80px] items-center justify-center gap-2 rounded-2xl bg-brand-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loadingCupom ? (
                 <>

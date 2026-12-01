@@ -7,10 +7,11 @@ const FAQItem = ({ item }) => {
   return (
     <div className="rounded-3xl border border-zinc-200 bg-white overflow-hidden">
       <button
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="w-full px-5 sm:px-6 py-5 flex items-center justify-between text-left"
       >
-        <span className="font-bold text-[#1A1A1A]">{item.q}</span>
+        <span className="font-bold text-ink">{item.q}</span>
         <ChevronDown
           className={`h-5 w-5 text-zinc-500 transition-transform ${
             open ? "rotate-180" : ""

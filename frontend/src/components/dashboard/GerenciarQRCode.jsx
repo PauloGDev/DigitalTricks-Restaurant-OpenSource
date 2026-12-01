@@ -186,8 +186,8 @@ export default function GerenciarQRCode({ isDark, empresaId }) {
       {/* Header */}
       <div className={`rounded-3xl border p-5 ${isDark ? "border-white/10 bg-white/[0.03]" : "border-zinc-200 bg-white"}`}>
         <div className="flex items-start gap-4">
-          <div className={`grid h-11 w-11 place-items-center rounded-2xl border ${isDark ? "border-[#E5252A]/20 bg-[#E5252A]/10" : "border-red-200 bg-red-50"}`}>
-            <QrCode className={`h-5 w-5 ${isDark ? "text-[#ff6b6f]" : "text-[#E5252A]"}`} />
+          <div className={`grid h-11 w-11 place-items-center rounded-2xl border ${isDark ? "border-brand-600/20 bg-brand-600/10" : "border-red-200 bg-red-50"}`}>
+            <QrCode className={`h-5 w-5 ${isDark ? "text-brand-300" : "text-brand-600"}`} />
           </div>
           <div>
             <p className={`font-extrabold ${isDark ? "text-white" : "text-zinc-900"}`}>
@@ -218,13 +218,13 @@ export default function GerenciarQRCode({ isDark, empresaId }) {
             onKeyDown={(e) => e.key === "Enter" && addMesa()}
             className={`flex-1 rounded-xl border px-3 py-2 text-sm font-semibold ${
               isDark
-                ? "border-white/10 bg-white/5 text-white placeholder:text-white/30 focus:ring-red-500/40"
-                : "border-zinc-200 bg-white text-zinc-800 placeholder:text-zinc-400 focus:ring-red-500/20"
+                ? "border-white/10 bg-white/5 text-white placeholder:text-white/30 focus:ring-brand-500/40"
+                : "border-zinc-200 bg-white text-zinc-800 placeholder:text-zinc-400 focus:ring-brand-500/20"
             } focus:outline-none focus:ring-2`}
           />
           <button
             onClick={addMesa}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-4 py-2 text-sm font-extrabold text-white transition hover:shadow-[0_14px_35px_rgba(229,37,42,0.25)]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 py-2 text-sm font-extrabold text-white transition hover:shadow-[0_14px_35px_rgba(124,92,255,0.25)]"
           >
             <Plus className="h-4 w-4" /> Adicionar
           </button>

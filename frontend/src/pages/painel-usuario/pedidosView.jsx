@@ -41,6 +41,37 @@ const statusUI = {
     icon: <CreditCard size={14} />,
     label: "Pago",
   },
+  // Status reais do fluxo de pedidos (antes apareciam crus, ex.: "EM_PREPARO").
+  RECEBIDO: {
+    chip: "bg-brand-50 text-brand-800 border-brand-200",
+    icon: <Clock size={14} />,
+    label: "Recebido",
+  },
+  EM_PREPARO: {
+    chip: "bg-brand-100 text-brand-900 border-brand-200",
+    icon: <Clock size={14} />,
+    label: "Em preparo",
+  },
+  PRONTO: {
+    chip: "bg-emerald-50 text-emerald-900 border-emerald-200",
+    icon: <BadgeCheck size={14} />,
+    label: "Pronto",
+  },
+  AGUARDANDO_RETIRADA: {
+    chip: "bg-emerald-50 text-emerald-900 border-emerald-200",
+    icon: <BadgeCheck size={14} />,
+    label: "Pronto para retirada",
+  },
+  SAIU_PARA_ENTREGA: {
+    chip: "bg-sky-100 text-sky-900 border-sky-200",
+    icon: <Truck size={14} />,
+    label: "Saiu para entrega",
+  },
+  RETIRADO: {
+    chip: "bg-green-100 text-green-900 border-green-200",
+    icon: <BadgeCheck size={14} />,
+    label: "Retirado",
+  },
   ENVIADO: {
     chip: "bg-sky-100 text-sky-900 border-sky-200",
     icon: <Truck size={14} />,
@@ -97,7 +128,7 @@ export default function PedidosView({
   podePagar: podePagarPedido = () => false,
 }) {
   return (
-    <div className="pt-20 bg-gradient-to-b from-amber-50 via-orange-50 to-zinc-50 min-h-screen">
+    <div className="pt-20 bg-canvas min-h-screen">
       <PageTitle title="Meus Pedidos | Restaurante" />
 
       <div className="px-4 sm:px-[5vw] md:px-[3vw] lg:px-[9vw] py-12 max-w-6xl mx-auto">
@@ -106,7 +137,7 @@ export default function PedidosView({
           <div className="flex items-start sm:items-center justify-between gap-4 flex-col sm:flex-row">
             <div>
               <h1 className="text-3xl font-extrabold text-zinc-900 flex items-center gap-3">
-                <span className="h-11 w-11 rounded-2xl bg-red-600 text-white grid place-items-center shadow-[0_12px_28px_rgba(220,38,38,0.25)]">
+                <span className="h-11 w-11 rounded-2xl bg-brand-600 text-white grid place-items-center shadow-[0_12px_28px_rgba(124,92,255,0.25)]">
                   <UtensilsCrossed size={22} />
                 </span>
                 Meus pedidos
@@ -161,7 +192,7 @@ export default function PedidosView({
               transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }}
               className="inline-block"
             >
-              <Receipt className="w-8 h-8 text-red-600" />
+              <Receipt className="w-8 h-8 text-brand-600" />
             </motion.div>
             <p className="mt-3 text-zinc-600 text-sm">Carregando seus pedidos...</p>
           </div>
@@ -205,11 +236,11 @@ export default function PedidosView({
                   variants={fadeUp}
                   className="rounded-3xl border border-zinc-200 bg-white shadow-sm hover:shadow-md transition overflow-hidden"
                 >
-                  <div className="px-5 py-4 border-b border-zinc-100 bg-gradient-to-r from-white via-white to-orange-50/40">
+                  <div className="px-5 py-4 border-b border-zinc-100 bg-gradient-to-r from-white via-white to-brand-50/60">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
-                          <Receipt size={18} className="text-red-600" />
+                          <Receipt size={18} className="text-brand-600" />
                           Pedido #{pedido.id}
                         </h2>
                         <p className="text-xs text-zinc-500 flex items-center gap-1 mt-1">
@@ -257,7 +288,7 @@ export default function PedidosView({
 
                     <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 flex items-center justify-between">
                       <span className="text-sm font-extrabold text-zinc-800">Total</span>
-                      <span className="text-lg font-extrabold text-red-600">
+                      <span className="text-lg font-extrabold text-brand-600">
                         {formatBRL(pedido.total)}
                       </span>
                     </div>
@@ -283,7 +314,7 @@ export default function PedidosView({
                       {podePagar ? (
                         <button
                           onClick={() => onPay(pedido)}
-                          className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold transition"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-extrabold transition"
                         >
                           <CreditCard size={16} />
                           Pagar agora

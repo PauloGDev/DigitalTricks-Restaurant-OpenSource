@@ -67,7 +67,7 @@ const formatCurrency = (value) =>
   }).format(Number(value || 0));
 
 const inputBase =
-  "w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 outline-none transition focus:border-red-300 focus:ring-4 focus:ring-red-100";
+  "w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 outline-none transition focus:border-brand-300 focus:ring-4 focus:ring-brand-100";
 
 const cardBase =
   "rounded-3xl border border-zinc-200 bg-white shadow-sm p-4 sm:p-5";
@@ -86,7 +86,7 @@ function gerarSlug(nome = "") {
 function SectionHeader({ icon: Icon, title, description }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="h-11 w-11 rounded-2xl bg-red-600 text-white grid place-items-center shadow-[0_12px_28px_rgba(220,38,38,0.22)]">
+      <span className="h-11 w-11 rounded-2xl bg-brand-600 text-white grid place-items-center shadow-[0_12px_28px_rgba(124,92,255,0.22)]">
         <Icon className="w-5 h-5" />
       </span>
       <div>
@@ -135,7 +135,7 @@ function PreviewIfoodCard({ form }) {
 
   return (
     <div className="rounded-[28px] border border-zinc-200 bg-white shadow-sm overflow-hidden">
-      <div className="h-32 bg-gradient-to-r from-red-600 via-red-500 to-orange-400 relative">
+      <div className="h-32 bg-gradient-to-r from-brand-800 via-brand-600 to-brand-400 relative">
         <div className="absolute inset-0 bg-black/10" />
       </div>
 
@@ -589,7 +589,7 @@ export default function RestaurantPanelContent({ empresa, actions }) {
                   checked={Boolean(form.aceitaDelivery)}
                   onChange={(e) => handleChange("aceitaDelivery", e.target.checked)}
                 />
-                <Truck className="w-4 h-4 text-red-600" />
+                <Truck className="w-4 h-4 text-brand-600" />
                 Aceita delivery
               </label>
 
@@ -599,7 +599,7 @@ export default function RestaurantPanelContent({ empresa, actions }) {
                   checked={Boolean(form.aceitaRetirada)}
                   onChange={(e) => handleChange("aceitaRetirada", e.target.checked)}
                 />
-                <PackageCheck className="w-4 h-4 text-red-600" />
+                <PackageCheck className="w-4 h-4 text-brand-600" />
                 Aceita retirada
               </label>
             </div>
@@ -790,7 +790,7 @@ export default function RestaurantPanelContent({ empresa, actions }) {
               <button
                 onClick={salvar}
                 disabled={saving}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-red-600 hover:bg-red-500 disabled:opacity-70 text-white px-5 py-3 font-extrabold transition"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-600 hover:bg-brand-500 disabled:opacity-70 text-white px-5 py-3 font-extrabold transition"
               >
                 <Save className="w-4 h-4" />
                 {saving ? "Salvando..." : "Salvar alterações"}

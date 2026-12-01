@@ -247,7 +247,7 @@ const UsuarioModalEdicao = ({
             <button
               onClick={handleSave}
               disabled={loading}
-              className="flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#E5252A] to-[#ff4b4f] px-5 font-bold text-white shadow-lg transition hover:opacity-90 disabled:opacity-60"
+              className="flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 font-bold text-white shadow-lg transition hover:opacity-90 disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {loading ? "Salvando..." : "Salvar"}
@@ -274,11 +274,11 @@ const SelectField = ({ icon, value, onChange, options, isDark }) => (
     className={[
       "flex h-11 items-center gap-2 rounded-xl border px-3 transition",
       isDark
-        ? "border-white/10 bg-white/5 focus-within:border-[#E5252A]/40"
-        : "border-zinc-200 bg-white focus-within:border-red-300",
+        ? "border-white/10 bg-white/5 focus-within:border-brand-600/40"
+        : "border-zinc-200 bg-white focus-within:border-brand-400",
     ].join(" ")}
   >
-    <span className="text-[#E5252A]">{icon}</span>
+    <span className="text-brand-600">{icon}</span>
 
     <select
       value={value}
