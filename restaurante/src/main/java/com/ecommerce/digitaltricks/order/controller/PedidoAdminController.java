@@ -102,8 +102,17 @@ public class PedidoAdminController {
         status.alterarStatus(p,StatusPedido.PRONTO);
         return Map.of("pedidoId",p.getId(),"status",p.getStatus());
     }
-    @GetMapping("/historico") public Page<ObjectNode> historico(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="30") int size,Authentication auth) {
-        var v=membro(auth);return pedidos.findByEmpresaIdAndStatusInOrderByDataDesc(v.getEmpresa().getId(),PedidoWorkflow.FINAIS,pagina(page,size)).map(p->view(p,false));
+    @GetMapping("/historico") public Page<ObjectNode> historico(
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="30") int size,
+            @RequestParam(required=false) String busca, @RequestParam(required=false) StatusPedido status,
+            @RequestParam(required=false) TipoEntrega modalidade,
+            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate inicio,
+            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate fim,
+            Authentication auth) {
+        var v=membro(auth);
+        var limites=pagina(page,size);
+        var ordem=PageRequest.of(limites.getPageNumber(),limites.getPageSize(),Sort.by(Sort.Direction.DESC,"data","id"));
+        return pedidos.findAll(HistoricoPedidosFiltro.criar(v.getEmpresa().getId(),busca,status,modalidade,inicio,fim),ordem).map(p->view(p,false));
     }
     @GetMapping("/{pedidoId}/detalhes") public ObjectNode detalhes(@PathVariable Long pedidoId,Authentication auth) {
         var v=membro(auth);var p=pedido(pedidoId,v,false);var node=view(p,financeiro(v));
@@ -128,6 +137,20 @@ public class PedidoAdminController {
     }
     @PatchMapping("/{pedidoId}/enviar-entrega") public Map<String,Object> enviar(@PathVariable Long pedidoId,Authentication auth) {
         return alterar(pedidoId,new Mudanca(StatusPedido.SAIU_PARA_ENTREGA,StatusPedido.PRONTO,null),auth);
+    }
+    public record InicioEntrega(@NotNull Long entregadorId, @NotNull StatusPedido statusEsperado) {}
+    @PostMapping("/{pedidoId}/iniciar-entrega")
+    public Map<String,Object> iniciarEntrega(@PathVariable Long pedidoId, @Valid @RequestBody InicioEntrega req, Authentication auth) {
+        var v=membro(auth);var p=pedido(pedidoId,v,true);
+        if(p.getStatus()!=req.statusEsperado())
+            throw new org.springframework.dao.OptimisticLockingFailureException("Pedido atualizado por outra pessoa. Confira a fila antes de iniciar a entrega.");
+        if(p.getTipoEntrega()!=TipoEntrega.DELIVERY || p.getStatus()!=StatusPedido.PRONTO)
+            throw new IllegalArgumentException("Somente pedidos de delivery prontos podem iniciar a entrega");
+        validarEntregador(req.entregadorId(),v.getEmpresa().getId());
+        // A atribuição e a mudança de etapa usam o mesmo lock e a mesma transação.
+        atribuir(pedidoId,new Atribuicao(req.entregadorId()),auth);
+        status.alterarStatus(p,StatusPedido.SAIU_PARA_ENTREGA);
+        return Map.of("sucesso",true,"pedidoId",p.getId(),"novoStatus",p.getStatus());
     }
     @GetMapping("/entregadores") public List<Map<String,Object>> entregadores(Authentication auth) {
         var v=membro(auth);return vinculos.findByEmpresaIdAndAtivoTrue(v.getEmpresa().getId()).stream()

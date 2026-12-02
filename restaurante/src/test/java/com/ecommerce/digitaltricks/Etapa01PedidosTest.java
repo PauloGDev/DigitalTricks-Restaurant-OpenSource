@@ -97,10 +97,78 @@ class Etapa01PedidosTest {
         var history=logs.findByPedidoIdOrderByDataAsc(p.getId());assertEquals(1,history.size());assertEquals("Entregador atribuído: Equipe teste",history.getFirst().getMotivo());
         mvc.perform(get("/api/pedidos/admin/gestao").header("Authorization","Bearer "+dono)).andExpect(jsonPath("$.pedidos[0].entregadorNome").value("Equipe teste"));
     }
+    org.springframework.test.web.servlet.ResultActions iniciarEntrega(Pedido p,String token,Long entregador,StatusPedido esperado) throws Exception {
+        Map<String,Object> body=new HashMap<>();body.put("entregadorId",entregador);body.put("statusEsperado",esperado);
+        return mvc.perform(post("/api/pedidos/admin/"+p.getId()+"/iniciar-entrega").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(body)));
+    }
+    @Test void iniciarEntregaAtribuiEAvancaJuntosSemAlterarPagamento() throws Exception {
+        var p=order(TipoEntrega.DELIVERY,StatusPedido.PRONTO);
+        iniciarEntrega(p,atendente,courier,StatusPedido.PRONTO).andExpect(status().isOk()).andExpect(jsonPath("$.novoStatus").value("SAIU_PARA_ENTREGA"));
+        assertEquals(courier,p.getEntregadorUsuarioId());assertEquals(StatusPedido.SAIU_PARA_ENTREGA,p.getStatus());assertEquals(StatusPagamento.PENDENTE,p.getStatusPagamento());
+        var history=logs.findByPedidoIdOrderByDataAsc(p.getId());assertEquals(2,history.size());assertTrue(history.stream().allMatch(log->jwt.extractUsername(atendente).equals(log.getResponsavel())));
+        iniciarEntrega(p,atendente,courier,StatusPedido.PRONTO).andExpect(status().isConflict());assertEquals(2,logs.findByPedidoIdOrderByDataAsc(p.getId()).size());
+    }
+    @Test void iniciarEntregaMantemEntregadorExistenteSemDuplicarAtribuicao() throws Exception {
+        var p=order(TipoEntrega.DELIVERY,StatusPedido.PRONTO);p.setEntregadorUsuarioId(courier);pedidos.saveAndFlush(p);
+        iniciarEntrega(p,dono,courier,StatusPedido.PRONTO).andExpect(status().isOk());
+        assertEquals(courier,p.getEntregadorUsuarioId());assertEquals(1,logs.findByPedidoIdOrderByDataAsc(p.getId()).size());
+    }
+    @Test void iniciarEntregaRejeitaEntregadorAusenteExternoOuInativoSemAlterarPedido() throws Exception {
+        var p=order(TipoEntrega.DELIVERY,StatusPedido.PRONTO);
+        String token=user(outra,PapelEmpresa.ENTREGADOR);Long outroCourier=((Number)jwt.extractAllClaims(token).get("id")).longValue();
+        iniciarEntrega(p,dono,null,StatusPedido.PRONTO).andExpect(status().isBadRequest());
+        iniciarEntrega(p,dono,outroCourier,StatusPedido.PRONTO).andExpect(status().isBadRequest());
+        var u=usuarios.findById(courier).orElseThrow();u.setStatus(StatusUsuario.INATIVO);usuarios.flush();
+        iniciarEntrega(p,dono,courier,StatusPedido.PRONTO).andExpect(status().isBadRequest());
+        assertNull(p.getEntregadorUsuarioId());assertEquals(StatusPedido.PRONTO,p.getStatus());assertTrue(logs.findByPedidoIdOrderByDataAsc(p.getId()).isEmpty());
+    }
+    @Test void iniciarEntregaRejeitaOutraEmpresaEtapaDesatualizadaERetirada() throws Exception {
+        var p=order(TipoEntrega.DELIVERY,StatusPedido.EM_PREPARO);
+        iniciarEntrega(p,externo,courier,StatusPedido.EM_PREPARO).andExpect(status().isForbidden());
+        iniciarEntrega(p,dono,courier,StatusPedido.PRONTO).andExpect(status().isConflict());
+        iniciarEntrega(p,dono,courier,StatusPedido.EM_PREPARO).andExpect(status().isBadRequest());
+        var retirada=order(TipoEntrega.RETIRADA,StatusPedido.PRONTO);
+        iniciarEntrega(retirada,dono,courier,StatusPedido.PRONTO).andExpect(status().isBadRequest());
+        assertNull(p.getEntregadorUsuarioId());assertNull(retirada.getEntregadorUsuarioId());assertTrue(logs.findByPedidoIdOrderByDataAsc(p.getId()).isEmpty());
+    }
     @Test void filaSemValoresEHistoricoSoFinais() throws Exception {
         order(TipoEntrega.RETIRADA,StatusPedido.RECEBIDO);order(TipoEntrega.RETIRADA,StatusPedido.RETIRADO);order(TipoEntrega.DELIVERY,StatusPedido.CANCELADO);
         mvc.perform(get("/api/pedidos/admin/gestao").header("Authorization","Bearer "+dono)).andExpect(status().isOk()).andExpect(jsonPath("$.pedidos.length()").value(1)).andExpect(jsonPath("$.pedidos[0].total").doesNotExist()).andExpect(jsonPath("$.pedidos[0].itens[0].precoUnitario").doesNotExist());
         mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+    }
+    @Test void historicoFiltraAntesDePaginarSemVazarOutraEmpresaOuValores() throws Exception {
+        for(int i=0;i<3;i++) { var p=order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);p.setNomeCompleto("Ana da Silva");pedidos.saveAndFlush(p); }
+        order(TipoEntrega.DELIVERY,StatusPedido.RECEBIDO).setNomeCompleto("Ana da Silva");
+        var outro=order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);outro.setEmpresa(outra);outro.setNomeCompleto("Ana da Silva");pedidos.saveAndFlush(outro);
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+atendente).param("busca","  ANA  ").param("size","2").param("page","1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(3)).andExpect(jsonPath("$.totalPages").value(2))
+            .andExpect(jsonPath("$.content.length()").value(1)).andExpect(jsonPath("$.content[0].total").doesNotExist()).andExpect(jsonPath("$.content[0].itens[0].precoUnitario").doesNotExist());
+    }
+    @Test void historicoBuscaNumeroTelefoneELiterais() throws Exception {
+        var p=order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);p.setNomeCompleto("Cliente 100%_especial");p.setTelefone("(85) 99988-7766");pedidos.saveAndFlush(p);
+        order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);
+        for(String termo:List.of("#"+p.getId(),"(85) 99988-7766","100%_"))
+            mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("busca",termo)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(p.getId()));
+    }
+    @Test void historicoFiltraPeriodoInclusivoEStatusComOrdemEstavel() throws Exception {
+        var primeiro=order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);primeiro.setData(java.time.LocalDateTime.of(2026,12,1,0,0));
+        var ultimo=order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);ultimo.setData(java.time.LocalDateTime.of(2026,12,2,23,59,59));
+        var fora=order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);fora.setData(java.time.LocalDateTime.of(2026,12,3,0,0));
+        var cancelado=order(TipoEntrega.DELIVERY,StatusPedido.CANCELADO);cancelado.setData(java.time.LocalDateTime.of(2026,12,2,12,0));pedidos.flush();
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("inicio","2026-12-01").param("fim","2026-12-02").param("status","ENTREGUE"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2)).andExpect(jsonPath("$.content[0].id").value(ultimo.getId())).andExpect(jsonPath("$.content[1].id").value(primeiro.getId()));
+    }
+    @Test void historicoDistingueMesaQrPresencialERetirada() throws Exception {
+        order(TipoEntrega.MESA,StatusPedido.ENTREGUE);
+        var qr=order(TipoEntrega.RETIRADA,StatusPedido.RETIRADO);qr.setNumeroMesa(4);pedidos.saveAndFlush(qr);
+        var retirada=order(TipoEntrega.RETIRADA,StatusPedido.RETIRADO);order(TipoEntrega.DELIVERY,StatusPedido.ENTREGUE);
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("modalidade","MESA")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("modalidade","RETIRADA")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(retirada.getId()));
+    }
+    @Test void historicoRejeitaFiltrosInvalidos() throws Exception {
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("inicio","2026-12-03").param("fim","2026-12-01")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("status","EM_PREPARO")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/pedidos/admin/historico").header("Authorization","Bearer "+dono).param("busca","a".repeat(101))).andExpect(status().isBadRequest());
     }
     @Test void filaAtivaNaoTruncaEmCinquentaPedidos() throws Exception {for(int i=0;i<55;i++)order(TipoEntrega.RETIRADA,StatusPedido.RECEBIDO);mvc.perform(get("/api/pedidos/admin/gestao").header("Authorization","Bearer "+dono)).andExpect(jsonPath("$.pedidos.length()").value(55));}
     @Test void atendenteOperaMasNaoVeValoresNemRegistraCaixa() throws Exception {

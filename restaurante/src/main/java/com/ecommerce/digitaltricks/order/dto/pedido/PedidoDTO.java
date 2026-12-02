@@ -39,6 +39,6 @@ public record PedidoDTO(
         String observacao,
         /** Restaurante do pedido: o histórico do cliente usa para retomar o pagamento com a conta certa. */
         Long empresaId,
-        /** Código de acesso do pedido: presente só na resposta da criação; o navegador guarda para acompanhar e pagar sem login. */
+        /** Presente na criação ou recuperação com a chave secreta; o navegador guarda para acompanhar e pagar sem login. */
         String codigoAcesso
 ) {}

@@ -71,15 +71,26 @@ O script:
 1. compila o backend e o site;
 2. envia os dois para a VPS;
 3. faz backup do banco;
-4. troca a versão e reinicia o serviço.
+4. troca a versão e reinicia o serviço;
+5. exige HTTP 200 da API e serviço ativo antes de informar “Publicado”. Timeout, falha de conexão e HTTP 404/500 encerram com erro. A troca de versão não tem rollback automático; consulte os logs e restaure a versão anterior se necessário.
+
+O backup usa Bash com `pipefail`: falhas no `pg_dump` ou na compressão descartam o arquivo temporário, sem executar a retenção. Só um dump não vazio, com gzip íntegro, recebe o nome final. Isso não substitui um ensaio de restauração em PostgreSQL isolado.
+
+Verificação local dos scripts (usa substitutos para `pg_dump` e HTTP, sem acessar a VPS):
+
+```sh
+bash deploy/testes.sh
+```
 
 Se a versão trouxer arquivos em `restaurante/migrations/`, aplique-os antes, com backup:
 
 ```sh
-sudo -u postgres psql -d geste < ARQUIVO.sql
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d geste < ARQUIVO.sql
 ```
 
 Num banco novo, as tabelas são criadas automaticamente.
+
+A migração `20261205_confirmacao_idempotente.sql` adiciona o hash de conteúdo e a unicidade da chave de confirmação. Ela preserva pedidos anteriores. O checkout envia `X-Pedido-Requisicao`; repetir essa chave recupera o mesmo pedido, e alterar os dados de uma confirmação já gravada retorna HTTP 409. A recuperação usa `GET /api/public/restaurantes/{slug}/confirmacao` com o mesmo cabeçalho. A chave é secreta: não deve ir na URL ou nos logs; o banco guarda apenas hashes. Integrações antigas que não enviam esse cabeçalho continuam funcionando, mas não têm essa garantia contra repetição.
 
 **Primeiro acesso:** o primeiro restaurante é criado em **Quero ser parceiro** (`/dashboard/register`). Em produção não há dados nem contas de exemplo.
 

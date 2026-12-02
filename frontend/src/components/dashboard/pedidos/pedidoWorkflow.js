@@ -38,3 +38,16 @@ export function deliveryLabel(order) {
 }
 export const money = value => value == null ? '—' : new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(Number(value));
 export const dateTime = value => value ? new Date(value).toLocaleString('pt-BR') : '—';
+
+export function filterOrders(orders, search = '', modality = '') {
+  const term = search.trim().toLocaleLowerCase('pt-BR');
+  const digits = term.replace(/\D/g, '');
+  return orders.filter(order => {
+    const atTable = order.tipoEntrega === 'MESA' || Number(order.numeroMesa) > 0;
+    if (modality === 'MESA' && !atTable) return false;
+    if (modality && modality !== 'MESA' && (order.tipoEntrega !== modality || (modality === 'RETIRADA' && atTable))) return false;
+    return !term || String(order.id) === term.replace(/^#/, '') ||
+      (order.nomeCompleto || '').toLocaleLowerCase('pt-BR').includes(term) ||
+      (digits.length >= 3 && (order.telefone || '').replace(/\D/g, '').includes(digits));
+  });
+}

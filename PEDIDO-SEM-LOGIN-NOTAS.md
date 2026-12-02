@@ -1,6 +1,15 @@
 # Pedido sem login: notas para retomar (01/12/2026)
 
-## WhatsApp em segundo plano e confirmação de pedido (02/12/2026, não commitado)
+## Integridade do checkout e publicação (02/12/2026, alterações locais sem commit)
+
+- Visitante não recebe nem usa automaticamente o e-mail privado da conta encontrada pelo telefone. Para pedidos antigos, o pagamento pode consultar o perfil somente quando o dono está autenticado e o pedido está vinculado.
+- O checkout persiste uma chave aleatória de confirmação antes de enviar. Repetições retornam o mesmo pedido; alteração do formulário após gravação retorna conflito e o navegador recupera o original. Ao recarregar, consulta a confirmação pendente. O código de acesso é salvo antes de descartar a chave; o banco guarda apenas hashes.
+- Nova migração: `restaurante/migrations/20261205_confirmacao_idempotente.sql`. API e limites de compatibilidade estão em `DEPLOY-VPS.md`.
+- Backup descarta arquivo parcial ou vazio e só executa retenção após sucesso. Publicação exige HTTP 200 e serviço ativo, sem rollback automático.
+- Validação: backend **117/117**, frontend **31/31**, scripts **7/7**, build aprovado. Concorrência testada com cliente novo e existente. Migração testada em H2; restore real em PostgreSQL continua pendente.
+- O usuário confirmou ausência de ambiente externo de testes e pediu concluir localmente. Mercado Pago, WhatsApp e geocodificação real não foram homologados; nada foi publicado na VPS.
+
+## WhatsApp em segundo plano e confirmação de pedido (02/12/2026, commit 6b4223c)
 
 - **Confirmação de pedido** (`ConfirmacaoPedidoWhatsApp`):
   - saiu da criação do pedido: é enviada depois de o pedido ser gravado (`@TransactionalEventListener(AFTER_COMMIT)`), na fila `filaAvisosWhatsapp`;

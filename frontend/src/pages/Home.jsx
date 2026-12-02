@@ -3,6 +3,9 @@ import PageTitle from "../context/PageTitle";
 import PricingCard from "../components/home/PricingCard";
 import FAQItem from "../components/home/FAQItem";
 import HeroHome from "../components/home/HeroHome";
+import MobileDetails from "../components/home/MobileDetails";
+import ContactInvite from "../components/home/ContactInvite";
+import BeforeAfterCarousel from "../components/home/BeforeAfterCarousel";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -141,7 +144,7 @@ const Home = () => {
     {
       Icon: ShoppingCart,
       title: "Vender",
-      text: "Um cardápio que abre rápido no celular, mostra fotos grandes e deixa o cliente pedir em poucos toques, sem criar conta.",
+        text: "Receba pedidos pelo cardápio online, sem comissão e sem exigir conta do cliente.",
       points: [
         "Cardápio com fotos, variações e adicionais",
         "Ofertas, cupons e programa de fidelidade",
@@ -152,7 +155,7 @@ const Home = () => {
     {
       Icon: MessageCircle,
       title: "Atender",
-      text: "Seu WhatsApp responde na hora com o link do cardápio, e a equipe assume a conversa quando o cliente precisa de uma pessoa.",
+      text: "Responda pelo WhatsApp e reúna as conversas com seus clientes no painel.",
       destaque: true,
       points: [
         "Bot que envia o link para pedir",
@@ -164,7 +167,7 @@ const Home = () => {
     {
       Icon: LayoutDashboard,
       title: "Gerenciar",
-      text: "Todos os pedidos num só painel, da chegada à entrega, com números que mostram o que vende.",
+      text: "Organize os pedidos da chegada à entrega e acompanhe suas vendas.",
       points: [
         "Painel em tempo real com alerta sonoro",
         "Tela da cozinha (modo TV)",
@@ -182,18 +185,21 @@ const Home = () => {
     {
       Icon: Store,
       title: "Monte seu cardápio",
+      mobileText: "Adicione produtos, fotos e preços. Compartilhe seu link no WhatsApp, Instagram e nas mesas.",
       text: "Cadastre produtos com foto, preço, variações e adicionais. Em minutos, seu restaurante tem um link próprio para divulgar no Instagram, no WhatsApp e nas mesas.",
       img: "/images/home/sushi-flutuando.webp",
     },
     {
       Icon: ShoppingCart,
       title: "O cliente pede sem complicação",
+      mobileText: "Ele escolhe, confere o total e pede pelo celular. Sem baixar app ou criar conta.",
       text: "Ele escolhe os itens, informa nome e telefone, escolhe entrega, retirada ou mesa e vê o total antes de confirmar. Sem baixar app e sem criar conta.",
       img: "/images/home/pizza-fatia.webp",
     },
     {
       Icon: UtensilsCrossed,
       title: "Sua equipe prepara e entrega",
+      mobileText: "O pedido chega com aviso na cozinha. A equipe acompanha tudo até a entrega.",
       text: "O pedido aparece na hora no painel e na tela da cozinha, com som de aviso. Cada etapa fica registrada até a entrega.",
       img: "/images/home/burger-bacon.webp",
     },
@@ -511,7 +517,7 @@ const Home = () => {
 
       {/* ==================== TIPOS DE RESTAURANTE ==================== */}
       <section className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-12">
+        <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12 lg:px-12">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="home-eyebrow">Para qualquer tipo de restaurante</span>
@@ -521,14 +527,22 @@ const Home = () => {
               Um cardápio que se adapta ao seu jeito de vender: delivery, retirada, mesa ou balcão.
             </p>
           </div>
-          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {restaurantTypes.map(({ Icon, label }) => (
-              <li key={label} className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-canvas px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-700 shadow-sm"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                {label}
-              </li>
-            ))}
-          </ul>
+          <div className="home-types-carousel mt-5 sm:mt-8">
+            <div className="home-types-window overflow-hidden">
+              <div className="home-types-track">
+                {[0, 1].map(copia => (
+                  <ul key={copia} className="home-types-group" aria-label={copia === 0 ? "Tipos de restaurante" : undefined} aria-hidden={copia === 1 ? true : undefined}>
+                    {restaurantTypes.map(({ Icon, label }) => (
+                      <li key={label} className="flex min-w-[180px] shrink-0 items-center gap-2 whitespace-nowrap sm:min-w-[220px] sm:gap-3 rounded-2xl border border-zinc-200 bg-canvas px-4 py-3 text-sm font-bold text-ink">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-700 shadow-sm"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -544,30 +558,32 @@ const Home = () => {
               O cardápio vende, o WhatsApp atende e o painel organiza. E o contato de quem compra fica com você, não com o marketplace.
             </p>
           </div>
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
+          <div className="mt-6 grid gap-3 sm:mt-12 sm:gap-4 lg:grid-cols-3">
             {pilares.map(({ Icon, title, text, points, destaque }) => (
               <article
                 key={title}
                 className={[
-                  "flex flex-col overflow-hidden rounded-[32px] border",
+                  "home-pillar flex flex-col overflow-hidden rounded-2xl border sm:rounded-[32px]",
                   destaque ? "border-white/10 bg-ink text-white" : "border-zinc-200 bg-white text-ink",
                 ].join(" ")}
               >
-                <div className="flex flex-1 flex-col p-6 sm:p-7">
+                <div className="flex flex-1 flex-col p-4 sm:p-7">
                   <div className="flex items-center gap-3">
                     <span className={`grid h-11 w-11 place-items-center rounded-2xl ${destaque ? "bg-white/10 text-brand-300" : "bg-brand-100 text-brand-700"}`}>
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h3 className="text-2xl font-extrabold tracking-tight">{title}</h3>
+                    <h3 className="text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h3>
                   </div>
                   <p className={`mt-4 text-sm leading-6 ${destaque ? "text-white/70" : "text-zinc-600"}`}>{text}</p>
-                  <ul className="mt-5 grid gap-2.5">
+                  <MobileDetails>
+                  <ul className="mt-2 grid gap-2.5 sm:mt-5">
                     {points.map((p) => (
                       <li key={p} className={`flex items-start gap-2 text-sm ${destaque ? "text-white/85" : "text-zinc-700"}`}>
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-500" /> {p}
                       </li>
                     ))}
                   </ul>
+                  </MobileDetails>
                 </div>
               </article>
             ))}
@@ -578,7 +594,7 @@ const Home = () => {
         <section id="mesa">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             {/* Ilustração: QR Code da mesa e o celular com o cardápio */}
-            <div aria-hidden className="relative mx-auto w-full max-w-lg py-6 lg:order-1">
+            <div aria-hidden className="relative mx-auto hidden w-full max-w-lg py-6 sm:block lg:order-1">
               <div className="absolute inset-x-6 inset-y-10 rounded-[48px] bg-gradient-to-br from-brand-100 via-brand-50 to-[#fff1e4]" />
 
               {/* Display de mesa */}
@@ -658,17 +674,17 @@ const Home = () => {
             <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Do cardápio à cozinha em três passos</h2>
             <p className="mt-4 text-base leading-7 text-zinc-600">Simples para quem pede. Organizado para quem prepara.</p>
           </div>
-          <div className="mt-12 space-y-12 lg:space-y-6">
-            {passos.map(({ Icon, title, text, img }, i) => (
-              <article key={title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-                <div className={`relative ${i % 2 ? "lg:order-2" : ""}`}>
+          <div className="home-steps mt-6 space-y-4 sm:mt-12 sm:space-y-12 lg:space-y-6">
+            {passos.map(({ Icon, title, text, mobileText, img }, i) => (
+              <article key={title} className="home-step grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+                <div className={`home-step-photo relative ${i % 2 ? "lg:order-2" : ""}`}>
                   <img src={img} alt={title} loading="lazy" decoding="async" className="mx-auto aspect-[4/3] w-full max-w-xl rounded-[32px] object-cover shadow-card" />
-                  <span aria-hidden className="absolute -top-4 left-4 grid h-14 w-14 place-items-center rounded-2xl bg-ink text-xl font-extrabold text-white shadow-lg sm:left-6">{i + 1}</span>
+                  <span className="home-step-number absolute -top-4 left-4 grid h-14 w-14 place-items-center rounded-2xl bg-ink text-xl font-extrabold text-white shadow-lg sm:left-6"><span className="sm:hidden">Passo {String(i + 1).padStart(2, "0")}</span><span className="hidden sm:inline" aria-hidden="true">{i + 1}</span></span>
                 </div>
-                <div className="max-w-lg">
-                  <span className="inline-flex rounded-2xl bg-brand-100 p-3 text-brand-700"><Icon size={24} aria-hidden="true" /></span>
+                <div className="home-step-copy max-w-lg">
+                  <span className="home-step-icon inline-flex rounded-2xl bg-brand-100 p-3 text-brand-700"><Icon size={24} aria-hidden="true" /></span>
                   <h3 className="mt-5 text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h3>
-                  <p className="mt-3 text-base leading-7 text-zinc-600">{text}</p>
+                  <p className="mt-3 text-base leading-7 text-zinc-600"><span className="sm:hidden">{mobileText}</span><span className="hidden sm:inline">{text}</span></p>
                 </div>
               </article>
             ))}
@@ -686,7 +702,7 @@ const Home = () => {
               Foto grande, descrição clara e preço sempre certo. Mude preços e ofertas na hora, sem reimprimir nada, e o cardápio atualiza em todos os celulares.
             </p>
           </div>
-          <div className="mt-10 grid auto-rows-[160px] grid-cols-2 gap-4 sm:auto-rows-[200px] lg:grid-cols-4">
+          <div className="mt-6 grid auto-rows-[120px] grid-cols-2 gap-2 sm:mt-10 sm:auto-rows-[200px] sm:gap-4 lg:grid-cols-4">
             {galeria.map((g) => (
               <figure key={g.img} className={`group relative overflow-hidden rounded-[28px] bg-zinc-900 ${g.classe}`}>
                 <img src={g.img} alt={g.label} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -707,7 +723,7 @@ const Home = () => {
             <h2 className="mt-4 text-2xl font-extrabold text-ink sm:text-3xl">Sem a Geste e com a Geste</h2>
             <p className="mt-2 text-sm leading-7 text-zinc-600 sm:text-base">A mesma mensagem, às 19:42 de uma sexta-feira. Dois finais diferentes.</p>
           </div>
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <BeforeAfterCarousel>
             {/* Sem a Geste */}
             <article className="flex flex-col rounded-[32px] border border-zinc-200 bg-zinc-100/70 p-5 sm:p-7">
               <div className="flex items-center gap-3">
@@ -717,7 +733,8 @@ const Home = () => {
                   <p className="text-sm text-zinc-500">Ninguém viu a mensagem a tempo, e o cliente foi embora.</p>
                 </div>
               </div>
-              <Conversa status="visto por último hoje às 18:10" mensagens={conversaSemGeste} className="mt-6 shadow-none" />
+              <Conversa status="visto por último hoje às 18:10" mensagens={conversaSemGeste} className="home-comparison-chat mt-4 shadow-none sm:mt-6" />
+              <MobileDetails label="O que seu restaurante perde">
               <ul className="mt-auto grid gap-2.5 pt-6">
                 {antesDepois.map((linha) => (
                   <li key={linha.sem} className="flex items-start gap-2.5 text-sm text-zinc-600">
@@ -725,6 +742,7 @@ const Home = () => {
                   </li>
                 ))}
               </ul>
+              </MobileDetails>
             </article>
 
             {/* Com a Geste */}
@@ -736,7 +754,8 @@ const Home = () => {
                   <p className="text-sm text-zinc-500">Resposta na hora, pedido completo e pago em 4 minutos.</p>
                 </div>
               </div>
-              <Conversa mensagens={conversaComGeste} className="mt-6" />
+              <Conversa mensagens={conversaComGeste} className="home-comparison-chat mt-4 sm:mt-6" />
+              <MobileDetails label="O que muda com a Geste">
               <ul className="mt-auto grid gap-2.5 pt-6">
                 {antesDepois.map((linha) => (
                   <li key={linha.com} className="flex items-start gap-2.5 text-sm font-semibold text-ink">
@@ -744,8 +763,9 @@ const Home = () => {
                   </li>
                 ))}
               </ul>
+              </MobileDetails>
             </article>
-          </div>
+          </BeforeAfterCarousel>
         </section>
 
         {/* ==================== COMPARATIVO ==================== */}
@@ -830,7 +850,7 @@ const Home = () => {
             </div>
             <div className="relative mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {operacao.map(({ Icon, area, text }) => (
-                <div key={area} className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+                <div key={area} className="home-operation-card rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
                   <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><Icon className="h-5 w-5 text-brand-300" aria-hidden="true" /></span>
                   <h3 className="mt-4 text-base font-bold">{area}</h3>
                   <p className="mt-1.5 text-sm leading-6 text-white/65">{text}</p>
@@ -852,20 +872,22 @@ const Home = () => {
 
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (
-              <div key={f.label} className="rounded-[32px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-[0_14px_40px_rgba(0,0,0,0.06)] sm:p-6">
+              <div key={f.label} className="home-feature rounded-[32px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-[0_14px_40px_rgba(0,0,0,0.06)] sm:p-6">
                 <div className="flex items-center gap-3 text-sm font-semibold text-brand-700">
                   <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-100"><f.icon className="h-5 w-5" aria-hidden="true" /></span>
                   {f.label}
                 </div>
                 <h3 className="mt-3 text-lg font-bold text-ink">{f.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-zinc-600">{f.desc}</p>
-                <div className="mt-4 grid gap-2">
+                <MobileDetails>
+                <div className="mt-2 grid gap-2 sm:mt-4">
                   {f.points.map((p) => (
                     <div key={p} className="flex items-center gap-2 text-sm text-zinc-700">
                       <Check className="h-4 w-4 shrink-0 text-brand-500" /> {p}
                     </div>
                   ))}
                 </div>
+                </MobileDetails>
               </div>
             ))}
           </div>
@@ -1140,6 +1162,7 @@ const Home = () => {
           </div>
         </section>
       </main>
+      <ContactInvite />
     </div>
   );
 };

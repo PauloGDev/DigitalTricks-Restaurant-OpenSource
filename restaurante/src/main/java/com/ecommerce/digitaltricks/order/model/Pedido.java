@@ -31,6 +31,12 @@ public class Pedido {
     public String getChaveLancamento() { return chaveLancamento; }
     public void setChaveLancamento(String value) { chaveLancamento = value; }
 
+    /** Hash do corpo e da conta da confirmação; impede reutilizar a tentativa para outro pedido. */
+    @Column(length = 64)
+    private String conteudoConfirmacaoHash;
+    public String getConteudoConfirmacaoHash() { return conteudoConfirmacaoHash; }
+    public void setConteudoConfirmacaoHash(String value) { conteudoConfirmacaoHash = value; }
+
     /** SHA-256 do código de acesso entregue uma única vez ao navegador que fez o pedido (acompanhar/pagar sem login). */
     @Column(length = 64)
     private String acessoTokenHash;

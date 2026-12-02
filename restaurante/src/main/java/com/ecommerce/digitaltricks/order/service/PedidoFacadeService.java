@@ -384,6 +384,12 @@ public class PedidoFacadeService {
      */
     @Transactional
     public PedidoDTO criarPedido(Cliente clienteLogado, Empresa empresa, PedidoRequestDTO pedidoRequest) {
+        return criarPedidoConfirmado(clienteLogado, empresa, pedidoRequest, null, null, null);
+    }
+
+    @Transactional
+    public PedidoDTO criarPedidoConfirmado(Cliente clienteLogado, Empresa empresa, PedidoRequestDTO pedidoRequest,
+                                           String chaveConfirmacao, String conteudoHash, String codigoConfirmacao) {
         if (pedidoRequest == null) throw new IllegalArgumentException("Body do pedido está vazio.");
         agenda.validar(empresa, pedidoRequest.agendadoPara(), java.time.Instant.now());
         validarFormaPagamentoNaEntrega(empresa, pedidoRequest);
@@ -399,7 +405,8 @@ public class PedidoFacadeService {
         String nomeCompleto = autenticado || pedidoRequest.cliente() == null ? perfil.getNomeCompleto() : pedidoRequest.cliente().nome().trim();
         String telefone = perfil.getTelefone() != null ? perfil.getTelefone() : cliente.getTelefone();
         String emailInformado = pedidoRequest.cliente() != null ? pedidoRequest.cliente().email() : null;
-        String email = emailInformado != null && !emailInformado.isBlank() ? emailInformado.trim() : perfil.getEmail();
+        String email = emailInformado != null && !emailInformado.isBlank() ? emailInformado.trim()
+                : (autenticado ? perfil.getEmail() : null);
 
         if (nomeCompleto == null || nomeCompleto.isBlank()) {
             throw new IllegalArgumentException("Nome obrigatório");
@@ -552,8 +559,11 @@ public class PedidoFacadeService {
 
         // Código de acesso: o navegador que fez o pedido acompanha e paga sem login. Só o hash fica no banco.
         byte[] bytesCodigo = new byte[24]; ALEATORIO.nextBytes(bytesCodigo);
-        String codigoAcesso = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytesCodigo);
+        String codigoAcesso = codigoConfirmacao != null ? codigoConfirmacao
+                : java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytesCodigo);
         pedido.setAcessoTokenHash(sha256(codigoAcesso));
+        pedido.setChaveLancamento(chaveConfirmacao);
+        pedido.setConteudoConfirmacaoHash(conteudoHash);
         pedido.setVinculadoAConta(autenticado);
 
         Pedido salvo = pedidoRepository.save(pedido);
@@ -586,7 +596,7 @@ public class PedidoFacadeService {
 
     public PedidoDTO toDTO(Pedido pedido) { return toDTO(pedido, null); }
 
-    /** codigoAcesso só vai na resposta da criação do pedido (é mostrado uma única vez). */
+    /** Código entregue na criação ou recuperação mediante a chave secreta da confirmação. */
     public PedidoDTO toDTO(Pedido pedido, String codigoAcesso) {
         return new PedidoDTO(
                 pedido.getId(),

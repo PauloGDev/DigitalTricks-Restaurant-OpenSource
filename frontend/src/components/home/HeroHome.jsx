@@ -53,10 +53,10 @@ const HeroHome = () => {
       />
       <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-[760px] w-[760px] -translate-x-1/2 translate-y-1/3 rounded-full bg-[radial-gradient(circle,rgba(255,140,60,0.30),transparent_62%)]" />
 
-      <div className="relative mx-auto max-w-7xl px-4 pt-32 text-center sm:px-6 sm:pt-40 lg:px-12">
+      <div className="relative mx-auto max-w-7xl px-4 pt-24 text-center sm:px-6 sm:pt-40 lg:px-12">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/55 sm:text-sm">Sistema para delivery e restaurante</p>
 
-        <h1 className="mx-auto mt-4 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[60px]">
+        <h1 className="mx-auto mt-3 max-w-4xl text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[60px]">
           <span className="bg-gradient-to-r from-brand-300 to-[#ffb36b] bg-clip-text text-transparent">O cardápio digital</span> mais completo.
         </h1>
 
@@ -64,7 +64,7 @@ const HeroHome = () => {
           Pedidos no delivery, na retirada e na mesa pelo QR Code, sem pagar comissão.
         </p>
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-5 flex justify-center sm:mt-8">
           <Link
             to="/dashboard/register"
             className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3.5 text-base font-semibold text-white transition-all hover:shadow-[0_14px_35px_rgba(124,92,255,0.35)]"
@@ -75,7 +75,7 @@ const HeroHome = () => {
         </div>
 
         {/* Palco do prato: a borda de baixo do hero corta o prato */}
-        <div className="relative mx-auto mt-12 h-[260px] sm:mt-14 sm:h-[360px] lg:h-[380px]">
+        <div className="relative mx-auto mt-6 h-[180px] sm:mt-14 sm:h-[360px] lg:h-[380px]">
           {/* Arcos */}
           <div aria-hidden className="pointer-events-none absolute left-1/2 top-[8%] h-[640px] w-[640px] -translate-x-1/2 rounded-full border border-white/10 sm:h-[900px] sm:w-[900px] lg:h-[1040px] lg:w-[1040px]" />
           <div aria-hidden className="pointer-events-none absolute left-1/2 top-[26%] h-[420px] w-[420px] -translate-x-1/2 rounded-full border border-dashed border-white/10 sm:h-[620px] sm:w-[620px] lg:h-[720px] lg:w-[720px]" />
@@ -103,7 +103,7 @@ const HeroHome = () => {
           ))}
 
           {/* Pratos empilhados: só o ativo aparece */}
-          <div className="absolute left-1/2 top-0 aspect-square w-[300px] -translate-x-1/2 sm:w-[480px] lg:w-[580px]">
+          <div className="absolute left-1/2 top-0 aspect-square w-[230px] -translate-x-1/2 sm:w-[480px] lg:w-[580px]">
             <div aria-hidden className="absolute inset-[12%] translate-y-[8%] rounded-full bg-black/60 blur-3xl" />
             {PRATOS.map((p, i) => {
               const visivel = i === ativo;

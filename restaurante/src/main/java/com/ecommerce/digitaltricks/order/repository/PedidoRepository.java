@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+public interface PedidoRepository extends JpaRepository<Pedido, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Pedido> {
     List<Pedido> findByEmpresaIdAndStatusOrderByDataAsc(Long empresaId, StatusPedido status);
     Optional<Pedido> findByChaveLancamento(String chaveLancamento);
 

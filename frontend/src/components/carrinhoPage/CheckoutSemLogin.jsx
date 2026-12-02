@@ -1,4 +1,5 @@
 import { guardarEndereco as guardarNaAgenda, listarEnderecos } from "../../utils/agendaLocal.js";
+import { lerConfirmacao, obterConfirmacao, concluirConfirmacao, recuperarConfirmacao, enviarConfirmacao } from '../../utils/confirmacaoPedido.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -129,6 +130,19 @@ export default function CheckoutSemLogin() {
   const itens = carrinho?.itens || [];
   const { tipoPagamento = '', metodo = null } = FORMAS_PAGAMENTO[forma] || {};
   const formas = formasDisponiveis(online, empresa || {});
+
+  useEffect(() => {
+    let ativo = true;
+    trava.current = true; setOcupado(true);
+    (async () => {
+      const chave = lerConfirmacao(slug);
+      if (!chave) return;
+      const pedido = await recuperarConfirmacao(apiFetch, API_BASE_URL, slug, chave);
+      if (ativo && pedido) await finalizar(pedido, chave, null);
+    })().catch(() => { if (ativo) setAviso('Há uma confirmação pendente. Ao confirmar novamente, recuperaremos o pedido se ele já foi recebido.'); })
+      .finally(() => { if (ativo) { trava.current = false; setOcupado(false); } });
+    return () => { ativo = false; };
+  }, [slug]);
 
   useEffect(() => {
     let ativo = true;
@@ -266,6 +280,14 @@ export default function CheckoutSemLogin() {
     } catch (e) { setErro(e.message); }
   }
 
+  async function finalizar(criado, chave, convite) {
+    const persistido = salvarPedidoLocal(criado, slug);
+    await limparCarrinho(slug);
+    if (payload.cupomCodigo && payload.cupomCodigo === lerCupomPendente(slug)) limparCupomPendente(slug);
+    if (persistido) concluirConfirmacao(slug, chave);
+    navigate(`/pedidos-local/${criado.id}`, { replace: true, state: { pedido: criado, restaurante: slug, armazenamentoIndisponivel: !persistido, convite } });
+  }
+
   async function confirmar() {
     if (trava.current || !revisado || calculando) return;
     const problema = etapaComErro(dados) || (erroAgendamento() ? { etapa: 1, erro: erroAgendamento() } : null);
@@ -274,15 +296,13 @@ export default function CheckoutSemLogin() {
     const convite = convitePosPedido(cliente, !!token);
     let criado;
     try {
-      criado = await apiFetch(`${API_BASE_URL}/restaurantes/${slug}/pedidos`, { method: 'POST', headers, body: assinatura }).then(respostaJson);
-      const persistido = salvarPedidoLocal(criado, slug);
+      const chave = await obterConfirmacao(slug);
+      criado = await enviarConfirmacao(apiFetch, API_BASE_URL, slug, chave, headers, assinatura);
       salvarLocal('cliente', cliente);
-      await limparCarrinho(slug);
-      if (payload.cupomCodigo && payload.cupomCodigo === lerCupomPendente(slug)) limparCupomPendente(slug);
-      navigate(`/pedidos-local/${criado.id}`, { replace: true, state: { pedido: criado, restaurante: slug, armazenamentoIndisponivel: !persistido, convite } });
+      await finalizar(criado, chave, convite);
     } catch (e) {
       if (criado) { navigate(`/pedidos-local/${criado.id}`, { replace: true, state: { pedido: criado, restaurante: slug, armazenamentoIndisponivel: true, convite } }); return; }
-      setErro(`${e.message} Se a conexão caiu durante a confirmação, confira com o restaurante antes de repetir.`);
+      setErro(`${e.message} Você pode tentar confirmar novamente: a mesma tentativa recupera o pedido já recebido.`);
     } finally { trava.current = false; setOcupado(false); }
   }
 

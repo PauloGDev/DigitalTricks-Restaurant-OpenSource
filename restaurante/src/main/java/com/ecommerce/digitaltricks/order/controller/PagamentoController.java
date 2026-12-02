@@ -95,6 +95,15 @@ public class PagamentoController {
         return null;
     }
 
+    private static String emailPagador(Pedido pedido, Authentication auth) {
+        if (pedido.getEmail() != null && !pedido.getEmail().isBlank()) return pedido.getEmail();
+        // Compatibilidade com pedidos antigos: somente o dono autenticado pode usar o perfil.
+        boolean dono = auth != null && auth.isAuthenticated() && pedido.isVinculadoAConta()
+                && auth.getAuthorities().stream().anyMatch(a -> "ROLE_CLIENTE".equals(a.getAuthority()))
+                && pedido.getCliente() != null && auth.getName().equals(pedido.getCliente().getTelefone());
+        return dono && pedido.getCliente().getPerfil() != null ? pedido.getCliente().getPerfil().getEmail() : null;
+    }
+
     @PostMapping("/{pedidoId}/pix")
     @Transactional
     public ResponseEntity<?> pagarPix(
@@ -121,8 +130,7 @@ public class PagamentoController {
         }
 
         // Dados do pagador vêm do próprio pedido (vale para quem pediu sem login).
-        String emailPagador = pedido.getEmail() != null && !pedido.getEmail().isBlank() ? pedido.getEmail()
-                : (pedido.getCliente() != null && pedido.getCliente().getPerfil() != null ? pedido.getCliente().getPerfil().getEmail() : null);
+        String emailPagador = emailPagador(pedido, auth);
         if (emailPagador == null || !emailPagador.contains("@")) return erro(400, "Informe um e-mail para pagar online.");
 
         String cpf = pedido.getCpf();
@@ -212,8 +220,7 @@ public class PagamentoController {
         boolean isDebito = "debit_card".equalsIgnoreCase(cartao.paymentTypeId());
 
         // Dados do pagador vêm do próprio pedido (vale para quem pediu sem login).
-        String emailPagador = pedido.getEmail() != null && !pedido.getEmail().isBlank() ? pedido.getEmail()
-                : (pedido.getCliente() != null && pedido.getCliente().getPerfil() != null ? pedido.getCliente().getPerfil().getEmail() : null);
+        String emailPagador = emailPagador(pedido, auth);
         if (emailPagador == null || !emailPagador.contains("@")) return erro(400, "Informe um e-mail para pagar online.");
 
         // CPF real: o do formulário do cartão tem prioridade; senão, o do pedido. Nunca um valor fictício.

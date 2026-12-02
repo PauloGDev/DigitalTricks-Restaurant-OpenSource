@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
+import MobileDetails from "./MobileDetails";
 import { Check } from "lucide-react";
 
 const PricingCard = ({ plan }) => {
   return (
     <div
       className={[
-        "flex flex-col rounded-[32px] p-6 sm:p-7 border transition-all duration-300",
+        "flex flex-col rounded-2xl p-4 sm:rounded-[32px] sm:p-7 border transition-all duration-300",
         plan.highlight
           ? "bg-ink border-white/10 text-white shadow-[0_20px_60px_rgba(0,0,0,0.20)]"
           : "bg-white border-zinc-200 text-ink",
@@ -33,7 +34,9 @@ const PricingCard = ({ plan }) => {
         </span>
       </div>
 
-      <div className="mt-6 grid flex-1 content-start gap-3">
+      <div className="mt-3 flex-1 sm:mt-6">
+        <MobileDetails label="Ver tudo que está incluído">
+        <div className="grid gap-2 sm:gap-3">
         {plan.features.map((feature) => (
           <div key={feature} className="flex items-start gap-3">
             <div
@@ -53,12 +56,14 @@ const PricingCard = ({ plan }) => {
             </span>
           </div>
         ))}
+        </div>
+        </MobileDetails>
       </div>
 
       <Link
         to="/dashboard/register"
         className={[
-          "mt-8 inline-flex w-full items-center justify-center px-5 py-3 min-h-12 rounded-full font-semibold transition-all",
+          "mt-4 sm:mt-8 inline-flex w-full items-center justify-center px-5 py-3 min-h-12 rounded-full font-semibold transition-all",
           plan.highlight
             ? "bg-gradient-to-r from-brand-600 to-brand-700 text-white hover:shadow-[0_14px_35px_rgba(124,92,255,0.25)]"
             : "bg-ink text-white hover:bg-black",

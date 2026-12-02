@@ -7,6 +7,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** A migração preserva o endereço dos pedidos antigos e apaga só a agenda de endereços dos clientes. */
 class PedidoSemLoginMigracaoTest {
+    @Test void confirmacaoAdicionaHashesPreservaHistoricoEImpedeChavesDuplicadas() throws Exception {
+        Path file = Path.of("migrations/20261205_confirmacao_idempotente.sql");
+        if (!Files.exists(file)) file = Path.of("restaurante").resolve(file);
+        String sql = Files.readString(file);
+        try (var db = DriverManager.getConnection("jdbc:h2:mem:migracao_confirmacao;MODE=PostgreSQL", "sa", ""); var s = db.createStatement()) {
+            s.execute("create table pedido(id bigint primary key)");
+            s.execute("insert into pedido values(1),(2)");
+            for (int run = 0; run < 2; run++) for (String st : sql.split(";")) if (!st.replaceAll("(?m)^\\s*--.*$", "").isBlank()) s.execute(st);
+            try (var r = s.executeQuery("select count(*) from pedido where chave_lancamento is null and conteudo_confirmacao_hash is null")) {
+                r.next(); assertEquals(2, r.getInt(1));
+            }
+            s.execute("update pedido set chave_lancamento='checkout:hash' where id=1");
+            assertThrows(java.sql.SQLException.class, () -> s.execute("update pedido set chave_lancamento='checkout:hash' where id=2"));
+        }
+    }
+
     @Test void apagaAgendaMasMantemEnderecoDosPedidos() throws Exception {
         Path file = Path.of("migrations/20261201_pedido_sem_login.sql");
         if (!Files.exists(file)) file = Path.of("restaurante").resolve(file);

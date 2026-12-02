@@ -2,22 +2,49 @@
 
 Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as demais pendências, com estilo e cores baseados em `H:\Arquivos_Tricks\Servicos\Digital Tricks\public_html` (site da Digital Tricks).
 
+## Próximo ajuste solicitado — cabeçalho do dashboard
+
+Pedido do usuário em 02/12/2026, para depois da publicação: readaptar os layouts e remover redundâncias do cabeçalho. O título da seção, os ícones repetidos e o texto **Operação ao vivo** são desnecessários. Reorganizar também as notificações para manter a função sem repetir informações do conteúdo. Esta solicitação fica registrada; não faz parte da publicação atual.
+
+## Contato com cliente pelo pedido — 02/12/2026
+
+Atalho de WhatsApp nos cards de todas as etapas, nos detalhes (inclusive histórico) e na conferência de saída para entrega. Abre nova aba com mensagem sobre o número do pedido; o operador revisa e envia. Não realiza envio automático. Contato indisponível quando falta telefone válido. Telefones nacionais recebem DDI 55 sem duplicar o prefixo; internacionais explícitos são preservados. Cliente e telefone continuam sem texto visível nos cards de aceite/preparo. Validação: 37 testes de frontend e build aprovados. Alteração local, sem publicação.
+
+## Refinamento dos cards e saída para entrega — 02/12/2026
+
+- Aceite/preparo sem contato ou endereço nos cards. Prontos/em rota exibem destinatário, telefone e endereço, incluindo complemento e CEP.
+- Ícone e modalidade ao lado do número. Produtos em 16 px; variações, adicionais, remoções e observações em 14 px. Seleções completas e observação geral visíveis na fila.
+- Iniciar entrega sempre abre conferência com seleção de entregador ativo, destino, contato, itens, observações e pagamento/troco conforme as permissões existentes. Entregador já atribuído vem selecionado, quando ainda ativo.
+- Novo `POST /api/pedidos/admin/{pedidoId}/iniciar-entrega`: atribuição e saída na mesma transação, com bloqueio do pedido, validação da empresa/entregador/modalidade/etapa e auditoria. Só muda a etapa após confirmar.
+- Validação desta alteração: 30 testes de pedidos no backend, 35 testes de frontend e build aprovados. Testes de renderização cobrem ocultação dos dados nas primeiras etapas, endereço nas últimas e conferência de troco/permissões. Alterações locais, sem publicação nesta rodada.
+
+## Pedidos e histórico — 02/12/2026
+
+Implementação local, ainda não publicada:
+- Filas com identidade por etapa, contadores, tempo desde a criação, modalidade e ações destacadas. No mobile, seleção de uma etapa por vez.
+- Busca por número, nome ou telefone e filtro de modalidade na operação. Mesa/QR Code separado de retirada no balcão.
+- Histórico com lista responsiva, situação, resumo de itens, paginação e filtros de busca/modalidade/situação/período de criação. Os filtros são aplicados no servidor antes da paginação, sempre limitados ao restaurante autorizado.
+- Detalhes em painel lateral com cliente, itens/adicionais, pagamento e linha do tempo. Valores permanecem restritos aos detalhes e aos perfis autorizados; cancelamento continua exigindo motivo.
+- Validação: 122 testes de backend e 32 de frontend aprovados; build aprovado. Depois, o caso de busca por telefone foi reexecutado e aprovado com telefone armazenado formatado. Bundle principal: 547,26 kB; permanece o aviso de tamanho.
+- Conferida renderização das filas no navegador local, em tema escuro. A sessão voltou ao login durante a conferência; revisão visual interativa do histórico, painel de detalhes e mobile ainda pendente. Filtros, paginação, isolamento de empresas e restrições financeiras cobertos pelos testes de integração.
+
 ## Verificação atual — 02/12/2026
 
-- Identidade visual e simplificação do painel já estão nos commits `e0a8de4` e `557a605`. A integração do pedido sem login está na árvore de trabalho, sem commit.
-- Checkout ativo: `CarrinhoPage` usa `CheckoutSemLogin`, com nome/telefone, agenda local, revisão de preços/cupom/frete no servidor, confirmação e acompanhamento por código. Mesa aparece somente na retirada.
-- Verificado no navegador na implementação anterior: retirada sem login, alteração de quantidade, revisão, confirmação do pedido fictício #41 por R$ 39,80 e acompanhamento após recarregar; correção da largura do checkout a 360 px.
-- Evidências: suíte completa do backend com 89 testes aprovados; frontend reexecutado nesta revisão com 20 testes aprovados e build aprovado. Bundle principal atual: cerca de 922 kB, ainda com aviso de tamanho.
+- Base atual conferida: commit `dc4db77`, incluindo as novas seções da Home e os ajustes de mesa/QR Code. As correções de integridade do checkout e publicação continuam como alterações locais sem commit.
+- Checkout ativo: `CarrinhoPage` usa `CheckoutSemLogin`. Preços, cupom, frete e horário são validados no servidor; a mesa aparece somente na retirada. Componentes antigos de finalização/endereço foram removidos.
+- Correções desta revisão, ainda sem commit: visitante não herda o e-mail de uma conta pelo telefone; confirmação repetida usa chave persistida para devolver o mesmo pedido, inclusive após recarga ou resposta perdida; backup e publicação propagam falhas corretamente.
+- Evidências atualizadas em 02/12/2026: **117 testes de backend**, **31 testes de frontend** e **build aprovados novamente** no estado atual. Os **7 cenários dos scripts** passaram na rodada anterior. Concorrência de confirmações coberta com cliente novo e existente. As migrações de 01, 04 e 05/12 foram reexecutadas em PostgreSQL 18 isolado, com dados fictícios; endereço histórico preservado e backup SQL restaurado em outro banco com dados conferidos.
+- Bundle principal atual: **540,99 kB** (170,59 kB gzip), com aviso de tamanho; Analytics separado: 417,88 kB. Browserslist atualizado; o aviso de base desatualizada não aparece mais no build.
+- Revisão visual atual: cardápio/modal e checkout a 360 px, pagamento a 1366 px, foco por teclado, nome/endereço obrigatórios, cupom inválido, decisão de troco e total de R$ 9,90 conferidos. A confirmação fictícia foi acionada, mas a sessão foi interrompida antes de conferir a tela final e a recarga; o acesso ao navegador ficou indisponível na retomada.
 
 ### Pendências confirmadas no código
 
-1. **Agenda antiga no perfil e cardápio:** `Perfil.jsx` ainda lista/salva/exclui por `/enderecos`; `Cardapio.jsx` consulta `/enderecos/me/padrao`. O controller dessas rotas foi removido. Integrar a agenda local e refletir o endereço salvo no cardápio.
-2. **Variação confundida com falta de estoque:** `ProdutoModal.jsx` assume estoque zero sem seleção e mostra “Esgotado” antes de “Selecione uma opção”.
-3. **Continuidade após login/cadastro:** a vinculação já existe por botão em “Pedidos deste aparelho”; falta retornar automaticamente para essa tela ou concluir a vinculação ao autenticar. O cadastro volta para a Home.
-4. **Agendamento:** valida antecedência de 30 minutos a 7 dias, mas não restringe a seleção aos horários de funcionamento da loja.
-5. **Validação restante:** delivery com geocodificação real, PIX/cartão com credenciais de teste, troca de restaurante/múltiplas abas e retorno após falha de rede. Os testes locais usam substitutos de Mercado Pago e geocodificação.
-6. **Acabamento e manutenção:** remover componentes antigos sem uso (`FinalizarCompra`, seletores de endereço antigos), completar revisão de teclado/foco/erros e reduzir o bundle inicial.
-7. **Banco persistente:** migração do pedido sem login ainda precisa de homologação em PostgreSQL e execução controlada; não foi aplicada nesta revisão.
+1. **Homologação externa:** PIX/cartão e webhooks do Mercado Pago, mensagens reais do WhatsApp e delivery com geocodificação real. O usuário confirmou que ainda não há ambiente de testes e pediu concluir os testes locais; não foram enviados pagamentos ou mensagens reais.
+2. **Banco da VPS:** o ensaio com PostgreSQL 18 local e dados fictícios foi aprovado. Falta validar uma cópia do banco real da VPS e seu backup antes da migração de produção. Os binários locais estão em `C:/Program Files/PostgreSQL/18/bin`; a instância temporária usa somente `127.0.0.1:55432`.
+3. **Publicação:** acesso SSH à VPS autorizado pelo usuário e confirmado. Backend, PostgreSQL e Nginx ativos; API responde HTTP 200. A VPS recebeu atualização em 02/12 às 17:54 (Fortaleza), mas a inspeção do JAR, JavaScript, script de backup e esquema confirmou ausência da confirmação idempotente, do `pipefail` e da coluna `conteudo_confirmacao_hash`. Publicar as correções locais após backup e validação. O script local exige HTTP 200, mas ainda não faz rollback automático.
+4. **Revisão visual final e desempenho:** concluir a conferência da tela após confirmação e recarga, incluindo as alterações recentes de mesa/QR Code; avaliar redução do bundle inicial. A atualização do Browserslist já foi concluída.
+
+A garantia contra repetição vale para o checkout atualizado e integrações que enviam `X-Pedido-Requisicao`. Clientes antigos sem esse cabeçalho mantêm o comportamento anterior. A chave fica no navegador até o código do pedido ser salvo e o carrinho limpo; o banco guarda apenas hashes. Se o armazenamento impedir a gravação da chave, a confirmação não é enviada.
 
 As seções abaixo preservam o histórico do redesenho; este levantamento tem precedência sobre estados e próximos passos antigos.
 

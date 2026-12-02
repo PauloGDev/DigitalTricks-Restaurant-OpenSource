@@ -180,6 +180,91 @@ class PedidoSemLoginTest {
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Informe um e-mail para pagar online."));
     }
 
+    @Test void visitanteNaoHerdaEmailDaContaMesmoInformandoTelefoneConhecido() throws Exception {
+        String token = entrar("segredo1", true);
+        var cliente = clientes.findByTelefone(telefone).orElseThrow();
+        cliente.getPerfil().setEmail("privado@example.test"); clientes.saveAndFlush(cliente);
+        var criado = criar("RETIRADA");
+        assertNull(pedidos.findById((Long) criado.get("id")).orElseThrow().getEmail());
+        mvc.perform(get("/api/public/pedidos/" + criado.get("id")).header("X-Pedido-Codigo", criado.get("codigo")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.email").doesNotExist());
+        assertEquals("privado@example.test", cliente.getPerfil().getEmail());
+        mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos")
+            .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content(pedidoSemLogin("RETIRADA")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.email").value("privado@example.test"));
+    }
+
+    @Test void visitanteOnlineNaoUsaEmailDaContaNaCriacaoOuNaCobranca() throws Exception {
+        entrar("segredo1", true);
+        var cliente = clientes.findByTelefone(telefone).orElseThrow();
+        cliente.getPerfil().setEmail("privado@example.test"); clientes.saveAndFlush(cliente);
+        when(mp.recebeOnline(any())).thenReturn(true);
+        String body = pedidoSemLogin("RETIRADA").replace("PAY_ON_DELIVERY", "PIX").replace("\"itens\":", "\"cpf\":\"52998224725\",\"itens\":");
+        mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Informe um e-mail para pagar online."));
+        var criado = criar("RETIRADA");
+        var pedido = pedidos.findById((Long) criado.get("id")).orElseThrow();
+        pedido.setTipoPagamento(com.ecommerce.digitaltricks.order.enums.TipoPagamento.PIX); pedidos.saveAndFlush(pedido);
+        mvc.perform(post("/api/pagamentos/" + criado.get("id") + "/pix").header("X-Pedido-Codigo", criado.get("codigo")))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Informe um e-mail para pagar online."));
+        pedido.setVinculadoAConta(true);
+        pedido.setTipoPagamento(com.ecommerce.digitaltricks.order.enums.TipoPagamento.CREDIT_CARD); pedidos.saveAndFlush(pedido);
+        mvc.perform(post("/api/pagamentos/" + criado.get("id") + "/cartao").header("X-Pedido-Codigo", criado.get("codigo"))
+            .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"teste\",\"paymentMethodId\":\"visa\",\"installments\":1}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Informe um e-mail para pagar online."));
+        verify(mp, never()).criarPix(any(), any(), any(), any(), any(), any(), any());
+        verify(mp, never()).criarCartaoComItens(any(), any(), any(), anyDouble(), any(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    String confirmar(String chave, String body) throws Exception {
+        return mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos").header("X-Pedido-Requisicao", chave)
+            .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test void repetirConfirmacaoPreservaPedidoPrecoECodigoSemRepetirMetricas() throws Exception {
+        String chave = "a".repeat(64), body = pedidoSemLogin("RETIRADA");
+        long antes = pedidos.count(); int vendidos = produto.getPedidos();
+        String primeiro = confirmar(chave, body);
+        produto.setPrecoBase(new BigDecimal("99")); produtos.saveAndFlush(produto);
+        String repetido = confirmar(chave, body);
+        assertEquals((Object) JsonPath.read(primeiro, "$.id"), JsonPath.read(repetido, "$.id"));
+        assertEquals(30d, ((Number) JsonPath.read(repetido, "$.total")).doubleValue());
+        assertEquals(chave, JsonPath.read(repetido, "$.codigoAcesso"));
+        assertEquals(antes + 1, pedidos.count()); assertEquals(vendidos + 1, produto.getPedidos());
+        var pedido = pedidos.findById(((Number) JsonPath.read(primeiro, "$.id")).longValue()).orElseThrow();
+        assertFalse(pedido.getChaveLancamento().contains(chave)); assertNotEquals(chave, pedido.getAcessoTokenHash());
+        mvc.perform(get("/api/public/pedidos/" + pedido.getId()).header("X-Pedido-Codigo", chave)).andExpect(status().isOk());
+    }
+
+    @Test void tentativaAlteradaNaoCriaOutroPedidoERecuperacaoExigeChave() throws Exception {
+        String chave = "b".repeat(64), body = pedidoSemLogin("RETIRADA");
+        String criado = confirmar(chave, body);
+        mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos").header("X-Pedido-Requisicao", chave)
+            .contentType(MediaType.APPLICATION_JSON).content(body.replace("Ana Visitante", "Outro Nome"))).andExpect(status().isConflict());
+        String url = "/api/public/restaurantes/" + empresa.getSlug() + "/confirmacao";
+        mvc.perform(get(url)).andExpect(status().isNotFound());
+        mvc.perform(get(url).header("X-Pedido-Requisicao", "c".repeat(64))).andExpect(status().isNotFound());
+        mvc.perform(get(url).header("X-Pedido-Requisicao", chave)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value((Integer) JsonPath.read(criado, "$.id"))).andExpect(jsonPath("$.codigoAcesso").value(chave));
+        mvc.perform(get(url).header("X-Pedido-Requisicao", "curta")).andExpect(status().isBadRequest());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    void confirmacoesConcorrentesCriamUmUnicoPedido(boolean clienteExistente) throws Exception {
+        if (clienteExistente) entrar("segredo1", true);
+        String chave = "d".repeat(64), body = pedidoSemLogin("RETIRADA");
+        var inicio = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Callable<String> envio = () -> { inicio.await(); return confirmar(chave, body); };
+            var a = pool.submit(envio); var b = pool.submit(envio); inicio.countDown();
+            String ra = a.get(30, java.util.concurrent.TimeUnit.SECONDS), rb = b.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals((Object) JsonPath.read(ra, "$.id"), JsonPath.read(rb, "$.id"));
+            assertEquals(1, produtos.findById(produto.getId()).orElseThrow().getPedidos());
+        } finally { pool.shutdownNow(); }
+    }
+
     @Test void semLoginExigeNomeETelefoneValido() throws Exception {
         String semTelefone = pedidoSemLogin("RETIRADA").replace(telefone.substring(2), "1");
         mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos").contentType(MediaType.APPLICATION_JSON).content(semTelefone)).andExpect(status().isBadRequest());

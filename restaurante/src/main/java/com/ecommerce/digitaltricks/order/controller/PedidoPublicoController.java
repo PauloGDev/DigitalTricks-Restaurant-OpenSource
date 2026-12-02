@@ -21,6 +21,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/restaurantes/{slug}/pedidos")
 public class PedidoPublicoController {
+    private final com.ecommerce.digitaltricks.order.service.ConfirmacaoPedidoService confirmacao;
 
     private final EmpresaRepository empresaRepository;
     private final PedidoFacadeService pedidoFacadeService;
@@ -29,12 +30,13 @@ public class PedidoPublicoController {
     private final ClienteEmpresaRepository clienteEmpresaRepository;
 
     public PedidoPublicoController(
-            EmpresaRepository empresaRepository,
+            com.ecommerce.digitaltricks.order.service.ConfirmacaoPedidoService confirmacao, EmpresaRepository empresaRepository,
             PedidoFacadeService pedidoFacadeService,
             ClienteRepository clienteRepository,
             PedidoRepository pedidoRepository,
             ClienteEmpresaRepository clienteEmpresaRepository
     ) {
+        this.confirmacao = confirmacao;
         this.empresaRepository = empresaRepository;
         this.pedidoFacadeService = pedidoFacadeService;
         this.clienteRepository = clienteRepository;
@@ -54,6 +56,7 @@ public class PedidoPublicoController {
     public ResponseEntity<PedidoDTO> criarPedido(
             @PathVariable String slug,
             @RequestBody PedidoRequestDTO pedidoRequest,
+            @RequestHeader(value = "X-Pedido-Requisicao", required = false) String chaveConfirmacao,
             Authentication authentication
     ) {
         // Login é opcional: sem login, nome/telefone/endereço vêm no próprio pedido.
@@ -64,7 +67,7 @@ public class PedidoPublicoController {
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
                 .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
 
-        return ResponseEntity.ok(pedidoFacadeService.criarPedido(cliente, empresa, pedidoRequest));
+        return ResponseEntity.ok(confirmacao.confirmar(cliente, empresa, pedidoRequest, chaveConfirmacao));
     }
 
     @GetMapping("/me")
