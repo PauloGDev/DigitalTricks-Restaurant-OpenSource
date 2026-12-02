@@ -46,6 +46,7 @@ public class PedidoClienteController {
         return ResponseEntity.ok(
                 pedidoRepository.findByClienteIdOrderByDataDesc(cliente.getId())
                         .stream()
+                        .filter(Pedido::isVinculadoAConta)
                         .map(pedidoFacadeService::toDTO)
                         .toList()
         );
@@ -61,7 +62,7 @@ public class PedidoClienteController {
         Pedido pedido = pedidoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
 
-        if (!pedido.getCliente().getId().equals(cliente.getId())) {
+        if (!pedido.getCliente().getId().equals(cliente.getId()) || !pedido.isVinculadoAConta()) {
             return ResponseEntity.status(403).build();
         }
 

@@ -35,6 +35,8 @@ class FluxosCriticosTest {
     @Autowired SessionService sessions; @Autowired PedidoStatusService status; @Autowired RelatorioService reports;
     @MockitoBean JavaMailSender mail;
     @MockitoBean MercadoPagoService mercadoPago;
+    // Geocodificação real chama serviços externos: nos testes, coordenadas fixas perto do restaurante.
+    @MockitoBean com.ecommerce.digitaltricks.customer.service.EnderecoGeocodingService geocoding;
     Empresa empresa,outra;Cliente cliente;Produto produto;String staff,client;
     @BeforeEach void setup() {
         String suffix=UUID.randomUUID().toString().substring(0,8);
@@ -48,8 +50,13 @@ class FluxosCriticosTest {
         client=jwt.generateClienteToken(cliente.getId(),cliente.getTelefone());
         produto=new Produto();produto.setEmpresa(empresa);produto.setNome("Pizza");produto.setPrecoBase(new BigDecimal("30.00"));produto.setSlug("pizza");produtos.saveAndFlush(produto);
     }
+    @BeforeEach void geocodificacaoFixa() {
+        org.mockito.Mockito.doAnswer(inv -> { Endereco e = inv.getArgument(0); e.setLatitude(-3.7); e.setLongitude(-38.5); return null; })
+            .when(geocoding).enriquecerEndereco(org.mockito.ArgumentMatchers.any(Endereco.class));
+    }
+    static final String ENDERECO = ",\"endereco\":{\"cep\":\"60000000\",\"logradouro\":\"Rua Teste\",\"numero\":\"10\",\"bairro\":\"Centro\",\"cidade\":\"Fortaleza\",\"uf\":\"CE\"}";
     Empresa empresa(String slug) {var e=new Empresa();e.setNomeFantasia(slug);e.setCnpj(slug);e.setSlug(slug);e.setLatitude(-3.7);e.setLongitude(-38.5);e.setTaxaEntregaFixa(8d);e.setAceitaDelivery(true);e.setAceitaRetirada(true);return empresas.saveAndFlush(e);}
-    String payload(int qty,double freight) {return "{\"tipoEntrega\":\"DELIVERY\",\"tipoPagamento\":\"PAY_ON_DELIVERY\",\"pagamentoNaEntrega\":{\"metodo\":\"CASH\",\"precisaTroco\":false},\"frete\":{\"valor\":"+freight+"},\"itens\":[{\"produtoId\":"+produto.getId()+",\"quantidade\":"+qty+"}]}";}
+    String payload(int qty,double freight) {return "{\"tipoEntrega\":\"DELIVERY\",\"tipoPagamento\":\"PAY_ON_DELIVERY\",\"pagamentoNaEntrega\":{\"metodo\":\"CASH\",\"precisaTroco\":false},\"frete\":{\"valor\":"+freight+"},\"itens\":[{\"produtoId\":"+produto.getId()+",\"quantidade\":"+qty+"}]"+ENDERECO+"}";}
     @Test void impedeAdministradorDeOutraEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+outra.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());}
     @Test void permiteAdministradorDaEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+empresa.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isOk());}
     @Test void clienteNaoAcessaPedidosAdmin() throws Exception {mvc.perform(get("/api/pedidos/admin?page=0&size=10").header("Authorization","Bearer "+client)).andExpect(status().isForbidden());}
@@ -140,17 +147,14 @@ class FluxosCriticosTest {
         assertEquals("Chocolate",chocolate.getNome());assertEquals(0,new BigDecimal("3").compareTo(chocolate.getPrecoExtra()));
     }
     @Autowired EnderecoRepository enderecos;
-    @Test void novoEnderecoIgnoraIdECoordenadasDoCliente() throws Exception {
-        var vitima=new Cliente();vitima.setTelefone("86"+Math.abs(UUID.randomUUID().hashCode()));vitima.setPassword("test");
-        var perfilVitima=new ClientePerfil();perfilVitima.setCliente(vitima);perfilVitima.setNomeCompleto("Vítima");perfilVitima.setTelefone(vitima.getTelefone());perfilVitima.setEmail("vitima@test.local");vitima.setPerfil(perfilVitima);
-        var alvo=new Endereco();alvo.setPerfil(perfilVitima);alvo.setCliente(vitima);alvo.setLogradouro("Rua da Vítima");alvo.setPadrao(true);perfilVitima.getEnderecos().add(alvo);clientes.saveAndFlush(vitima);
-        Long alvoId=perfilVitima.getEnderecos().getFirst().getId();
-        mvc.perform(post("/api/enderecos").header("Authorization","Bearer "+client).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"id\":"+alvoId+",\"logradouro\":\"Rua do Atacante\",\"numero\":\"1\",\"latitude\":-3.7,\"longitude\":-38.5,\"ativo\":true}"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.not(alvoId.intValue())));
-        var original=enderecos.findById(alvoId).orElseThrow();
-        assertEquals("Rua da Vítima",original.getLogradouro());assertEquals(vitima.getId(),original.getPerfil().getCliente().getId());
-        var novo=enderecos.findByPerfilClienteId(cliente.getId()).stream().filter(e->"Rua do Atacante".equals(e.getLogradouro())).findFirst().orElseThrow();
-        assertNull(novo.getLatitude());assertNull(novo.getLongitude());
+    @Test void enderecoFicaSoNoPedidoSemAgendaNoCliente() throws Exception {
+        String resposta = mvc.perform(post("/api/restaurantes/"+empresa.getSlug()+"/pedidos").header("Authorization","Bearer "+client).contentType(MediaType.APPLICATION_JSON).content(payload(1,0)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long id = ((Number) com.jayway.jsonpath.JsonPath.read(resposta, "$.id")).longValue();
+        var pedido = pedidos.findById(id).orElseThrow();
+        assertEquals("Rua Teste", pedido.getEnderecoEntrega().getLogradouro());
+        assertNull(pedido.getEnderecoEntrega().getPerfil(), "o endereço é só do pedido");
+        assertEquals(-3.7, pedido.getEnderecoEntrega().getLatitude(), "coordenadas calculadas no servidor");
+        assertTrue(enderecos.findByPerfilClienteId(cliente.getId()).stream().noneMatch(e -> "Rua Teste".equals(e.getLogradouro())), "nada vai para uma agenda");
     }
 }

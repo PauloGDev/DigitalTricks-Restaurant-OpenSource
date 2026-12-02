@@ -130,6 +130,7 @@ const NavBar = () => {
     }
 
     return [
+      { label: "Meus pedidos", path: "/pedidos-local" },
       { label: "Como funciona", path: "/#como-funciona" },
       { label: "Recursos", path: "/#recursos" },
       { label: "Planos", path: "/#planos" },

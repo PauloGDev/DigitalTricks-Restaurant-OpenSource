@@ -75,8 +75,16 @@ public class PagamentoController {
      * Carrega o pedido com bloqueio de linha (duas abas/cliques não cobram em paralelo) e aplica as regras comuns.
      * Devolve a resposta de erro, ou null quando a cobrança pode seguir.
      */
-    private ResponseEntity<Map<String, Object>> validarCobranca(Pedido pedido, Cliente cliente) {
-        if (pedido.getCliente() == null || !pedido.getCliente().getId().equals(cliente.getId()))
+    /** Pode pagar: quem tem o código de acesso do pedido (sem login) ou o dono logado. */
+    private static boolean podeAcessar(Pedido pedido, Authentication auth, String codigo) {
+        if (com.ecommerce.digitaltricks.order.service.PedidoFacadeService.codigoAcessoValido(pedido, codigo)) return true;
+        boolean cliente = auth != null && auth.isAuthenticated()
+                && auth.getAuthorities().stream().anyMatch(a -> "ROLE_CLIENTE".equals(a.getAuthority()));
+        return cliente && pedido.getCliente() != null && auth.getName().equals(pedido.getCliente().getTelefone());
+    }
+
+    private ResponseEntity<Map<String, Object>> validarCobranca(Pedido pedido, Authentication auth, String codigo) {
+        if (!podeAcessar(pedido, auth, codigo))
             return erro(403, "Acesso negado");
         if (pedido.getStatus() == StatusPedido.CANCELADO)
             return erro(409, "Pedido cancelado não pode ser pago.");
@@ -91,15 +99,15 @@ public class PagamentoController {
     @Transactional
     public ResponseEntity<?> pagarPix(
             @PathVariable Long pedidoId,
-            Authentication auth
+            Authentication auth,
+            @RequestHeader(value = PedidoSemLoginController.CABECALHO_CODIGO, required = false) String codigo
     ) {
 
-        Cliente cliente = getCliente(auth);
 
         Pedido pedido = pedidoRepository.buscarParaAtualizar(pedidoId)
                 .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
 
-        var bloqueio = validarCobranca(pedido, cliente);
+        var bloqueio = validarCobranca(pedido, auth, codigo);
         if (bloqueio != null) return bloqueio;
 
         if (pedido.getTipoPagamento() != TipoPagamento.PIX) {
@@ -112,8 +120,10 @@ public class PagamentoController {
             return ResponseEntity.ok(respostaPix(pedido));
         }
 
-        ClientePerfil perfil = cliente.getPerfil();
-        if (perfil == null) throw new RuntimeException("Perfil não encontrado");
+        // Dados do pagador vêm do próprio pedido (vale para quem pediu sem login).
+        String emailPagador = pedido.getEmail() != null && !pedido.getEmail().isBlank() ? pedido.getEmail()
+                : (pedido.getCliente() != null && pedido.getCliente().getPerfil() != null ? pedido.getCliente().getPerfil().getEmail() : null);
+        if (emailPagador == null || !emailPagador.contains("@")) return erro(400, "Informe um e-mail para pagar online.");
 
         String cpf = pedido.getCpf();
         if (cpf == null || cpf.isBlank()) return erro(400, "CPF obrigatório para pagamento via PIX.");
@@ -128,7 +138,7 @@ public class PagamentoController {
                 String.valueOf(pedido.getId()),
                 "Pedido #" + pedido.getId(),
                 value,
-                perfil.getEmail(),
+                emailPagador,
                 cpf,
                 tentativa
         );
@@ -174,6 +184,7 @@ public class PagamentoController {
     public ResponseEntity<?> pagarCartao(
             @PathVariable Long pedidoId,
             Authentication auth,
+            @RequestHeader(value = PedidoSemLoginController.CABECALHO_CODIGO, required = false) String codigo,
             @RequestBody CartaoDTO cartao
     ) {
 
@@ -182,12 +193,11 @@ public class PagamentoController {
             return erro(400, "token e paymentMethodId são obrigatórios");
         }
 
-        Cliente cliente = getCliente(auth);
 
         Pedido pedido = pedidoRepository.buscarParaAtualizar(pedidoId)
                 .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
 
-        var bloqueio = validarCobranca(pedido, cliente);
+        var bloqueio = validarCobranca(pedido, auth, codigo);
         if (bloqueio != null) return bloqueio;
 
         // Débito também é cartão, mas só vale para pedidos criados para cartão (antes, débito passava em qualquer pedido).
@@ -201,8 +211,10 @@ public class PagamentoController {
 
         boolean isDebito = "debit_card".equalsIgnoreCase(cartao.paymentTypeId());
 
-        ClientePerfil perfil = cliente.getPerfil();
-        if (perfil == null) throw new RuntimeException("Perfil não encontrado");
+        // Dados do pagador vêm do próprio pedido (vale para quem pediu sem login).
+        String emailPagador = pedido.getEmail() != null && !pedido.getEmail().isBlank() ? pedido.getEmail()
+                : (pedido.getCliente() != null && pedido.getCliente().getPerfil() != null ? pedido.getCliente().getPerfil().getEmail() : null);
+        if (emailPagador == null || !emailPagador.contains("@")) return erro(400, "Informe um e-mail para pagar online.");
 
         // CPF real: o do formulário do cartão tem prioridade; senão, o do pedido. Nunca um valor fictício.
         String cpf = cartao.cpf() != null && !cartao.cpf().isBlank() ? cartao.cpf() : pedido.getCpf();
@@ -210,7 +222,7 @@ public class PagamentoController {
         double value = pedido.getTotal().setScale(2, RoundingMode.HALF_UP).doubleValue();
 
         // Envia nome completo e telefone do comprador para o MP
-        String nomeCompleto = perfil.getNomeCompleto();
+        String nomeCompleto = pedido.getNomeCompleto();
         String primeiroNome = "";
         String sobrenome = "";
         if (nomeCompleto != null && !nomeCompleto.isBlank()) {
@@ -227,13 +239,13 @@ public class PagamentoController {
                 cartao.token(),
                 cartao.installments() != null ? cartao.installments() : 1,
                 cartao.paymentMethodId(),
-                perfil.getEmail(),
+                emailPagador,
                 cpf,
                 isDebito ? "debit_card" : "credit_card",
-                perfil.getEmail(),           // payer.email
+                emailPagador,           // payer.email
                 primeiroNome,                // payer.first_name
                 sobrenome,                   // payer.last_name
-                perfil.getTelefone()         // payer.phone
+                pedido.getTelefone()         // payer.phone
         );
 
         String mpPaymentId = String.valueOf(payment.get("id"));

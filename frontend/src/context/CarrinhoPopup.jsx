@@ -63,7 +63,7 @@ const CarrinhoPopup = () => {
     : "/";
 
   const rotaCardapio = restauranteSlug
-    ? `/restaurante/${restauranteSlug}/cardapio`
+    ? `/restaurante/${restauranteSlug}`
     : "/";
 
   const estaNaTelaCarrinho =

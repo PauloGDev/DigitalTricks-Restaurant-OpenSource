@@ -38,39 +38,45 @@ public class ClienteAuthController {
         return telefone == null ? null : telefone.replaceAll("\\D", "");
     }
 
+    /**
+     * Primeiro acesso: nome, telefone e senha (e-mail opcional). Se o telefone já pediu sem login (conta sem
+     * senha), a senha é criada nessa mesma conta. Os pedidos feitos sem login só entram no histórico quando o
+     * navegador apresenta o código de acesso deles (POST /api/clientes/pedidos/vincular).
+     */
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody ClienteRegisterRequest req) {
         String telefone = normalizarTelefone(req.telefone());
 
-        if (telefone == null || telefone.isBlank()) {
-            throw new RuntimeException("Telefone é obrigatório");
+        if (telefone == null || telefone.length() < 10 || telefone.length() > 13) {
+            throw new IllegalArgumentException("Informe um telefone válido com DDD.");
         }
-
-        if (req.password() == null || req.password().isBlank()) {
-            throw new RuntimeException("Senha é obrigatória");
-        }
-
         if (req.nomeCompleto() == null || req.nomeCompleto().isBlank()) {
-            throw new RuntimeException("Nome completo é obrigatório");
+            throw new IllegalArgumentException("Informe seu nome.");
+        }
+        if (req.password() == null || req.password().length() < 6) {
+            throw new IllegalArgumentException("A senha precisa ter pelo menos 6 caracteres.");
         }
 
-        if (clienteRepository.existsByTelefone(telefone)) {
-            throw new RuntimeException("Telefone já cadastrado");
+        Cliente cliente = clienteRepository.findByTelefone(telefone).orElse(null);
+        if (cliente != null && cliente.isSenhaDefinida()) {
+            throw new IllegalArgumentException("Este telefone já tem cadastro. Entre com sua senha.");
         }
-
-        Cliente cliente = new Cliente();
-        cliente.setTelefone(telefone);
+        if (cliente == null) {
+            cliente = new Cliente();
+            cliente.setTelefone(telefone);
+            ClientePerfil novoPerfil = new ClientePerfil();
+            novoPerfil.setCliente(cliente);
+            novoPerfil.setTelefone(telefone);
+            cliente.setPerfil(novoPerfil);
+        }
         cliente.setPassword(passwordEncoder.encode(req.password()));
+        cliente.setSenhaDefinida(true);
 
-        ClientePerfil perfil = new ClientePerfil();
-        perfil.setCliente(cliente);
-        perfil.setNomeCompleto(req.nomeCompleto());
-        perfil.setTelefone(telefone);
-        perfil.setEmail(req.email());
-        perfil.setDataNascimento(req.dataNascimento());
-        perfil.setGenero(req.genero());
-
-        cliente.setPerfil(perfil);
+        ClientePerfil perfil = cliente.getPerfil();
+        perfil.setNomeCompleto(req.nomeCompleto().trim());
+        if (req.email() != null && !req.email().isBlank()) perfil.setEmail(req.email().trim());
+        if (req.dataNascimento() != null) perfil.setDataNascimento(req.dataNascimento());
+        if (req.genero() != null) perfil.setGenero(req.genero());
 
         cliente = clienteRepository.save(cliente);
 
@@ -90,16 +96,18 @@ public class ClienteAuthController {
         String telefone = normalizarTelefone(req.telefone());
 
         if (telefone == null || telefone.isBlank()) {
-            throw new RuntimeException("Telefone é obrigatório");
+            throw new IllegalArgumentException("Informe o telefone.");
         }
 
         if (req.password() == null || req.password().isBlank()) {
-            throw new RuntimeException("Senha é obrigatória");
+            throw new IllegalArgumentException("Informe a senha.");
         }
 
         Cliente cliente = clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas"));
 
+        if (!cliente.isSenhaDefinida())
+            throw new IllegalArgumentException("Você ainda não criou uma senha. Faça o primeiro acesso com seu nome, telefone e uma senha.");
         if (cliente.getStatus()!=com.ecommerce.digitaltricks.admin.enums.StatusUsuario.ATIVO || !passwordEncoder.matches(req.password(),cliente.getPassword()))
             throw new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas");
 

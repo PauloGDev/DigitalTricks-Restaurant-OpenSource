@@ -1,3 +1,4 @@
+import AgendaLocal from "../components/AgendaLocal";
 import { apiFetch as fetch } from "../context/http.js";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -79,18 +80,12 @@ export default function Perfil() {
   const [activeTab, setActiveTab] = useState("perfil");
   const [perfil, setPerfil] = useState(null);
   const [pedidos, setPedidos] = useState([]);
-  const [enderecos, setEnderecos] = useState([]);
   const [loading, setLoading] = useState(true);
 
   /* Profile form */
   const [editingPerfil, setEditingPerfil] = useState(false);
   const [formPerfil, setFormPerfil] = useState({});
   const [savingPerfil, setSavingPerfil] = useState(false);
-
-  /* Address modal */
-  const [modalEndereco, setModalEndereco] = useState(null);
-  const [formEndereco, setFormEndereco] = useState({});
-  const [savingEndereco, setSavingEndereco] = useState(false);
 
   /* ── Auth guard ── */
   useEffect(() => {
@@ -138,25 +133,11 @@ export default function Perfil() {
     }
   }, [token]);
 
-  const fetchEnderecos = useCallback(async () => {
-    if (!token) return;
-    try {
-      const res = await fetch(`${API_URL}/enderecos/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      setEnderecos(Array.isArray(data) ? data : []);
-    } catch (e) {
-      console.error("Erro ao buscar endereços:", e);
-    }
-  }, [token]);
-
   const reloadData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([fetchPerfil(), fetchPedidos(), fetchEnderecos()]);
+    await Promise.all([fetchPerfil(), fetchPedidos()]);
     setLoading(false);
-  }, [fetchPerfil, fetchPedidos, fetchEnderecos]);
+  }, [fetchPerfil, fetchPedidos]);
 
   useEffect(() => {
     if (user) reloadData();
@@ -196,63 +177,6 @@ export default function Perfil() {
       telefone: perfil?.telefone || "",
       dataNascimento: perfil?.dataNascimento || "",
     });
-  };
-
-  /* ── Address CRUD ── */
-  const salvarEndereco = async () => {
-    if (!formEndereco.logradouro || !formEndereco.numero) {
-      toast.error("Preencha rua e número");
-      return;
-    }
-    setSavingEndereco(true);
-    try {
-      const method = formEndereco.id ? "PUT" : "POST";
-      const url = formEndereco.id
-        ? `${API_URL}/enderecos/${formEndereco.id}`
-        : `${API_URL}/enderecos/me`;
-      const res = await fetch(url, {
-        method,
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(formEndereco),
-      });
-      if (!res.ok) throw new Error("Erro ao salvar endereço");
-      toast.success(formEndereco.id ? "Endereço atualizado!" : "Endereço adicionado!");
-      setModalEndereco(null);
-      setFormEndereco({});
-      await reloadData();
-    } catch (e) {
-      toast.error(e.message);
-    } finally {
-      setSavingEndereco(false);
-    }
-  };
-
-  const togglePadrao = async (end) => {
-    try {
-      const res = await fetch(`${API_URL}/enderecos/${end.id}/padrao`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      });
-      if (!res.ok) throw new Error("Erro ao tornar padrão");
-      toast.success("Endereço padrão alterado!");
-      await reloadData();
-    } catch (e) {
-      toast.error(e.message);
-    }
-  };
-
-  const deletarEndereco = async (id) => {
-    try {
-      const res = await fetch(`${API_URL}/enderecos/me/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("Erro ao deletar endereço");
-      toast.success("Endereço removido!");
-      await reloadData();
-    } catch (e) {
-      toast.error(e.message);
-    }
   };
 
   /* ── Logout ── */
@@ -477,128 +401,7 @@ export default function Perfil() {
           </div>
         )}
 
-        {/* ═══════ ENDEREÇOS ═══════ */}
-        {activeTab === "endereco" && (
-          <div>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-extrabold">Seus endereços</h2>
-              <button
-                onClick={() => { setFormEndereco({}); setModalEndereco(true); }}
-                className="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-2 text-sm font-bold text-zinc-900 shadow-[0_12px_28px_rgba(124,92,255,0.25)] transition"
-              >
-                <Plus className="h-4 w-4" /> Novo endereço
-              </button>
-            </div>
-
-            {enderecos.length === 0 ? (
-              <div className="rounded-[28px] border border-zinc-200 bg-zinc-50 p-10 text-center">
-                <MapPin className="mx-auto h-10 w-10 text-zinc-900/20" />
-                <p className="mt-3 text-sm text-zinc-500">Nenhum endereço cadastrado</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {enderecos.map((end) => (
-                  <div key={end.id} className="rounded-[28px] border border-zinc-200 bg-zinc-50 p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold truncate">{end.logradouro}, {end.numero}</p>
-                          {end.padrao && (
-                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 shrink-0">
-                              Padrão
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-xs text-zinc-500">
-                          {[end.complemento, end.bairro, end.cidade, end.estado].filter(Boolean).join(" • ")}
-                        </p>
-                        {end.cep && <p className="mt-1 text-xs font-bold text-zinc-900/70">CEP: {end.cep}</p>}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {!end.padrao && (
-                          <button
-                            onClick={() => togglePadrao(end)}
-                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-bold text-zinc-900/60 hover:bg-white/10 transition"
-                          >
-                            Padrão
-                          </button>
-                        )}
-                        <button
-                          onClick={() => { setFormEndereco(end); setModalEndereco(true); }}
-                          className="grid h-8 w-8 place-items-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-900/60 hover:text-zinc-900 hover:bg-white/10 transition"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => deletarEndereco(end.id)}
-                          className="grid h-8 w-8 place-items-center rounded-lg border border-red-200 bg-red-50 text-red-400 hover:bg-red-500/15 transition"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* ── Modal Endereço ── */}
-            {modalEndereco && (
-              <div className="fixed inset-0 z-[999] flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setModalEndereco(null)} />
-                <div className="relative w-full max-w-lg rounded-3xl border border-zinc-200 bg-white p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-extrabold">
-                      {formEndereco.id ? "Editar endereço" : "Novo endereço"}
-                    </h3>
-                    <button onClick={() => setModalEndereco(null)} className="grid h-8 w-8 place-items-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900/60 hover:text-zinc-900">
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Rua / Logradouro</label>
-                      <input type="text" value={formEndereco.logradouro || ""} onChange={(e) => setFormEndereco({ ...formEndereco, logradouro: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Número</label>
-                      <input type="text" value={formEndereco.numero || ""} onChange={(e) => setFormEndereco({ ...formEndereco, numero: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Complemento</label>
-                      <input type="text" value={formEndereco.complemento || ""} onChange={(e) => setFormEndereco({ ...formEndereco, complemento: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" placeholder="Apto 101" />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Bairro</label>
-                      <input type="text" value={formEndereco.bairro || ""} onChange={(e) => setFormEndereco({ ...formEndereco, bairro: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">CEP</label>
-                      <input type="text" value={formEndereco.cep || ""} onChange={(e) => setFormEndereco({ ...formEndereco, cep: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Cidade</label>
-                      <input type="text" value={formEndereco.cidade || ""} onChange={(e) => setFormEndereco({ ...formEndereco, cidade: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Estado</label>
-                      <input type="text" value={formEndereco.estado || ""} onChange={(e) => setFormEndereco({ ...formEndereco, estado: e.target.value })} className="mt-1 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20" />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 pt-2">
-                    <button onClick={() => setModalEndereco(null)} className="rounded-2xl border border-zinc-200 bg-zinc-50 px-5 py-2.5 text-sm font-bold text-zinc-900/70 hover:bg-white/10 transition">Cancelar</button>
-                    <button onClick={salvarEndereco} disabled={savingEndereco} className="rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 py-2.5 text-sm font-bold text-zinc-900 disabled:opacity-50 transition">
-                      {savingEndereco ? "Salvando..." : "Salvar"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {activeTab === "endereco" && <AgendaLocal />}
 
         {/* ═══════ PEDIDOS ═══════ */}
         {activeTab === "pedidos" && (

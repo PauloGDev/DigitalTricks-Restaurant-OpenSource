@@ -1,5 +1,17 @@
 # Teste local do Geste
 
+## Checkout sem login — verificação de 02/12/2026
+
+1. Inicie a demo conforme os comandos abaixo, usando H2 descartável.
+2. Sem login, abra `/restaurante/sabor-da-praca`, escolha produto/variação/opcionais e abra o carrinho.
+3. Informe nome e telefone; escolha retirada e pagamento ao receber.
+4. Revise os valores calculados pelo servidor e confirme. Recarregue a página do pedido e confira o acesso em `/pedidos-local`.
+5. Para delivery, informe o CEP e o número no checkout. "Salvar endereço neste navegador" usa armazenamento local; o perfil (aba Endereços) mostra a mesma agenda. Na demo, os restaurantes têm coordenadas fixas, então o frete é calculado.
+6. Primeiro acesso: em `/register`, use o mesmo telefone do pedido. A conta é assumida e os pedidos do aparelho aparecem em "Meu Perfil → Pedidos".
+7. PIX/cartão reais exigem credenciais de teste do Mercado Pago; a demo não as contém.
+
+Suítes verificadas em 02/12/2026: 93 testes backend e 23 frontend, todos aprovados; build frontend aprovado. As portas, pedidos e servidores descritos em registros históricos abaixo não indicam que essas sessões continuam abertas.
+
 ## Demonstração mantida aberta em 27/11/2026
 
 - Cozinha: http://localhost:5174/dashboard/tv

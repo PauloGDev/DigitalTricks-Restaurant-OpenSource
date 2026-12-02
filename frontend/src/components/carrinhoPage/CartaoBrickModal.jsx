@@ -1,3 +1,5 @@
+import { acessoPedido, cabecalhosPedido } from "../../utils/checkoutLocal.js";
+import useModalFocus from "../../utils/useModalFocus.js";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL, MP_PUBLIC_KEY } from "../../config/apiConfig.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +11,9 @@ import { useNotification } from "../../context/NotificationContext";
 // Forca recriacao do Brick quando props mudam
 let brickKey = 0;
 
-export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaId, tipoEntrega = "DELIVERY", enderecoEntrega = null, total: totalProp }) {
+export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, codigoAcesso, onPaymentSent, empresaId, tipoEntrega = "DELIVERY", enderecoEntrega = null, total: totalProp }) {
+  const panel = useModalFocus(onClose);
+  const codigo = codigoAcesso || acessoPedido(pedidoId)?.codigo;
   const { showNotification } = useNotification();
   const navigate = useNavigate();
 
@@ -28,7 +32,7 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
         try {
           const res = await fetch(
             `${API_BASE_URL}/empresas/${empresaId}/mp/public-key`,
-            { headers: { Authorization: `Bearer ${tokenJwt}` } }
+            { headers: cabecalhosPedido(pedidoId, codigo, tokenJwt) }
           );
           if (res.ok) {
             const data = await res.json();
@@ -63,8 +67,8 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
       try {
         setLoading(true);
         const res = await fetch(
-          `${API_BASE_URL}/pedidos/${pedidoId}`,
-          { headers: { Authorization: `Bearer ${tokenJwt}` } }
+          `${API_BASE_URL}/${codigo ? "public/pedidos" : "pedidos"}/${pedidoId}`,
+          { headers: cabecalhosPedido(pedidoId, codigo, tokenJwt) }
         );
 
         if (!res.ok) {
@@ -91,9 +95,9 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
       }
     };
 
-    if (pedidoId && tokenJwt) loadPedido();
+    if (pedidoId && (tokenJwt || codigo)) loadPedido();
     return () => { active = false; };
-  }, [pedidoId, tokenJwt, showNotification]);
+  }, [pedidoId, tokenJwt, codigo, showNotification]);
 
   const initialization = useMemo(() => ({
     amount: amount,
@@ -128,7 +132,7 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${tokenJwt}`,
+            ...cabecalhosPedido(pedidoId, codigo, tokenJwt),
           },
           body: JSON.stringify(payload),
         }
@@ -144,6 +148,8 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
       const data = await res.json();
       showNotification(`Pagamento enviado! Status: ${data.status}`, "success");
       onClose();
+      if (onPaymentSent) { onPaymentSent(data); return; }
+      if (codigo) { navigate(`/pedidos-local/${pedidoId}`); return; }
 
       navigate("/aguardando-pagamento", {
         state: {
@@ -161,7 +167,7 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
   };
 
   const onError = (error) => {
-    console.error(error);
+    // O erro do SDK pode conter dados do formulário; não registrar o objeto.
     showNotification("Erro ao carregar pagamento no cartão.", "error");
   };
 
@@ -171,14 +177,14 @@ export default function CartaoBrickModal({ onClose, pedidoId, tokenJwt, empresaI
     <div className="fixed inset-0 z-[999]">
       <div className="absolute inset-0 bg-black/55" onClick={onClose} />
       <div className="absolute inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl">
+        <div ref={panel} role="dialog" aria-modal="true" aria-label="Pagamento no cartão" tabIndex={-1} className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl">
           <div className="px-5 py-4 border-b border-zinc-100 flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-extrabold flex items-center gap-2">
                 <CreditCard className="w-5 h-5" /> Pagamento no cartão
               </h3>
               <p className="text-sm text-zinc-500 mt-1">
-                Os dados do cartão ficam no Mercado Pago (tokenização).
+                Digite o cartão a cada compra. A Geste não salva esses dados.
               </p>
             </div>
             <button

@@ -1,3 +1,6 @@
+import { destinoInterno, vincularPedidosLocais } from "../utils/retornoLogin.js";
+import { respostaJson } from "../utils/checkoutLocal.js";
+import { toast } from "react-toastify";
 import { apiFetch as fetch } from "../context/http.js";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
@@ -172,17 +175,13 @@ export default function Register() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        throw new Error(text || "Erro ao registrar");
-      }
-
-      const data = await res.json();
-
-      // Auto-login: backend retorna token, id, telefone
+      const data = await respostaJson(res);
       authLogin(data.token);
-      setMsg("Cadastro concluído! Redirecionando. 🍔", "success");
-      setTimeout(() => navigate("/", { replace: true }), 900);
+      try { await vincularPedidosLocais(data.token); }
+      catch { toast.info('Conta criada. Para vincular suas compras, abra Pedidos deste aparelho e tente novamente.'); }
+      const destino = destinoInterno(sessionStorage.getItem('login_redirect_after_auth')) || '/perfil';
+      sessionStorage.removeItem('login_redirect_after_auth');
+      navigate(destino, { replace:true });
     } catch (err) {
       setMsg(err.message, "error");
     } finally {

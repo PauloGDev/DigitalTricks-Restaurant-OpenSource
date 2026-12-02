@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useEffect } from "react";
 
 const toNumber = (v) => {
   const n = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v);
@@ -87,9 +86,6 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
   const precoUnit = toNumber(item.precoUnitario);
   const qtd = Math.max(1, parseInt(item.quantidade, 10) || 1);
 
-  useEffect(() => {
-    console.log("Carrinho atualizado:", item);
-  }, [item]);
 
   const titulo = item.variacaoNome
     ? `${item.nomeProduto} • ${item.variacaoNome}`
@@ -105,7 +101,7 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
 
   const extras = sumExtras(opcionaisDetalhados);
   const subtotal = (precoUnit) * qtd;
-  const temOpcionaisDetalhados = opcionaisDetalhados.length > 0;
+  const temOpcionaisDetalhados = opcionaisDetalhados.some(g => safeArray(g.itens).some(it => it.nome));
 
   const opcionaisResumo =
     Array.isArray(item.opcionaisResumo) && item.opcionaisResumo.length > 0
@@ -122,7 +118,7 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
       transition={{ delay: i * 0.06 }}
       className="w-full rounded-3xl border border-zinc-200 bg-white shadow-sm hover:shadow-md transition-shadow p-4 sm:p-5"
     >
-      <div className="flex items-start gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row">
         <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-zinc-50 border border-zinc-200 overflow-hidden shrink-0">
           <img
             onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
@@ -133,7 +129,7 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
           />
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-extrabold text-zinc-900 leading-tight line-clamp-2">
@@ -176,6 +172,7 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
             </div>
 
             <button
+              type="button"
               onClick={() => remover(item.id)}
               className="inline-flex items-center justify-center h-10 w-10 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 transition"
               aria-label={`Remover ${titulo}`}
@@ -185,9 +182,10 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
             </button>
           </div>
 
-          <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center rounded-2xl border border-zinc-200 bg-white overflow-hidden">
               <button
+                type="button"
                 onClick={() => decrementar(item.id)}
                 className="h-11 w-12 grid place-items-center hover:bg-zinc-50 transition"
                 aria-label="Diminuir quantidade"
@@ -203,6 +201,7 @@ const CarrinhoItem = ({ item, i, fadeUp, incrementar, decrementar, remover }) =>
               </div>
 
               <button
+                type="button"
                 onClick={() => incrementar(item.id)}
                 className="h-11 w-12 grid place-items-center hover:bg-zinc-50 transition"
                 aria-label="Aumentar quantidade"

@@ -12,6 +12,7 @@ import com.ecommerce.digitaltricks.order.model.ItemPedido;
 import com.ecommerce.digitaltricks.order.model.ItemPedidoOpcional;
 import com.ecommerce.digitaltricks.order.model.PagamentoNaEntrega;
 import com.ecommerce.digitaltricks.order.model.Pedido;
+import com.ecommerce.digitaltricks.order.model.Cupom;
 import com.ecommerce.digitaltricks.product.model.Produto;
 import com.ecommerce.digitaltricks.product.model.ProdutoOpcionalGrupo;
 import com.ecommerce.digitaltricks.product.model.ProdutoOpcionalItem;
@@ -24,7 +25,7 @@ import com.ecommerce.digitaltricks.product.repository.ProdutoRepository;
 import com.ecommerce.digitaltricks.admin.repository.UsuarioRepository;
 import com.ecommerce.digitaltricks.bot.repository.NumeroWhatsappRepository;
 import com.ecommerce.digitaltricks.bot.service.WhatsAppSenderService;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Pageable;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
  * colaterais como status inicial e fidelidade.</p>
  */
 public class PedidoFacadeService {
+    private final AgendaPedidoService agenda;
 
     private final PedidoRepository pedidoRepository;
     private final FreteService freteService;
@@ -57,9 +59,15 @@ public class PedidoFacadeService {
     private final NumeroWhatsappRepository numeroWhatsappRepository;
     private final NotificacaoPedidoService notificacaoPedidoService;
     private final MercadoPagoService mercadoPagoService;
+    private static final java.security.SecureRandom ALEATORIO = new java.security.SecureRandom();
+    private final com.ecommerce.digitaltricks.customer.repository.ClienteRepository clienteRepository;
+    private final com.ecommerce.digitaltricks.customer.repository.EnderecoRepository enderecoRepository;
+    private final com.ecommerce.digitaltricks.customer.service.EnderecoGeocodingService enderecoGeocodingService;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    private final com.ecommerce.digitaltricks.order.repository.CupomRepository cupomRepository;
 
     public PedidoFacadeService(
-            PedidoRepository pedidoRepository,
+            AgendaPedidoService agenda, PedidoRepository pedidoRepository,
             FreteService freteService,
             UsuarioRepository usuarioRepository,
             ProdutoRepository produtoRepository,
@@ -69,7 +77,18 @@ public class PedidoFacadeService {
             ClienteEmpresaService clienteEmpresaService,
             PedidoStatusService pedidoStatusService,
             WhatsAppSenderService whatsAppSenderService, NumeroWhatsappRepository numeroWhatsappRepository, NotificacaoPedidoService notificacaoPedidoService,
-            MercadoPagoService mercadoPagoService) {
+            MercadoPagoService mercadoPagoService,
+            com.ecommerce.digitaltricks.customer.repository.ClienteRepository clienteRepository,
+            com.ecommerce.digitaltricks.customer.repository.EnderecoRepository enderecoRepository,
+            com.ecommerce.digitaltricks.customer.service.EnderecoGeocodingService enderecoGeocodingService,
+            org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
+            com.ecommerce.digitaltricks.order.repository.CupomRepository cupomRepository) {
+        this.agenda = agenda;
+        this.clienteRepository = clienteRepository;
+        this.enderecoRepository = enderecoRepository;
+        this.enderecoGeocodingService = enderecoGeocodingService;
+        this.passwordEncoder = passwordEncoder;
+        this.cupomRepository = cupomRepository;
         this.mercadoPagoService = mercadoPagoService;
         this.pedidoRepository = pedidoRepository;
         this.freteService = freteService;
@@ -86,6 +105,10 @@ public class PedidoFacadeService {
     }
 
     public ItemPedido criarItemPedido(Empresa empresa, ItemPedidoRequestDTO i) {
+        return criarItemPedido(empresa, i, true);
+    }
+
+    private ItemPedido criarItemPedido(Empresa empresa, ItemPedidoRequestDTO i, boolean registrarPedido) {
         if (i == null || i.produtoId() == null || i.quantidade() < 1 || i.quantidade() > 100) {
             throw new IllegalArgumentException("Quantidade deve estar entre 1 e 100");
         }
@@ -101,7 +124,7 @@ public class PedidoFacadeService {
             throw new IllegalArgumentException("Observação não permitida ou muito longa");
         // O catalogo acompanha quantas vezes um produto aparece em pedidos para
         // alimentar analytics e ordenacoes internas.
-        produtoService.atualizarPedidosProduto(empresa.getId(), i.produtoId());
+        if (registrarPedido) produtoService.atualizarPedidosProduto(empresa.getId(), i.produtoId());
 
         Variacao variacaoSelecionada = null;
         String nomeProduto = produto.getNome();
@@ -200,6 +223,34 @@ public class PedidoFacadeService {
         return item;
     }
 
+    /** Recalcula preços e descontos sem criar cliente/pedido nem alterar estoque ou métricas. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> previaCheckout(Cliente clienteLogado, Empresa empresa, PedidoRequestDTO req) {
+        if (req == null || req.itens() == null || req.itens().isEmpty()) throw new IllegalArgumentException("Carrinho vazio.");
+        agenda.validar(empresa, req.agendadoPara(), java.time.Instant.now());
+        Cliente cliente = clienteLogado;
+        if (cliente == null && req.cliente() != null)
+            cliente = clienteRepository.findByTelefone(normalizarTelefone(req.cliente().telefone())).orElse(null);
+        TipoEntrega entrega = req.tipoEntrega() == null ? TipoEntrega.DELIVERY : req.tipoEntrega();
+        if (entrega == TipoEntrega.RETIRADA && !Boolean.TRUE.equals(empresa.getAceitaRetirada())) throw new IllegalArgumentException("Restaurante não aceita retirada");
+        List<ItemPedido> itens = req.itens().stream().map(i -> criarItemPedido(empresa, i, false)).toList();
+        BigDecimal subtotal = itens.stream().map(ItemPedido::getTotalItem).reduce(BigDecimal.ZERO, BigDecimal::add);
+        Cupom cupom = null;
+        if (req.cupomCodigo() != null && !req.cupomCodigo().isBlank()) {
+            cupom = cupomRepository.findByEmpresaIdAndCodigoIgnoreCase(empresa.getId(), req.cupomCodigo().trim())
+                .orElseThrow(() -> new IllegalArgumentException("Cupom não encontrado."));
+            cupomService.validarCupom(cupom, cliente, subtotal, itens.stream().mapToInt(ItemPedido::getQuantidade).sum(),
+                cliente != null && pedidoRepository.existsByClienteIdAndEmpresaId(cliente.getId(), empresa.getId()), entrega, req.tipoPagamento());
+        }
+        BigDecimal desconto = cupom == null ? BigDecimal.ZERO : cupomService.calcularDesconto(cupom, subtotal);
+        Endereco endereco = entrega == TipoEntrega.DELIVERY ? enderecoDoPedido(req.endereco(), false) : null;
+        FreteDTO frete = endereco == null ? null : freteService.calcularFreteParaPedido(empresa, endereco, subtotal.doubleValue());
+        BigDecimal valorFrete = frete == null ? BigDecimal.ZERO : BigDecimal.valueOf(frete.valor());
+        if (cupom != null && Boolean.TRUE.equals(cupom.getFreteGratis())) valorFrete = BigDecimal.ZERO;
+        return java.util.Map.of("subtotal", subtotal, "desconto", desconto, "frete", valorFrete,
+            "total", subtotal.subtract(desconto).max(BigDecimal.ZERO).add(valorFrete), "prazo", frete == null || frete.prazo() == null ? "" : frete.prazo());
+    }
+
     private void validarGruposObrigatorios(
             Produto produto,
             List<GrupoOpcionalSelecionadoDTO> opcionaisSelecionados
@@ -246,21 +297,97 @@ public class PedidoFacadeService {
         }
     }
 
+    /** Compatibilidade: pedido de cliente logado. */
     @Transactional
-    public PedidoDTO criarPedidoCliente(
-            Cliente cliente,
-            Empresa empresa,
-            PedidoRequestDTO pedidoRequest
-    ) {
+    public PedidoDTO criarPedidoCliente(Cliente cliente, Empresa empresa, PedidoRequestDTO pedidoRequest) {
+        return criarPedido(cliente, empresa, pedidoRequest);
+    }
+
+    static String normalizarTelefone(String telefone) {
+        String digitos = telefone == null ? "" : telefone.replaceAll("\\D", "");
+        if (digitos.length() < 10 || digitos.length() > 13) throw new IllegalArgumentException("Informe um telefone válido com DDD.");
+        return digitos;
+    }
+
+    /**
+     * Cliente de quem pede sem login: localizado pelo telefone ou criado só com nome e telefone.
+     * A senha fica com um hash aleatório (ninguém consegue entrar) até o "primeiro acesso".
+     */
+    private Cliente resolverClienteSemLogin(PedidoRequestDTO.ClientePedidoDTO dados) {
+        if (dados == null || dados.nome() == null || dados.nome().isBlank()) throw new IllegalArgumentException("Informe seu nome.");
+        if (dados.nome().trim().length() > 120) throw new IllegalArgumentException("Nome muito longo.");
+        String telefone = normalizarTelefone(dados.telefone());
+        return clienteRepository.findByTelefone(telefone).orElseGet(() -> {
+            Cliente novo = new Cliente();
+            novo.setTelefone(telefone);
+            byte[] aleatorio = new byte[24]; ALEATORIO.nextBytes(aleatorio); // BCrypt aceita até 72 bytes
+            novo.setPassword(passwordEncoder.encode(java.util.Base64.getEncoder().encodeToString(aleatorio)));
+            novo.setSenhaDefinida(false);
+            ClientePerfil perfil = new ClientePerfil();
+            perfil.setCliente(novo);
+            perfil.setNomeCompleto(dados.nome().trim());
+            perfil.setTelefone(telefone);
+            novo.setPerfil(perfil);
+            return clienteRepository.save(novo);
+        });
+    }
+
+    /** Endereço digitado no pedido: vira um registro só deste pedido (sem agenda), com localização calculada no servidor. */
+    private Endereco enderecoDoPedido(PedidoRequestDTO.EnderecoPedidoDTO dados) {
+        return enderecoDoPedido(dados, true);
+    }
+
+    private Endereco enderecoDoPedido(PedidoRequestDTO.EnderecoPedidoDTO dados, boolean salvar) {
+        if (dados == null) throw new IllegalArgumentException("Informe o endereço de entrega.");
+        Endereco e = new Endereco();
+        e.setCep(dados.cep());
+        e.setLogradouro(dados.logradouro());
+        e.setNumero(dados.numero());
+        e.setComplemento(dados.complemento());
+        e.setBairro(dados.bairro());
+        e.setCidade(dados.cidade());
+        e.setUf(dados.uf());
+        e.setPadrao(false);
+        enderecoGeocodingService.enriquecerEndereco(e);
+        if (e.getLogradouro() == null || e.getLogradouro().isBlank() || e.getNumero() == null || e.getNumero().isBlank())
+            throw new IllegalArgumentException("Informe rua e número do endereço de entrega.");
+        return salvar ? enderecoRepository.save(e) : e;
+    }
+
+    private static String sha256(String valor) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(valor.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+
+    /** Confere o código de acesso do pedido (comparação em tempo constante). */
+    public static boolean codigoAcessoValido(Pedido pedido, String codigo) {
+        if (pedido == null || pedido.getAcessoTokenHash() == null || codigo == null || codigo.isBlank()) return false;
+        return java.security.MessageDigest.isEqual(pedido.getAcessoTokenHash().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                sha256(codigo.trim()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Cria o pedido com cliente logado (clienteLogado != null) ou sem login (dados em pedidoRequest.cliente()).
+     * Devolve o código de acesso uma única vez, para o navegador acompanhar e pagar o pedido.
+     */
+    @Transactional
+    public PedidoDTO criarPedido(Cliente clienteLogado, Empresa empresa, PedidoRequestDTO pedidoRequest) {
+        if (pedidoRequest == null) throw new IllegalArgumentException("Body do pedido está vazio.");
+        agenda.validar(empresa, pedidoRequest.agendadoPara(), java.time.Instant.now());
+        boolean autenticado = clienteLogado != null;
+        Cliente cliente = autenticado ? clienteLogado : resolverClienteSemLogin(pedidoRequest.cliente());
         ClientePerfil perfil = cliente.getPerfil();
 
         if (perfil == null) {
             throw new IllegalArgumentException("Perfil do cliente não encontrado");
         }
 
-        String nomeCompleto = perfil.getNomeCompleto();
-        String telefone = perfil.getTelefone();
-        String email = perfil.getEmail();
+        // Sem login, vale o nome digitado agora (a conta existente pelo telefone não é alterada).
+        String nomeCompleto = autenticado || pedidoRequest.cliente() == null ? perfil.getNomeCompleto() : pedidoRequest.cliente().nome().trim();
+        String telefone = perfil.getTelefone() != null ? perfil.getTelefone() : cliente.getTelefone();
+        String emailInformado = pedidoRequest.cliente() != null ? pedidoRequest.cliente().email() : null;
+        String email = emailInformado != null && !emailInformado.isBlank() ? emailInformado.trim() : perfil.getEmail();
 
         if (nomeCompleto == null || nomeCompleto.isBlank()) {
             throw new IllegalArgumentException("Nome obrigatório");
@@ -303,16 +430,12 @@ public class PedidoFacadeService {
                 throw new IllegalArgumentException("CPF é obrigatório para pagamento via PIX.");
             }
         }
-
-        Endereco endereco = null;
-        if (tipoEntrega == TipoEntrega.DELIVERY) {
-            endereco = perfil.getEnderecos().stream()
-                    .filter(e -> pedidoRequest.enderecoId() != null
-                            ? e.getId().equals(pedidoRequest.enderecoId())
-                            : e.isPadrao())
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Endereço inválido"));
+        // O Mercado Pago exige e-mail do pagador nos pagamentos online.
+        if (tipoPagamento != TipoPagamento.PAY_ON_DELIVERY && (email == null || !email.contains("@"))) {
+            throw new IllegalArgumentException("Informe um e-mail para pagar online.");
         }
+
+        Endereco endereco = tipoEntrega == TipoEntrega.DELIVERY ? enderecoDoPedido(pedidoRequest.endereco()) : null;
 
         PagamentoNaEntrega pagamentoNaEntrega = null;
         if (tipoPagamento == TipoPagamento.PAY_ON_DELIVERY) {
@@ -347,30 +470,36 @@ public class PedidoFacadeService {
 
         // O pedido reaproveita o estado final do carrinho para preservar o
         // desconto efetivamente aplicado no checkout.
-        Carrinho carrinho = carrinhoRepository.findByClienteTelefoneAndEmpresaId(
-                perfil.getTelefone(), empresa.getId()).orElse(null);
+        // Carrinho no servidor só existe para quem está logado; sem login o carrinho fica no navegador.
+        Carrinho carrinho = autenticado
+                ? carrinhoRepository.findByClienteTelefoneAndEmpresaId(perfil.getTelefone(), empresa.getId()).orElse(null)
+                : null;
 
-        List<ItemPedido> itens = pedidoRequest.itens().stream().map(i -> criarItemPedido(empresa, i)).toList();
+        // Hibernate substitui elementos da coleção ao atualizar o pagamento do pedido.
+        List<ItemPedido> itens = pedidoRequest.itens().stream().map(i -> criarItemPedido(empresa, i)).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
         BigDecimal subtotal = itens.stream().map(ItemPedido::getTotalItem).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal descontoCupom = BigDecimal.ZERO;
-        if (carrinho != null && carrinho.getCupom() != null) {
-            if (!carrinho.getCupom().getEmpresa().getId().equals(empresa.getId())) throw new IllegalArgumentException("Cupom inválido");
-            cupomService.validarCupom(carrinho.getCupom(), cliente, subtotal,
+        Cupom cupom = pedidoRequest.cupomCodigo() == null && carrinho != null ? carrinho.getCupom() : null;
+        if (cupom == null && pedidoRequest.cupomCodigo() != null && !pedidoRequest.cupomCodigo().isBlank()) {
+            cupom = cupomRepository.findByEmpresaIdAndCodigoIgnoreCase(empresa.getId(), pedidoRequest.cupomCodigo().trim())
+                    .orElseThrow(() -> new IllegalArgumentException("Cupom não encontrado."));
+        }
+        if (cupom != null) {
+            if (!cupom.getEmpresa().getId().equals(empresa.getId())) throw new IllegalArgumentException("Cupom inválido");
+            cupomService.validarCupom(cupom, cliente, subtotal,
                 itens.stream().mapToInt(ItemPedido::getQuantidade).sum(),
                 pedidoRepository.existsByClienteIdAndEmpresaId(cliente.getId(), empresa.getId()), tipoEntrega, tipoPagamento);
-            descontoCupom = cupomService.calcularDesconto(carrinho.getCupom(), subtotal);
+            descontoCupom = cupomService.calcularDesconto(cupom, subtotal);
         }
         FreteDTO freteCalculado = tipoEntrega == TipoEntrega.DELIVERY
             ? freteService.calcularFreteParaPedido(empresa, endereco, subtotal.doubleValue()) : null;
         BigDecimal valorFrete = freteCalculado == null ? BigDecimal.ZERO : BigDecimal.valueOf(freteCalculado.valor());
-        if (carrinho != null && carrinho.getCupom() != null && Boolean.TRUE.equals(carrinho.getCupom().getFreteGratis())) valorFrete = BigDecimal.ZERO;
+        if (cupom != null && Boolean.TRUE.equals(cupom.getFreteGratis())) valorFrete = BigDecimal.ZERO;
         BigDecimal totalFinal = subtotal.subtract(descontoCupom).max(BigDecimal.ZERO).add(valorFrete);
         if (pagamentoNaEntrega != null && Boolean.TRUE.equals(pagamentoNaEntrega.getPrecisaTroco())
                 && pagamentoNaEntrega.getTrocoPara().compareTo(totalFinal) < 0)
             throw new IllegalArgumentException("Valor para troco inferior ao total");
 
-        if (pedidoRequest.agendadoPara()!=null && (pedidoRequest.agendadoPara().isBefore(java.time.Instant.now().plusSeconds(1800)) || pedidoRequest.agendadoPara().isAfter(java.time.Instant.now().plusSeconds(604800))))
-            throw new IllegalArgumentException("Agende entre 30 minutos e 7 dias de antecedência");
         Pedido pedido = new Pedido();
         pedido.setAgendadoPara(pedidoRequest.agendadoPara());
         pedido.setAgendamentoNotificado(pedidoRequest.agendadoPara()==null);
@@ -406,17 +535,25 @@ public class PedidoFacadeService {
         pedido.setCpf(pedidoRequest.cpf());
         pedido.setSubtotal(subtotal);
         pedido.setDescontoCupom(descontoCupom);
-        pedido.setCupomCodigo(carrinho != null && carrinho.getCupom() != null ? carrinho.getCupom().getCodigo() : null);
+        pedido.setCupomCodigo(cupom != null ? cupom.getCodigo() : null);
         pedido.setNumeroMesa(pedidoRequest.numeroMesa());
+
+        // Código de acesso: o navegador que fez o pedido acompanha e paga sem login. Só o hash fica no banco.
+        byte[] bytesCodigo = new byte[24]; ALEATORIO.nextBytes(bytesCodigo);
+        String codigoAcesso = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytesCodigo);
+        pedido.setAcessoTokenHash(sha256(codigoAcesso));
+        pedido.setVinculadoAConta(autenticado);
 
         Pedido salvo = pedidoRepository.save(pedido);
 
-        if (carrinho != null && carrinho.getCupom() != null) {
+        if (cupom != null) {
             // O uso do cupom e registrado no momento em que o pedido nasce,
             // evitando reaproveitamento no mesmo carrinho depois da compra.
-            cupomService.registrarUso(carrinho.getCupom(), cliente, salvo);
-            cupomService.removerDoCarrinho(carrinho);
-            carrinhoRepository.save(carrinho);
+            cupomService.registrarUso(cupom, cliente, salvo);
+            if (carrinho != null && carrinho.getCupom() != null) {
+                cupomService.removerDoCarrinho(carrinho);
+                carrinhoRepository.save(carrinho);
+            }
         }
 
         pedidoStatusService.registrarStatusInicial(salvo);
@@ -440,7 +577,7 @@ public class PedidoFacadeService {
                 });
 
         notificacaoPedidoService.notificarNovoPedido(salvo);
-        return toDTO(salvo);
+        return toDTO(salvo, codigoAcesso);
     }
 
     public Page<PedidoDTO> buscarPedidosEmpresa(Long empresaId, Pageable pageable) {
@@ -448,7 +585,10 @@ public class PedidoFacadeService {
                 .map(this::toDTO);
     }
 
-    public PedidoDTO toDTO(Pedido pedido) {
+    public PedidoDTO toDTO(Pedido pedido) { return toDTO(pedido, null); }
+
+    /** codigoAcesso só vai na resposta da criação do pedido (é mostrado uma única vez). */
+    public PedidoDTO toDTO(Pedido pedido, String codigoAcesso) {
         return new PedidoDTO(
                 pedido.getId(),
                 pedido.getData(),
@@ -489,7 +629,8 @@ public class PedidoFacadeService {
                 pedido.getValorFrete(),
                 pedido.getPrazoFrete(),
                 pedido.getNumeroMesa(), pedido.getAgendadoPara(), pedido.getEntregadorUsuarioId(), pedido.getObservacao(),
-                pedido.getEmpresa() != null ? pedido.getEmpresa().getId() : null
+                pedido.getEmpresa() != null ? pedido.getEmpresa().getId() : null,
+                codigoAcesso
         );
     }
 

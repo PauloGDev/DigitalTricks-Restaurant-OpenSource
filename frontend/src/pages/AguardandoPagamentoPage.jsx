@@ -1,3 +1,4 @@
+import { acessoPedido } from "../utils/checkoutLocal.js";
 import { apiFetch as fetch } from "../context/http.js";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { useEffect, useRef, useState } from "react";
@@ -42,6 +43,10 @@ export default function AguardandoPagamentoPage() {
     const s = seconds % 60;
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
+
+  useEffect(() => {
+    if (pedidoId && acessoPedido(pedidoId)?.codigo) navigate(`/pedidos-local/${pedidoId}`, { replace: true });
+  }, [pedidoId, navigate]);
 
   // Timer decorrido
   useEffect(() => {

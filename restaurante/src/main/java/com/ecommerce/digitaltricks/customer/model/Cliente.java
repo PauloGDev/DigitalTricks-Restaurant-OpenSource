@@ -26,6 +26,15 @@ public class Cliente {
 
     private String resetToken;
 
+    /**
+     * false = cliente criado ao pedir sem login (só nome e telefone). A senha guardada é um hash aleatório
+     * que ninguém conhece; o "primeiro acesso" define a senha real. null (registros antigos) = definida.
+     */
+    private Boolean senhaDefinida = true;
+
+    public boolean isSenhaDefinida() { return !Boolean.FALSE.equals(senhaDefinida); }
+    public void setSenhaDefinida(boolean value) { senhaDefinida = value; }
+
     @OneToOne(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true)
     private ClientePerfil perfil;
 

@@ -42,27 +42,29 @@ public class PedidoPublicoController {
         this.clienteEmpresaRepository = clienteEmpresaRepository;
     }
 
+    @PostMapping("/previa")
+    public java.util.Map<String, Object> previa(@PathVariable String slug, @RequestBody PedidoRequestDTO request, Authentication auth) {
+        boolean logado = auth != null && auth.isAuthenticated() && auth.getAuthorities().stream().anyMatch(a -> "ROLE_CLIENTE".equals(a.getAuthority()));
+        Cliente cliente = logado ? clienteRepository.findByTelefone(auth.getName()).orElse(null) : null;
+        Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug).orElseThrow(() -> new IllegalArgumentException("Restaurante não encontrado"));
+        return pedidoFacadeService.previaCheckout(cliente, empresa, request);
+    }
+
     @PostMapping
     public ResponseEntity<PedidoDTO> criarPedido(
             @PathVariable String slug,
             @RequestBody PedidoRequestDTO pedidoRequest,
             Authentication authentication
     ) {
-        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
-            throw new RuntimeException("Cliente não autenticado");
-        }
-
-        String telefone = authentication.getName();
-
-        Cliente cliente = clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+        // Login é opcional: sem login, nome/telefone/endereço vêm no próprio pedido.
+        boolean clienteLogado = authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream().anyMatch(a -> "ROLE_CLIENTE".equals(a.getAuthority()));
+        Cliente cliente = clienteLogado ? clienteRepository.findByTelefone(authentication.getName()).orElse(null) : null;
 
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
                 .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
 
-        return ResponseEntity.ok(
-                pedidoFacadeService.criarPedidoCliente(cliente, empresa, pedidoRequest)
-        );
+        return ResponseEntity.ok(pedidoFacadeService.criarPedido(cliente, empresa, pedidoRequest));
     }
 
     @GetMapping("/me")
@@ -86,6 +88,7 @@ public class PedidoPublicoController {
         List<PedidoDTO> pedidos = pedidoRepository.findByClienteIdAndEmpresaIdOrderByDataDesc(
                 cliente.getId(), empresa.getId()
         ).stream()
+         .filter(com.ecommerce.digitaltricks.order.model.Pedido::isVinculadoAConta)
          .map(p -> pedidoFacadeService.toDTO(p))
          .toList();
 

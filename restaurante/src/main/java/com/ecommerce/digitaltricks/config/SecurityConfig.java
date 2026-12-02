@@ -88,15 +88,21 @@ public class SecurityConfig {
                         // =========================
                         // PAGAMENTOS DO CLIENTE
                         // =========================
-                        .requestMatchers("/api/pagamentos/**").hasAnyRole("CLIENTE", "ADMIN")
+                        // Pagamento: dono logado OU código de acesso do pedido (conferido no PagamentoController).
+                        .requestMatchers("/api/pagamentos/**").permitAll()
 
                         // Chave pública MP (deve vir ANTES de /api/empresas/** com ADMIN sozinha)
-                        .requestMatchers(HttpMethod.GET, "/api/empresas/*/mp/public-key").hasAnyRole("CLIENTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/empresas/*/mp/public-key").permitAll()
 
                         // =========================
                         // PEDIDO DO CLIENTE POR SLUG
                         // =========================
-                        .requestMatchers(HttpMethod.POST, "/api/restaurantes/*/pedidos").hasAnyRole("CLIENTE", "ADMIN")
+                        // Pedido sem login: nome, telefone e endereço vêm no corpo; com login de cliente, usa a conta.
+                        .requestMatchers(HttpMethod.POST, "/api/restaurantes/*/pedidos", "/api/restaurantes/*/pedidos/previa").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/pedidos/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/restaurantes/*/frete").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/cep/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/clientes/pedidos/vincular").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.GET, "/api/restaurantes/*/pedidos/me").hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/restaurantes/*/pedidos/fidelidade").hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/restaurantes/*/recompensas-fidelidade/*/resgatar").hasRole("CLIENTE")

@@ -2,8 +2,27 @@
 
 Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as demais pendências, com estilo e cores baseados em `H:\Arquivos_Tricks\Servicos\Digital Tricks\public_html` (site da Digital Tricks).
 
-## Estado (atualizado em 01/12/2026)
-**Identidade aplicada, ainda não commitada.** Conferido no navegador: Home, cardápio, login, Termos, Política, painel (Pedidos, Cardápio, Cupons, Fidelidade) e TV da cozinha.
+## Verificação atual — 02/12/2026
+
+- Identidade visual e simplificação do painel já estão nos commits `e0a8de4` e `557a605`. A integração do pedido sem login está na árvore de trabalho, sem commit.
+- Checkout ativo: `CarrinhoPage` usa `CheckoutSemLogin`, com nome/telefone, agenda local, revisão de preços/cupom/frete no servidor, confirmação e acompanhamento por código. Mesa aparece somente na retirada.
+- Verificado no navegador na implementação anterior: retirada sem login, alteração de quantidade, revisão, confirmação do pedido fictício #41 por R$ 39,80 e acompanhamento após recarregar; correção da largura do checkout a 360 px.
+- Evidências: suíte completa do backend com 89 testes aprovados; frontend reexecutado nesta revisão com 20 testes aprovados e build aprovado. Bundle principal atual: cerca de 922 kB, ainda com aviso de tamanho.
+
+### Pendências confirmadas no código
+
+1. **Agenda antiga no perfil e cardápio:** `Perfil.jsx` ainda lista/salva/exclui por `/enderecos`; `Cardapio.jsx` consulta `/enderecos/me/padrao`. O controller dessas rotas foi removido. Integrar a agenda local e refletir o endereço salvo no cardápio.
+2. **Variação confundida com falta de estoque:** `ProdutoModal.jsx` assume estoque zero sem seleção e mostra “Esgotado” antes de “Selecione uma opção”.
+3. **Continuidade após login/cadastro:** a vinculação já existe por botão em “Pedidos deste aparelho”; falta retornar automaticamente para essa tela ou concluir a vinculação ao autenticar. O cadastro volta para a Home.
+4. **Agendamento:** valida antecedência de 30 minutos a 7 dias, mas não restringe a seleção aos horários de funcionamento da loja.
+5. **Validação restante:** delivery com geocodificação real, PIX/cartão com credenciais de teste, troca de restaurante/múltiplas abas e retorno após falha de rede. Os testes locais usam substitutos de Mercado Pago e geocodificação.
+6. **Acabamento e manutenção:** remover componentes antigos sem uso (`FinalizarCompra`, seletores de endereço antigos), completar revisão de teclado/foco/erros e reduzir o bundle inicial.
+7. **Banco persistente:** migração do pedido sem login ainda precisa de homologação em PostgreSQL e execução controlada; não foi aplicada nesta revisão.
+
+As seções abaixo preservam o histórico do redesenho; este levantamento tem precedência sobre estados e próximos passos antigos.
+
+## Estado da identidade em 01/12/2026
+**Identidade aplicada e commitada.** Conferido no navegador: Home, cardápio, login, Termos, Política, painel (Pedidos, Cardápio, Cupons, Fidelidade) e TV da cozinha.
 
 - **Tokens no `tailwind.config.js`:**
   - `brand` (escala do roxo `#7c5cff`, 50–950), `ink #17151d`, `night #050505`, `canvas #f5f3f9`;
@@ -55,6 +74,15 @@ Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as dema
   - cada aba carregada sob demanda (`React.lazy` + `Suspense`): arquivo principal **961 KB**; o Analytics, com 417 KB de gráficos, só baixa ao abrir a aba.
 - **Resta:** o Analytics leva cerca de 0,1 s para montar os gráficos. As abas Pedidos e Analytics ainda têm um título interno ("Gestão de pedidos", "Analytics") abaixo da faixa, porque é ali que ficam os botões Atualizar e Novo pedido.
 
+### Fotos de exemplo (01/12/2026)
+- Os 20 produtos da demonstração (12 do Sabor da Praça e 8 do Burger King Dom) agora têm foto: `ProdutoInitializer.FOTOS_EXEMPLO`.
+  - Fotos do Unsplash (licença gratuita), referenciadas pelo endereço e padronizadas em 800×600; nenhum arquivo no repositório.
+  - Escolhidas sem marcas registradas visíveis.
+  - Os itens dos pedidos de exemplo herdam a foto, então carrinho e histórico também mostram.
+- Validadas no navegador (todas carregam). Teste `FotosExemploTest` garante foto para todo produto criado pelo seed.
+- A demo precisa de internet para exibir as fotos. Sem conexão, aparece a ilustração "Sem foto".
+- Sugestão: o restaurante de exemplo "Burger King Dom" lembra uma marca registrada real. Vale renomear antes de publicar a demo.
+
 ## Ainda falta
 - ~~Analytics com números que não fecham~~ — **corrigido em 01/12/2026.** Havia três definições diferentes:
   - o card contava só pedidos entregues/retirados;
@@ -63,7 +91,7 @@ Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as dema
   - e nenhuma delas descontava estornos.
 
   Agora tudo usa `AnalyticsService.pagamentoRecebido`: pagamento online aprovado, ou pagamento na entrega de pedido concluído, sem cancelados/estornos/reembolsos. "Mais vendidos" não conta pedidos cancelados. O "Total gasto" do perfil do cliente usa a mesma regra, e os textos de apoio dos cards explicam o critério. Teste: `AnalyticsTest`. Na demo, card, gráfico e período batem (R$ 1.920,12).
-- Checkout: o campo "Número da mesa" aparece mesmo no delivery (pequeno ajuste de UX).
+- ~~Checkout: campo "Número da mesa" no delivery~~ — corrigido no checkout sem login; campo e payload somente na retirada.
 - Revisar acentuação no restante do sistema (fora da fidelidade, quase tudo que sobrou são nomes de campo no código, não texto).
 - Decisões do usuário: o vermelho virou só cor de erro/perigo (proposta atual); o painel segue escuro com alternância claro/escuro existente.
 

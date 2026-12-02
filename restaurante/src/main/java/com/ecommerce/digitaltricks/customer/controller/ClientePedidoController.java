@@ -52,6 +52,8 @@ public class ClientePedidoController {
         List<PedidoDTO> dtos = pedidoRepository
                 .findByClienteIdOrderByDataDesc(cliente.getId())
                 .stream()
+                // Só pedidos feitos logado ou vinculados com o código de acesso (ver PedidoSemLoginController).
+                .filter(com.ecommerce.digitaltricks.order.model.Pedido::isVinculadoAConta)
                 .map(pedidoFacadeService::toDTO)
                 .toList();
 

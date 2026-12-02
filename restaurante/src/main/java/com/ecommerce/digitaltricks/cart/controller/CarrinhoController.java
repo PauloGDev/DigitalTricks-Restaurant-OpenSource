@@ -156,36 +156,8 @@ public class CarrinhoController {
         ));
     }
 
-    @GetMapping("/frete")
-    public ResponseEntity<CalculoFreteResponseDTO> calcularFrete(
-            @PathVariable String slug,
-            @RequestParam Long enderecoId,
-            Authentication auth
-    ) {
-        Cliente cliente = getCliente(auth);
-        Empresa empresa = empresaRepository.getEmpresaBySlug(slug);
-
-        Carrinho carrinho = carrinhoService.buscarCarrinho(cliente.getTelefone(), empresa.getId());
-
-        Endereco endereco = enderecoRepository.findById(enderecoId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Endereço não encontrado"));
-
-        if (endereco.getLatitude() == null || endereco.getLongitude() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Endereço sem localização válida");
-        }
-
-        if (endereco.getPerfil() == null ||
-                endereco.getPerfil().getCliente() == null ||
-                !endereco.getPerfil().getCliente().getId().equals(cliente.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Endereço não pertence ao cliente.");
-        }
-
-        Double subtotal = carrinho.getSubtotal() != null
-                ? carrinho.getSubtotal().doubleValue()
-                : 0.0;
-
-        return ResponseEntity.ok(freteService.calcularFrete(empresa, endereco, subtotal));
-    }
+    // Prévia de frete agora é por endereço digitado (sem agenda no servidor):
+    // POST /api/public/restaurantes/{slug}/frete (PedidoSemLoginController).
 
     @PostMapping("/item/{itemId}/aumentar")
     public ResponseEntity<CarrinhoDTO> aumentar(

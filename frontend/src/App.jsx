@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home";
 import NavBar from "./components/NavBar";
@@ -8,32 +8,33 @@ import ScrollToTop from "./utils/ScrollToTop";
 import Error404 from "./pages/Error404";
 import PrivacyNotice from "./components/PrivacyNotice";
 import LoadingScreen from "./components/LoadingScreen";
-import Cardapio from "./pages/Cardapio";
-import PoliticaPrivacidade from "./components/PoliticaPrivacidade";
-import Dashboard from "./pages/Dashboard";
+const Cardapio = lazy(() => import("./pages/Cardapio"));
+const PoliticaPrivacidade = lazy(() => import("./components/PoliticaPrivacidade"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 import CarrinhoPopup from "./context/CarrinhoPopup";
 import PrivateRoute from "./context/PrivateRoute";
 import PublicRoute from "./context/PublicRoute";
-import Register from "./pages/Register";
-import SuccessPage from "./pages/SuccessPage";
-import CancelPage from "./pages/CancelPage";
-import ForgotPassword from "./pages/login/ForgotPassword";
-import ResetPassword from "./pages/login/ResetPassword";
-import DireitosPage from "./pages/Direitos";
-import PedidoConfirmadoPage from "./components/carrinhoPage/PedidoConfirmadoPage";
-import UserPanel from "./pages/painel-usuario/UserPanel";
-import Perfil from "./pages/Perfil";
-import PedidosPage from "./pages/painel-usuario/PedidosPage";
-import Login from "./pages/Login";
-import CarrinhoPage from "./components/CarrinhoPage";
-import PedidoFeitoPage from "./pages/PedidoFeitoPage";
-import AguardandoPagamentoPage from "./pages/AguardandoPagamentoPage";
+const Register = lazy(() => import("./pages/Register"));
+const SuccessPage = lazy(() => import("./pages/SuccessPage"));
+const CancelPage = lazy(() => import("./pages/CancelPage"));
+const ForgotPassword = lazy(() => import("./pages/login/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/login/ResetPassword"));
+const DireitosPage = lazy(() => import("./pages/Direitos"));
+const PedidoConfirmadoPage = lazy(() => import("./components/carrinhoPage/PedidoConfirmadoPage"));
+const UserPanel = lazy(() => import("./pages/painel-usuario/UserPanel"));
+const Perfil = lazy(() => import("./pages/Perfil"));
+const PedidosPage = lazy(() => import("./pages/painel-usuario/PedidosPage"));
+const Login = lazy(() => import("./pages/Login"));
+const PedidosLocal = lazy(() => import("./pages/PedidosLocal"));
+const CarrinhoPage = lazy(() => import("./components/CarrinhoPage"));
+const PedidoFeitoPage = lazy(() => import("./pages/PedidoFeitoPage"));
+const AguardandoPagamentoPage = lazy(() => import("./pages/AguardandoPagamentoPage"));
 import { RestaurantNotificationProvider } from "./context/RestaurantNotificationContext";
-import DashboardTV from "./components/dashboard/pedidos/DashboardTV";
+const DashboardTV = lazy(() => import("./components/dashboard/pedidos/DashboardTV"));
 import { useAuth } from "./context/AuthContext";
-import LoginAdmin from "./pages/login-admin/LoginAdmin";
-import RegisterAdmin from "./pages/register-admin/RegisterAdmin";
-import MenuPublico from "./pages/MenuPublico";
+const LoginAdmin = lazy(() => import("./pages/login-admin/LoginAdmin"));
+const RegisterAdmin = lazy(() => import("./pages/register-admin/RegisterAdmin"));
+const MenuPublico = lazy(() => import("./pages/MenuPublico"));
 import { normalizeRoles, getPrimaryRole, buildPermissions } from "./utils/acl";
 
 const App = () => {
@@ -50,11 +51,11 @@ const App = () => {
   const isDashboard = pathname.startsWith("/dashboard");
   const isRestaurante = pathname.startsWith("/restaurante/");
   const isCarrinho = pathname.includes("/carrinho");
-  const isRestaurantFlow = isRestaurante || isCarrinho;
+  const isRestaurantFlow = isRestaurante || isCarrinho || pathname.startsWith("/pedidos-local");
 
   const hideNavbar = useMemo(() => {
     if (permissions.canAccessDashboard) {
-      return isDashboard;
+      return isDashboard || isRestaurantFlow;
     }
 
     if (permissions.isClientOnly) {
@@ -66,7 +67,7 @@ const App = () => {
 
   const hideFooter = useMemo(() => {
     if (permissions.canAccessDashboard) {
-      return isDashboard;
+      return isDashboard || isRestaurantFlow;
     }
 
     if (permissions.isClientOnly) {
@@ -108,7 +109,10 @@ const App = () => {
         </div>
       )}
 
+      <Suspense fallback={<div role="status" className="min-h-screen bg-canvas px-6 py-28 text-center">Carregando página…</div>}>
       <Routes>
+        <Route path="/pedidos-local" element={<PedidosLocal />} />
+        <Route path="/pedidos-local/:pedidoId" element={<PedidosLocal key={pathname} />} />
         {/* Públicas */}
         <Route path="/" element={<Home />} />
 
@@ -286,6 +290,7 @@ const App = () => {
         {/* 404 */}
         <Route path="*" element={<Error404 />} />
       </Routes>
+      </Suspense>
 
       {!hideFooter && (
         <footer className="mt-auto">

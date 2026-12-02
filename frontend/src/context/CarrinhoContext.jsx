@@ -1,3 +1,4 @@
+import { montarCarrinhoLocal, alterarItemLocal, lerCarrinho, gravarCarrinho, atualizarCarrinho, chaveCarrinho } from "../utils/carrinhoLocal.js";
 import { apiFetch as fetch } from "./http.js";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -6,8 +7,6 @@ import { useLocation, matchPath } from "react-router-dom";
 const CarrinhoContext = createContext();
 
 const API_URL = API_BASE_URL;
-const STORAGE_KEY = "carrinho_local";
-const SYNCED_FLAG = "carrinho_synced_flag";
 const MESA_KEY = "carrinho_mesa";
 
 const brNumber = (v) => {
@@ -19,18 +18,6 @@ const getHeaders = () => {
   const t = localStorage.getItem("token");
   return t ? { "Content-Type": "application/json", Authorization: `Bearer ${t}` } : null;
 };
-
-const lerLocal = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch { return []; }
-};
-
-const gravarLocal = (itens) => localStorage.setItem(STORAGE_KEY, JSON.stringify(itens));
-const limparLocal = () => localStorage.removeItem(STORAGE_KEY);
 
 const normalizarItem = (item) => {
   const b = item && typeof item === "object" ? item : {};
@@ -56,10 +43,7 @@ const normalizarCarrinho = (data) => {
   return { ...b, itens, subtotal, descontoCupom: brNumber(b.descontoCupom), total: totalCalc, cupom: b.cupom ?? null, motivoCupomInvalido: b.motivoCupomInvalido ?? null, codigoErroCupom: b.codigoErroCupom ?? null };
 };
 
-const carrinhoLocal = (itens) => {
-  const subtotal = itens.reduce((a, i) => a + brNumber(i.subtotal || i.precoUnitario || 0) * Math.max(1, Number(i.quantidade) || 1), 0);
-  return { itens, subtotal, descontoCupom: 0, total: subtotal, cupom: null, motivoCupomInvalido: null, codigoErroCupom: null, isLocal: true };
-};
+const carrinhoLocal = montarCarrinhoLocal;
 
 const carrinhoVazio = () => ({ itens: [], subtotal: 0, descontoCupom: 0, total: 0, cupom: null, motivoCupomInvalido: null, codigoErroCupom: null });
 
@@ -71,6 +55,12 @@ const getSlug = (pathname) => {
 export const CarrinhoProvider = ({ children }) => {
   const location = useLocation();
   const slug = useMemo(() => getSlug(location.pathname), [location.pathname]);
+  const loja = slug || localStorage.getItem('carrinho_last_rest');
+  const lojaAtual = useRef(loja); lojaAtual.current = loja;
+  const lerLocal = useCallback(() => lerCarrinho(loja), [loja]);
+  const gravarLocal = useCallback(itens => gravarCarrinho(loja, itens), [loja]);
+  const limparLocal = useCallback(() => gravarCarrinho(loja, []), [loja]);
+
 
   const [carrinho, setCarrinho] = useState(() => {
     const itens = lerLocal();
@@ -78,13 +68,13 @@ export const CarrinhoProvider = ({ children }) => {
   });
   const [loading, setLoading] = useState(false);
   const [numeroMesa, setNumeroMesa] = useState(() => {
-    try { return localStorage.getItem(MESA_KEY) || ""; } catch { return ""; }
+    try { return sessionStorage.getItem(`${MESA_KEY}_${loja}`) || ""; } catch { return ""; }
   });
 
   const setNumeroMesaPersisted = useCallback((value) => {
     setNumeroMesa(value);
-    try { if (value) localStorage.setItem(MESA_KEY, String(value)); else localStorage.removeItem(MESA_KEY); } catch {}
-  }, []);
+    try { if (value) sessionStorage.setItem(`${MESA_KEY}_${loja}`, String(value)); else sessionStorage.removeItem(`${MESA_KEY}_${loja}`); } catch {}
+  }, [loja]);
 
   /* Track login state */
   const [token, setToken] = useState(localStorage.getItem("token"));
@@ -102,24 +92,35 @@ export const CarrinhoProvider = ({ children }) => {
     if (t !== token) setToken(t);
   }, [location.pathname, token]);
 
-  const logado = !!token;
+  const logado = useMemo(() => {
+    try { const data = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return data.exp * 1000 > Date.now() && (data.roles || []).includes('ROLE_CLIENTE'); } catch { return false; }
+  }, [token]);
 
-  // Track last restaurant for cart
   useEffect(() => {
-    if (slug) localStorage.setItem("carrinho_last_rest", slug);
-  }, [slug]);
+    if (!loja) return;
+    setCarrinho(carrinhoLocal(lerCarrinho(loja)));
+    localStorage.setItem('carrinho_last_rest', loja);
+    setNumeroMesa(sessionStorage.getItem(`${MESA_KEY}_${loja}`) || '');
+    syncDoneRef.current = false;
+    const atualizar = event => {
+      if (!logado && (event.key === chaveCarrinho(loja) || event.key === null)) setCarrinho(carrinhoLocal(lerCarrinho(loja)));
+    };
+    window.addEventListener('storage', atualizar);
+    return () => window.removeEventListener('storage', atualizar);
+  }, [loja, logado]);
 
   /* ── Montar item local ── */
   const montarItemLocal = (p) => ({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-    produtoId: Number(p.produtoId),
+    produtoId: Number(p.produtoId ?? p.id),
     variacaoId: p.variacaoId != null ? Number(p.variacaoId) : null,
     quantidade: Math.max(1, Number(p.quantidade ?? 1)),
     observacao: p.observacao || null,
     opcionais: Array.isArray(p.opcionais) ? p.opcionais : [],
     nomeProduto: p.nomeProduto || p.produtoNombre || p.nome || null,
     variacaoNome: p.variacaoNome || p.variacao || null,
-    precoUnitario: brNumber(p.precoUnitario),
+    precoUnitario: brNumber(p.precoUnitarioComExtras ?? p.precoUnitario ?? p.precoPromocional ?? p.precoMinimo ?? p.precoBase),
+    opcionaisResumo: p.opcionaisResumo || [],
     imagemUrl: p.imagemUrl || p.produtoImagemUrl || null,
   });
 
@@ -129,10 +130,10 @@ export const CarrinhoProvider = ({ children }) => {
 
   /* ── Carregar carrinho ── */
   const carregarCarrinho = useCallback(async () => {
-    if (processingRef.current) return;
-    processingRef.current = true;
+    if (processingRef.current === loja) return;
+    processingRef.current = loja;
 
-    const s = slug || localStorage.getItem("carrinho_last_rest");
+    const s = loja;
 
     // ─── Guest: apenas lê localStorage ───
     if (!logado) {
@@ -171,7 +172,7 @@ export const CarrinhoProvider = ({ children }) => {
       }
 
       if (allOk) {
-        limparLocal();
+        gravarCarrinho(s, []);
       }
     }
 
@@ -183,7 +184,8 @@ export const CarrinhoProvider = ({ children }) => {
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && data.itens && data.itens.length > 0) {
+          if (lojaAtual.current !== s) return;
+          if (data && data.itens) {
             setCarrinho(normalizarCarrinho(data));
             setLoading(false);
             processingRef.current = false;
@@ -196,12 +198,13 @@ export const CarrinhoProvider = ({ children }) => {
     }
 
     // Fallback
+    if (lojaAtual.current !== s) return;
     const itens = lerLocal();
     setCarrinho(itens.length > 0 ? carrinhoLocal(itens) : carrinhoVazio());
     setLoading(false);
     processingRef.current = false;
   // eslint-disable-next-line
-  }, [logado, slug]);
+  }, [logado, loja, lerLocal]);
 
   /* ── SINGLE effect to trigger carregamento ── */
   useEffect(() => {
@@ -219,9 +222,7 @@ export const CarrinhoProvider = ({ children }) => {
     if (s) localStorage.setItem("carrinho_last_rest", s);
 
     if (!logado) {
-      const itens = lerLocal();
-      itens.push(montarItemLocal(payload));
-      gravarLocal(itens);
+      const itens = await atualizarCarrinho(s, atuais => [...atuais, montarItemLocal(payload)]);
       setCarrinho(carrinhoLocal(itens));
       return;
     }
@@ -252,6 +253,7 @@ export const CarrinhoProvider = ({ children }) => {
 
   /* ── Operar em item ── */
   async function incrementarItem(itemId, slugOverride = null) {
+    if (!logado) { const itens = await atualizarCarrinho(slugOverride || loja, atuais => alterarItemLocal(atuais, itemId, 1)); setCarrinho(carrinhoLocal(itens)); return; }
     const s = slugOverride || slug;
     if (!s || !logado) return;
     setLoading(true);
@@ -263,6 +265,7 @@ export const CarrinhoProvider = ({ children }) => {
   }
 
   async function decrementarItem(itemId, slugOverride = null) {
+    if (!logado) { const itens = await atualizarCarrinho(slugOverride || loja, atuais => alterarItemLocal(atuais, itemId, -1)); setCarrinho(carrinhoLocal(itens)); return; }
     const s = slugOverride || slug;
     if (!s || !logado) return;
     setLoading(true);
@@ -274,6 +277,7 @@ export const CarrinhoProvider = ({ children }) => {
   }
 
   async function removerDoCarrinho(itemId, slugOverride = null) {
+    if (!logado) { const itens = await atualizarCarrinho(slugOverride || loja, atuais => atuais.filter(i => i.id !== itemId)); setCarrinho(carrinhoLocal(itens)); return; }
     const s = slugOverride || slug;
     if (!s || !logado) return;
     setLoading(true);
@@ -286,7 +290,7 @@ export const CarrinhoProvider = ({ children }) => {
 
   /* ── Limpar ── */
   async function limparCarrinho(slugOverride = null) {
-    limparLocal();
+    gravarCarrinho(slugOverride || loja, []);
     setCarrinho(carrinhoVazio());
     syncDoneRef.current = false;
     if (logado) {
@@ -345,7 +349,7 @@ export const CarrinhoProvider = ({ children }) => {
     limparLocal();
     syncDoneRef.current = false;
     setCarrinho(carrinhoVazio());
-  }, []);
+  }, [limparLocal]);
 
   return (
     <CarrinhoContext.Provider value={{
@@ -353,7 +357,7 @@ export const CarrinhoProvider = ({ children }) => {
       adicionarAoCarrinho, removerDoCarrinho,
       incrementarItem, decrementarItem, limparCarrinho, carregarCarrinho,
       aplicarCupom, removerCupom, loading, normalizarCarrinho,
-      restauranteSlug: slug, limparEstadoLocal, sincronizarComBackend,
+      restauranteSlug: slug || localStorage.getItem("carrinho_last_rest"), limparEstadoLocal, sincronizarComBackend,
     }}>
       {children}
     </CarrinhoContext.Provider>

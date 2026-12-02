@@ -38,5 +38,7 @@ public record PedidoDTO(
         Long entregadorUsuarioId,
         String observacao,
         /** Restaurante do pedido: o histórico do cliente usa para retomar o pagamento com a conta certa. */
-        Long empresaId
+        Long empresaId,
+        /** Código de acesso do pedido: presente só na resposta da criação; o navegador guarda para acompanhar e pagar sem login. */
+        String codigoAcesso
 ) {}

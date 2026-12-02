@@ -67,6 +67,19 @@ public class ProdutoInitializer implements CommandLineRunner {
     private boolean seedGeocodingEnabled;
 
     private final ProdutoRepository produtoRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ecommerce.digitaltricks.customer.repository.EnderecoRepository enderecoRepository;
+    private final java.util.Map<String, Endereco> enderecosDemo = new java.util.HashMap<>();
+
+    private Endereco copiaEnderecoDemo(String telefone) {
+        Endereco modelo = enderecosDemo.getOrDefault(telefone, enderecosDemo.values().stream().findFirst().orElse(null));
+        if (modelo == null) return null;
+        Endereco e = new Endereco();
+        e.setLogradouro(modelo.getLogradouro()); e.setNumero(modelo.getNumero()); e.setBairro(modelo.getBairro());
+        e.setCidade(modelo.getCidade()); e.setCep(modelo.getCep()); e.setComplemento(modelo.getComplemento()); e.setUf(modelo.getUf());
+        e.setLatitude(modelo.getLatitude()); e.setLongitude(modelo.getLongitude());
+        return enderecoRepository.save(e);
+    }
     private final EmpresaRepository empresaRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioEmpresaRepository usuarioEmpresaRepository;
@@ -106,6 +119,39 @@ public class ProdutoInitializer implements CommandLineRunner {
         this.cupomRepository = cupomRepository;
         this.recompensaFidelidadeRepository = recompensaFidelidadeRepository;
         this.numeroWhatsappRepository = numeroWhatsappRepository;
+    }
+
+    /**
+     * Fotos de exemplo dos produtos da demonstração (Unsplash, licença gratuita para uso comercial).
+     * São referenciadas pelo endereço, sem arquivos no repositório. Nenhuma marca registrada aparece nelas.
+     * Em produção, cada restaurante envia as próprias fotos pelo painel.
+     */
+    private static final java.util.Map<String, String> FOTOS_EXEMPLO = java.util.Map.ofEntries(
+            java.util.Map.entry("X-Burger Especial", "photo-1568901346375-23c9450c58cd"),
+            java.util.Map.entry("Pizza Calabresa", "photo-1604382354936-07c5d9983bd3"),
+            java.util.Map.entry("Pizza Margherita", "photo-1513104890138-7c749659a591"),
+            java.util.Map.entry("Macarrão Artesanal", "photo-1621996346565-e3dbc646d9a9"),
+            java.util.Map.entry("Lasanha Bolonhesa", "photo-1709429790175-b02bb1b19207"),
+            java.util.Map.entry("Refrigerante Lata", "photo-1696739696220-8d2e27465662"),
+            java.util.Map.entry("Suco Natural", "photo-1600271886742-f049cd451bba"),
+            java.util.Map.entry("Água Mineral", "photo-1616118132534-381148898bb4"),
+            java.util.Map.entry("Brownie da Casa", "photo-1636743715220-d8f8dd900b87"),
+            java.util.Map.entry("Petit Gâteau", "photo-1673551490812-eaee2e9bf0ef"),
+            java.util.Map.entry("Combo Família", "photo-1565299624946-b28f40a0ae38"),
+            java.util.Map.entry("Açaí", "photo-1627308594190-a057cd4bfac8"),
+            java.util.Map.entry("Smash Burger Duplo", "photo-1572802419224-296b0aeee0d9"),
+            java.util.Map.entry("Chicken Crispy Burger", "photo-1703219342329-fce8488cf443"),
+            java.util.Map.entry("Bacon Master Burger", "photo-1667329829058-ac191ba4a905"),
+            java.util.Map.entry("Veggie Burger", "photo-1571091718767-18b5b1457add"),
+            java.util.Map.entry("Batata Cheddar & Bacon", "photo-1639744210631-209fce3e256c"),
+            java.util.Map.entry("Batata Parmegiana", "photo-1630384060421-cb20d0e0649d"),
+            java.util.Map.entry("Milkshake Nutella", "photo-1572490122747-3968b75cc699"),
+            java.util.Map.entry("Combo Smash Duplo", "photo-1561758033-d89a9ad46330")
+    );
+
+    static String fotoExemplo(String nomeProduto) {
+        String id = FOTOS_EXEMPLO.get(nomeProduto);
+        return id == null ? null : "https://images.unsplash.com/" + id + "?auto=format&fit=crop&w=800&h=600&q=70";
     }
 
     private static final String HORARIOS_PADRAO =
@@ -195,9 +241,18 @@ public class ProdutoInitializer implements CommandLineRunner {
                         if (seedGeocodingEnabled) enderecoGeocodingService.enriquecerEmpresa(empresa);
                     } catch (Exception ignored) {
                     }
+                    coordenadaPadrao(empresa, -3.7406, -38.5381);
 
                     return empresaRepository.save(empresa);
                 });
+    }
+
+    /** Sem geocodificação (perfil demo, sem rede), usa a posição aproximada do endereço do seed para o frete funcionar. */
+    private static void coordenadaPadrao(Empresa empresa, double latitude, double longitude) {
+        if (empresa.getLatitude() == null || empresa.getLongitude() == null) {
+            empresa.setLatitude(latitude);
+            empresa.setLongitude(longitude);
+        }
     }
 
     // ──────────────────── EMPRESA 2: Burger King Dom ────────────────────
@@ -244,6 +299,7 @@ public class ProdutoInitializer implements CommandLineRunner {
                         if (seedGeocodingEnabled) enderecoGeocodingService.enriquecerEmpresa(empresa);
                     } catch (Exception ignored) {
                     }
+                    coordenadaPadrao(empresa, -3.7246, -38.5180);
 
                     return empresaRepository.save(empresa);
                 });
@@ -389,10 +445,8 @@ public class ProdutoInitializer implements CommandLineRunner {
                     endereco.setCep(cep);
                     endereco.setComplemento(complemento);
                     endereco.setUf(uf);
-                    endereco.setPadrao(true);
-                    endereco.setPerfil(perfil);
-
-                    perfil.getEnderecos().add(endereco);
+                    // Sem agenda de endereços no servidor: o endereço é só um modelo para os pedidos de exemplo.
+                    enderecosDemo.put(telefone, endereco);
                     cliente.setPerfil(perfil);
 
                     return clienteRepository.save(cliente);
@@ -505,6 +559,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("X-Burger Especial");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Pão brioche, blend artesanal 180g, queijo cheddar, bacon crocante, alface e tomate.");
         p.setPrecoBase(new BigDecimal("24.90"));
         p.setEstoque(120);
@@ -545,6 +600,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Pizza Calabresa");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Calabresa fatiada, cebola roxa, azeitonas pretas, orégano e molho de tomate artesanal.");
         p.setPrecoBase(new BigDecimal("42.90"));
         p.setEstoque(80);
@@ -581,6 +637,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Pizza Margherita");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Molho de tomate San Marzano, mussarela de búfala fresca, manjericão e azeite trufado.");
         p.setPrecoBase(new BigDecimal("39.90"));
         p.setEstoque(80);
@@ -614,6 +671,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Macarrão Artesanal");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Fettucine fresco com molho bolonhesa da casa, parmesão ralado e ervas finas.");
         p.setPrecoBase(new BigDecimal("29.90"));
         p.setEstoque(60);
@@ -629,6 +687,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Lasanha Bolonhesa");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Camadas generosas de massa fresca, bolonhesa artesanal, bechamel e gratinado de parmesão.");
         p.setPrecoBase(new BigDecimal("34.90"));
         p.setEstoque(50);
@@ -664,6 +723,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Refrigerante Lata");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Refrigerante gelado à sua escolha — 350ml.");
         p.setPrecoBase(new BigDecimal("6.50"));
         p.setEstoque(200);
@@ -679,6 +739,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Suco Natural");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Suco natural da fruta, feito na hora — 400ml.");
         p.setPrecoBase(new BigDecimal("9.90"));
         p.setEstoque(150);
@@ -702,6 +763,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Água Mineral");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Água sem gás — 500ml.");
         p.setPrecoBase(new BigDecimal("3.50"));
         p.setEstoque(500);
@@ -717,6 +779,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Brownie da Casa");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Brownie de chocolate belga com nozes, úmido por dentro e crocante por fora.");
         p.setPrecoBase(new BigDecimal("11.90"));
         p.setEstoque(70);
@@ -747,6 +810,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Petit Gâteau");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Bolo de chocolate com recheio cremoso, servido com sorvete de creme e frutas vermelhas.");
         p.setPrecoBase(new BigDecimal("16.90"));
         p.setEstoque(50);
@@ -762,6 +826,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Combo Família");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("2 pizzas grandes + 1 refrigerante 2L + 1 sobremesa do dia. Economia de até 30%.");
         p.setPrecoBase(new BigDecimal("139.90"));
         p.setEstoque(30);
@@ -783,6 +848,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Açaí");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Açaí cremoso da Amazônia com granola, banana e leite condensado.");
         p.setPrecoBase(new BigDecimal("14.90"));
         p.setEstoque(100);
@@ -873,6 +939,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Smash Burger Duplo");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Dois smash de 90g, queijo cheddar derretido, picles, cebola caramelizada e molho especial da casa no pão brioche.");
         p.setPrecoBase(new BigDecimal("29.90"));
         p.setEstoque(100);
@@ -908,6 +975,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Chicken Crispy Burger");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Frango empanado crocante, maionese de ervas finas, alface crespa e tomate no pão de gergelim.");
         p.setPrecoBase(new BigDecimal("26.90"));
         p.setEstoque(90);
@@ -922,6 +990,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Bacon Master Burger");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Blend 200g, muito bacon crocante, onion rings, cheddar fundido e molho barbecue defumado.");
         p.setPrecoBase(new BigDecimal("34.90"));
         p.setEstoque(70);
@@ -936,6 +1005,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Veggie Burger");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Hambúrguer de grão-de-bico e cogumelos, rúcula, tomate seco, cream cheese vegano no pão integral.");
         p.setPrecoBase(new BigDecimal("27.90"));
         p.setEstoque(60);
@@ -950,6 +1020,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Batata Cheddar & Bacon");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Batatas fritas crocantes cobertas com cheddar cremoso e bacon crocante.");
         p.setPrecoBase(new BigDecimal("18.90"));
         p.setEstoque(150);
@@ -969,6 +1040,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Batata Parmegiana");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Batatas fritas com molho de tomate caseiro, mussarela gratinada e manjericão fresco.");
         p.setPrecoBase(new BigDecimal("22.90"));
         p.setEstoque(120);
@@ -982,6 +1054,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Milkshake Nutella");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Milkshake cremoso de Nutella com chantilly e calda de chocolate belga.");
         p.setPrecoBase(new BigDecimal("19.90"));
         p.setEstoque(100);
@@ -1002,6 +1075,7 @@ public class ProdutoInitializer implements CommandLineRunner {
         Produto p = new Produto();
         p.setEmpresa(empresa);
         p.setNome("Combo Smash Duplo");
+        p.setImagemUrl(fotoExemplo(p.getNome()));
         p.setDescricao("Smash Burger Duplo + Batata Cheddar & Bacon + Milkshake 300ml. Economia de 15%.");
         p.setPrecoBase(new BigDecimal("55.90"));
         p.setEstoque(50);
@@ -1327,11 +1401,8 @@ public class ProdutoInitializer implements CommandLineRunner {
             pedido.setEmail(perfil.getEmail());
 
             if (tipoEntrega == TipoEntrega.DELIVERY) {
-                Endereco endereco = perfil.getEnderecos().stream()
-                        .filter(Endereco::isPadrao)
-                        .findFirst()
-                        .orElse(perfil.getEnderecos().isEmpty() ? null : perfil.getEnderecos().get(0));
-                pedido.setEnderecoEntrega(endereco);
+                // Cada pedido guarda a própria cópia do endereço (sem vínculo com o cliente).
+                pedido.setEnderecoEntrega(copiaEnderecoDemo(perfil.getTelefone()));
                 pedido.setServicoFrete("Entrega padrão");
                 pedido.setValorFrete(empresa.getTaxaEntregaFixa() != null ? empresa.getTaxaEntregaFixa() : 5.99);
                 pedido.setPrazoFrete("30-45 min");

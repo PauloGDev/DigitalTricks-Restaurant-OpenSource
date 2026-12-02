@@ -30,6 +30,22 @@ public class Pedido {
     private String chaveLancamento;
     public String getChaveLancamento() { return chaveLancamento; }
     public void setChaveLancamento(String value) { chaveLancamento = value; }
+
+    /** SHA-256 do código de acesso entregue uma única vez ao navegador que fez o pedido (acompanhar/pagar sem login). */
+    @Column(length = 64)
+    private String acessoTokenHash;
+    public String getAcessoTokenHash() { return acessoTokenHash; }
+    public void setAcessoTokenHash(String value) { acessoTokenHash = value; }
+
+    /**
+     * Aparece no histórico da conta do cliente? true quando feito logado ou vinculado com o código de acesso.
+     * Pedidos feitos sem login ficam fora do histórico até o dono provar posse (código guardado no navegador),
+     * para que quem cadastrar o telefone de outra pessoa não veja os pedidos dela. null (antigos) = sim.
+     */
+    @Column(name = "vinculado_a_conta")
+    private Boolean vinculadoAConta = true;
+    public boolean isVinculadoAConta() { return !Boolean.FALSE.equals(vinculadoAConta); }
+    public void setVinculadoAConta(boolean value) { vinculadoAConta = value; }
     private Long entregadorUsuarioId = null;
     public Long getEntregadorUsuarioId() { return entregadorUsuarioId; }
     public void setEntregadorUsuarioId(Long value) { entregadorUsuarioId=value; }

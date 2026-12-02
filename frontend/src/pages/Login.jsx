@@ -1,3 +1,7 @@
+import { lerCarrinho } from "../utils/carrinhoLocal.js";
+import { destinoInterno, vincularPedidosLocais } from "../utils/retornoLogin.js";
+import { respostaJson } from "../utils/checkoutLocal.js";
+import { toast } from "react-toastify";
 import { apiFetch as fetch } from "../context/http.js";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect } from "react";
@@ -62,6 +66,10 @@ export default function Login() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    const destino = destinoInterno(location.state?.from);
+    if (destino) sessionStorage.setItem('login_redirect_after_auth', destino);
+  }, [location.state]);
   const msgRef = useRef(null);
   const API_URL = API_BASE_URL;
   const { login: authLogin } = useAuth();
@@ -98,7 +106,7 @@ export default function Login() {
 const getRedirectPath = () => {
   const stateFrom = location.state?.from;
 
-  if (typeof stateFrom === "string" && stateFrom.trim()) {
+  if (destinoInterno(stateFrom)) {
     return stateFrom;
   }
 
@@ -109,18 +117,18 @@ const getRedirectPath = () => {
   ) {
     const search = stateFrom.search || "";
     const hash = stateFrom.hash || "";
-    return `${stateFrom.pathname}${search}${hash}`;
+    return destinoInterno(`${stateFrom.pathname}${search}${hash}`) || "/perfil";
   }
 
   const storedFrom = sessionStorage.getItem("login_redirect_after_auth");
-  if (storedFrom && storedFrom.trim()) {
+  if (destinoInterno(storedFrom)) {
     sessionStorage.removeItem("login_redirect_after_auth");
     return storedFrom;
   }
 
   // Se tem itens no carrinho, volta para o carrinho do restaurante
   try {
-    const carrinhoItems = JSON.parse(localStorage.getItem("carrinho_local") || "[]");
+    const carrinhoItems = lerCarrinho(localStorage.getItem("carrinho_last_rest"));
     if (Array.isArray(carrinhoItems) && carrinhoItems.length > 0) {
       const lastRest = localStorage.getItem("carrinho_last_rest");
       if (lastRest) {
@@ -165,12 +173,10 @@ const handleLogin = async (e) => {
       }),
     });
 
-    if (!res.ok) throw new Error("Credenciais inválidas");
-
-    const data = await res.json();
-
-    // 🔥 ISSO É O CERTO
+    const data = await respostaJson(res);
     authLogin(data.token);
+    try { await vincularPedidosLocais(data.token); }
+    catch { toast.info('Você entrou. Não foi possível vincular os pedidos agora; tente em Pedidos deste aparelho.'); }
 
     const redirectTo = getRedirectPath();
 
@@ -178,7 +184,7 @@ const handleLogin = async (e) => {
     navigate(redirectTo, { replace: true });
 
   } catch (err) {
-    setMsg("Usuário ou senha inválidos.", "error");
+    setMsg(err.message || "Não foi possível entrar. Tente novamente.", "error");
   } finally {
     setLoading(false);
   }

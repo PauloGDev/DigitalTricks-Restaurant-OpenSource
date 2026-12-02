@@ -1,3 +1,4 @@
+import { listarEnderecos } from "../utils/agendaLocal.js";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -294,27 +295,11 @@ const produtosEmOferta = useMemo(() => {
   }, []);
 
   useEffect(() => {
-    const fetchEnderecoPadrao = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          setEnderecoSelecionado(null);
-          return;
-        }
-
-        const res = await api.get("/enderecos/me/padrao", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        setEnderecoSelecionado(res.data || null);
-      } catch (err) {
-        console.error("Erro ao carregar endereço padrão:", err);
-        setEnderecoSelecionado(null);
-      }
-    };
-
-    fetchEnderecoPadrao();
-  }, [api]);
+    const atualizar = () => setEnderecoSelecionado(listarEnderecos()[0] || null);
+    atualizar();
+    window.addEventListener('storage', atualizar); window.addEventListener('geste-local', atualizar);
+    return () => { window.removeEventListener('storage', atualizar); window.removeEventListener('geste-local', atualizar); };
+  }, []);
 
   const fetchFidelidade = useCallback(() => {
     const token = localStorage.getItem("token");
@@ -827,7 +812,7 @@ const produtosEmOferta = useMemo(() => {
       <DesktopTopNav
         slug={slug}
         onOfertas={() => setShowOfertas(true)}
-        onPedidos={() => setShowPedidos(true)}
+        onPedidos={() => localStorage.getItem("token") ? setShowPedidos(true) : navigate("/pedidos-local")}
         onFidelidade={() => setShowFidelidade(true)}
       />
 
@@ -836,7 +821,7 @@ const produtosEmOferta = useMemo(() => {
         endereco={enderecoSelecionado}
         fidelidadePontos={fidelidade.pontos}
         onAbrirFidelidade={() => setShowFidelidade(true)}
-        onTrocarEndereco={() => navigate(`/restaurante/${restauranteView.slug}/carrinho`)}
+        onTrocarEndereco={() => navigate(`/restaurante/${restauranteView.slug}/carrinho?entrega=DELIVERY`)}
         onVerPerfil={() => navigate(`/restaurante/${restauranteView.slug}`)}
         onVerPedido={() =>
           navigate(`/restaurante/${restauranteView.slug}/carrinho`)
@@ -1047,7 +1032,7 @@ const produtosEmOferta = useMemo(() => {
       <MobileBottomNav
         slug={slug}
         onOfertas={() => setShowOfertas(true)}
-        onPedidos={() => setShowPedidos(true)}
+        onPedidos={() => localStorage.getItem("token") ? setShowPedidos(true) : navigate("/pedidos-local")}
         onFidelidade={() => setShowFidelidade(true)}
       />
     </div>

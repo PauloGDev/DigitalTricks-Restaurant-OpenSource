@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import useModalFocus from "../../utils/useModalFocus.js";
 import { X, ShoppingCart, Check, Minus, Plus, Percent } from "lucide-react";
 
 const formatBRL = (v) => `R$ ${Number(v).toFixed(2).replace(".", ",")}`;
@@ -9,6 +10,7 @@ const safeNumber = (v, fallback = 0) => {
 };
 
 export default function ProdutoModal({ produto, onClose, onAdicionar }) {
+  const panel = useModalFocus(onClose);
   const [variacaoSelecionada, setVariacaoSelecionada] = useState(null);
   const [quantidade, setQuantidade] = useState(1);
 
@@ -39,7 +41,8 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
     return safeNumber(produto?.estoque, 0);
   }, [hasVars, variacaoSelecionada, produto]);
 
-  const emEstoque = estoqueAtivo > 0;
+  const aguardandoVariacao = hasVars && !variacaoSelecionada;
+  const emEstoque = aguardandoVariacao ? variacoes.some(v => v.ativo !== false && Number(v.estoque) > 0) : estoqueAtivo > 0;
 
   const precoBaseAtivo = useMemo(() => {
     if (hasVars) {
@@ -257,15 +260,9 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") onClose?.();
-    };
-
-    window.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);
 
@@ -337,6 +334,9 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
       opcionais,
       observacao: obsFinal,
       precoUnitario,
+      precoUnitarioComExtras,
+      variacaoNome: variacaoSelecionada?.nome || null,
+      opcionaisResumo: gruposOpcionais.flatMap(g => (opcionais.find(o => o.grupoId === g.id)?.itens || []).map(o => `${o.quantidade}× ${g.itens.find(i => i.id === o.itemId)?.nome || "Opcional"}`)),
       nomeProduto: produto.nome || null,
       imagemUrl: produto.imagemUrl || null,
     });
@@ -357,6 +357,8 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
       <div className="absolute inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div
           role="dialog"
+          ref={panel}
+          tabIndex={-1}
           aria-modal="true"
           aria-label={`Detalhes de ${produto?.nome ?? "produto"}`}
           className={[
@@ -871,7 +873,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                           Math.min(q + 1, Math.max(1, estoqueAtivo))
                         )
                       }
-                      disabled={!emEstoque || quantidade >= Math.max(1, estoqueAtivo)}
+                      disabled={aguardandoVariacao || !emEstoque || quantidade >= Math.max(1, estoqueAtivo)}
                       className={[
                         "h-11 w-11 rounded-2xl border grid place-items-center transition",
                         !emEstoque || quantidade >= Math.max(1, estoqueAtivo)
