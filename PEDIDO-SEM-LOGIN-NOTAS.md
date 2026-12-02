@@ -1,6 +1,31 @@
 # Pedido sem login: notas para retomar (01/12/2026)
 
-## Checkout em etapas e convite de conta (02/12/2026, não commitado)
+## Ajustes do checkout (02/12/2026, não commitado)
+
+- **Resumo do pedido** só na etapa 3. As etapas 1 e 2 ocupam uma coluna centralizada.
+- **Agendamento** só para o expediente do dia do pedido (`AgendaPedidoService.expedienteDoDia`):
+  - até o fechamento de hoje;
+  - na madrugada de um turno que passa da meia-noite, até o fim desse turno;
+  - sem horários depois do fechamento.
+
+  O backend recusa outros dias. Testes em `AgendaPedidoTest`.
+- **Pagamento:**
+  - nada pré-selecionado;
+  - lista plana (`FORMAS_PAGAMENTO` / `formasDisponiveis` em `utils/checkoutLocal.js`), com "Pague agora" (PIX e cartão, só se a loja tiver pagamento online) e "Pague na entrega/retirada" (dinheiro, crédito e débito na maquininha).
+  - Não existe configuração por loja para dinheiro, crédito e débito na entrega; por isso essas três aparecem sempre.
+- **Dinheiro** abre o pop-up obrigatório de troco (`TrocoModal.jsx`):
+  - "não preciso" ou "preciso, para R$ X", com X ≥ total;
+  - "Escolher outra forma de pagamento" desfaz a escolha;
+  - "Alterar troco" reabre o pop-up.
+- **Total:** sem botão "Revisar". O total é calculado sozinho assim que a forma de pagamento está completa (PIX espera e-mail e CPF) e a página desce até "Confirmar pedido".
+- **Testes:** frontend 27/27 e backend 94/94. No navegador:
+  - agendamento das 18:00 às 22:45 de hoje;
+  - troco menor que o total recusado;
+  - total automático e rolagem até o botão;
+  - pedido #41 agendado para hoje às 19:00 no painel;
+  - agendamento para amanhã recusado pela API.
+
+## Checkout em etapas e convite de conta (02/12/2026, commit 4935285)
 
 - **Carrinho em 3 etapas** (`CheckoutSemLogin.jsx`):
   1. pedido e dados;

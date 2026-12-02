@@ -41,7 +41,7 @@ test('payload envia escolhas e quantidades, sem confiar nos preços locais', () 
   assert.equal(enderecoPayload({id:9}).id,undefined);
 });
 test('retirada aceita nome e telefone; entrega e pagamento online exigem dados adicionais', () => {
-  const base={cliente:{nome:'Ana',telefone:'(85) 99999-0000'},itens:[{}],tipoEntrega:'RETIRADA',tipoPagamento:'PAY_ON_DELIVERY'};
+  const base={cliente:{nome:'Ana',telefone:'(85) 99999-0000'},itens:[{}],tipoEntrega:'RETIRADA',tipoPagamento:'PAY_ON_DELIVERY',metodo:'CREDIT_CARD'};
   assert.equal(validarCheckout(base),null);
   assert.match(validarCheckout({...base,tipoEntrega:'DELIVERY'}),/endereço/);
   assert.match(validarCheckout({...base,tipoPagamento:'PIX'}),/e-mail/);
@@ -91,7 +91,7 @@ test('retorno de login recusa destinos externos e vincula em lotes aceitos pela 
 import { validarEtapa, etapaComErro, convitePosPedido } from '../src/utils/checkoutLocal.js';
 
 test('cada etapa do checkout valida só os próprios campos e aponta a primeira com problema', () => {
-  const base = { cliente:{nome:'Ana',telefone:'(85) 98888-7777',email:''}, endereco:{}, tipoEntrega:'RETIRADA', tipoPagamento:'PAY_ON_DELIVERY', cpf:'', itens:[{id:1}] };
+  const base = { cliente:{nome:'Ana',telefone:'(85) 98888-7777',email:''}, endereco:{}, tipoEntrega:'RETIRADA', tipoPagamento:'PAY_ON_DELIVERY', metodo:'CREDIT_CARD', cpf:'', itens:[{id:1}] };
   assert.equal(etapaComErro(base), null);
   assert.equal(validarEtapa(0, {...base, cliente:{nome:'',telefone:''}}), 'Informe seu nome.');
   assert.equal(validarEtapa(1, {...base, cliente:{nome:'',telefone:''}}), null);
@@ -117,4 +117,17 @@ test('cliente logado é reconhecido pelo tipo do token (o papel no token do clie
   assert.equal(ehCliente({ roles:['ROLE_CLIENTE'] }), true);
   assert.equal(ehCliente({ tipo:null, roles:['ROLE_ADMIN'] }), false);
   assert.equal(ehCliente(null), false);
+});
+
+import { FORMAS_PAGAMENTO, formasDisponiveis } from '../src/utils/checkoutLocal.js';
+
+test('pagamento: nada pré-selecionado, só formas aceitas pela loja e troco obrigatório no dinheiro', () => {
+  assert.deepEqual(formasDisponiveis(false), ['DINHEIRO','CREDITO_ENTREGA','DEBITO_ENTREGA']);
+  assert.deepEqual(formasDisponiveis(true), ['PIX','CARTAO_ONLINE','DINHEIRO','CREDITO_ENTREGA','DEBITO_ENTREGA']);
+  const base = { cliente:{nome:'Ana',telefone:'85988887777',email:''}, tipoEntrega:'RETIRADA', itens:[{id:1}] };
+  assert.equal(validarEtapa(2, {...base, tipoPagamento:''}), 'Escolha a forma de pagamento.');
+  const dinheiroSemResposta = {...base, ...FORMAS_PAGAMENTO.DINHEIRO, trocoDecidido:false};
+  assert.equal(validarEtapa(2, dinheiroSemResposta), 'Informe se vai precisar de troco.');
+  assert.equal(validarEtapa(2, {...dinheiroSemResposta, trocoDecidido:true}), null);
+  assert.equal(validarEtapa(2, {...base, ...FORMAS_PAGAMENTO.DEBITO_ENTREGA}), null);
 });

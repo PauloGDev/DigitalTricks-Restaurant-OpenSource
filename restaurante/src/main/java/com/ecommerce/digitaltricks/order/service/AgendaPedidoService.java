@@ -9,48 +9,71 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+/**
+ * Horários para agendar pedido. O agendamento vale só para o expediente do dia do pedido:
+ * de 30 minutos a partir de agora até o horário em que a loja fecha.
+ */
 @Service
 public class AgendaPedidoService {
     private final ZoneId zona;
     private static final String[] DIAS = {"segunda","terca","quarta","quinta","sexta","sabado","domingo"};
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final long ANTECEDENCIA_SEGUNDOS = 1800;
+    private static final long INTERVALO_SEGUNDOS = 900;
     public AgendaPedidoService(@Value("${app.time-zone:America/Fortaleza}") String zona) { this.zona = ZoneId.of(zona); }
     public record Horario(Instant instante, String rotulo) {}
+    private record Turno(ZonedDateTime abre, ZonedDateTime fecha) {}
     public String fuso() { return zona.getId(); }
 
     private JsonNode horarios(Empresa empresa) {
         try { return JSON.readTree(empresa.getHorariosFuncionamento()); } catch (Exception e) { return JSON.createObjectNode(); }
     }
-    private boolean dentro(JsonNode horarios, LocalDate origem, ZonedDateTime alvo) {
+
+    /** Turno que começa no dia {@code origem}; pode terminar no dia seguinte (ex.: 22:00–02:00). */
+    private Turno turno(JsonNode horarios, LocalDate origem) {
         JsonNode dia = horarios.path(DIAS[origem.getDayOfWeek().getValue()-1]);
-        if (!dia.path("aberto").asBoolean(false)) return false;
+        if (!dia.path("aberto").asBoolean(false)) return null;
         try {
             LocalTime inicio = LocalTime.parse(dia.path("inicio").asText());
             LocalTime fim = LocalTime.parse(dia.path("fim").asText());
-            if (inicio.equals(fim)) return false;
-            ZonedDateTime abre = origem.atTime(inicio).atZone(zona);
-            ZonedDateTime fecha = (fim.isBefore(inicio) ? origem.plusDays(1) : origem).atTime(fim).atZone(zona);
-            return !alvo.isBefore(abre) && alvo.isBefore(fecha);
-        } catch (DateTimeException e) { return false; }
+            if (inicio.equals(fim)) return null;
+            return new Turno(origem.atTime(inicio).atZone(zona), (fim.isBefore(inicio) ? origem.plusDays(1) : origem).atTime(fim).atZone(zona));
+        } catch (DateTimeException e) { return null; }
     }
-    private boolean aberto(JsonNode horarios, Instant instante) {
-        ZonedDateTime alvo = instante.atZone(zona);
-        return dentro(horarios, alvo.toLocalDate(), alvo) || dentro(horarios, alvo.toLocalDate().minusDays(1), alvo);
+
+    /**
+     * Expediente que vale para um pedido feito agora: o turno de ontem, se ainda estiver aberto
+     * (madrugada de um turno que passa da meia-noite), senão o turno de hoje.
+     */
+    private Turno expedienteDoDia(JsonNode horarios, Instant agora) {
+        ZonedDateTime alvo = agora.atZone(zona);
+        Turno ontem = turno(horarios, alvo.toLocalDate().minusDays(1));
+        if (ontem != null && alvo.isBefore(ontem.fecha())) return ontem;
+        Turno hoje = turno(horarios, alvo.toLocalDate());
+        return hoje != null && alvo.isBefore(hoje.fecha()) ? hoje : null;
     }
+
+    private static boolean dentro(Turno turno, Instant instante) {
+        return !instante.isBefore(turno.abre().toInstant()) && instante.isBefore(turno.fecha().toInstant());
+    }
+
     public List<Horario> listar(Empresa empresa, Instant agora) {
-        JsonNode horarios = horarios(empresa);
-        Instant limite = agora.plusSeconds(7 * 86400);
-        long primeiro = ((agora.plusSeconds(1800).getEpochSecond() / 900) + 1) * 900;
+        Turno turno = expedienteDoDia(horarios(empresa), agora);
+        if (turno == null) return List.of();
+        long primeiro = ((agora.plusSeconds(ANTECEDENCIA_SEGUNDOS).getEpochSecond() / INTERVALO_SEGUNDOS) + 1) * INTERVALO_SEGUNDOS;
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("EEE, dd/MM 'às' HH:mm", Locale.forLanguageTag("pt-BR")).withZone(zona);
         List<Horario> resultado = new ArrayList<>();
-        for (Instant i = Instant.ofEpochSecond(primeiro); !i.isAfter(limite); i = i.plusSeconds(900))
-            if (aberto(horarios, i)) resultado.add(new Horario(i, formato.format(i)));
+        for (Instant i = Instant.ofEpochSecond(primeiro); i.isBefore(turno.fecha().toInstant()); i = i.plusSeconds(INTERVALO_SEGUNDOS))
+            if (dentro(turno, i)) resultado.add(new Horario(i, formato.format(i)));
         return resultado;
     }
+
     public void validar(Empresa empresa, Instant agendado, Instant agora) {
         if (agendado == null) return;
-        if (agendado.isBefore(agora.plusSeconds(1800)) || agendado.isAfter(agora.plusSeconds(7 * 86400)))
-            throw new IllegalArgumentException("Agende entre 30 minutos e 7 dias de antecedência.");
-        if (!aberto(horarios(empresa), agendado)) throw new IllegalArgumentException("Escolha um horário de funcionamento da loja.");
+        if (agendado.isBefore(agora.plusSeconds(ANTECEDENCIA_SEGUNDOS)))
+            throw new IllegalArgumentException("Agende com pelo menos 30 minutos de antecedência.");
+        Turno turno = expedienteDoDia(horarios(empresa), agora);
+        if (turno == null || !dentro(turno, agendado))
+            throw new IllegalArgumentException("Agende para hoje, dentro do horário de funcionamento e até o fechamento da loja.");
     }
 }

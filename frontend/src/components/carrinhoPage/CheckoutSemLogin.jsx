@@ -2,7 +2,7 @@ import { guardarEndereco as guardarNaAgenda, listarEnderecos } from "../../utils
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Banknote, BookmarkPlus, Bike, CalendarClock, Check, CreditCard, HandCoins,
+  ArrowLeft, ArrowRight, Banknote, BookmarkPlus, Bike, CalendarClock, Check, CreditCard,
   Loader2, MapPin, Phone, Plus, QrCode, Search, ShoppingBag, Store, Ticket, Truck, User, Wallet, Zap,
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config/apiConfig.js';
@@ -11,10 +11,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useCarrinho } from '../../context/CarrinhoContext';
 import PageTitle from '../../context/PageTitle';
 import CarrinhoItensSection from './CarrinhoItensSection';
+import TrocoModal from './TrocoModal';
 import { useNotification } from '../../context/NotificationContext';
 import {
-  convitePosPedido, ehCliente, enderecoPayload, etapaComErro, itensPayload, lerLocal, salvarLocal, salvarPedidoLocal,
-  validarEtapa, respostaJson,
+  FORMAS_PAGAMENTO, convitePosPedido, ehCliente, enderecoPayload, etapaComErro, formasDisponiveis, itensPayload, lerLocal,
+  salvarLocal, salvarPedidoLocal, validarEtapa, respostaJson,
 } from '../../utils/checkoutLocal.js';
 
 const vazio = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
@@ -25,7 +26,13 @@ const ETAPAS = [
   { titulo: 'Entrega e endereço', icone: Truck },
   { titulo: 'Pagamento', icone: Wallet },
 ];
-const PAGAR_NA_ENTREGA = [['CASH', 'Dinheiro', Banknote], ['CREDIT_CARD', 'Crédito', CreditCard], ['DEBIT_CARD', 'Débito', CreditCard]];
+const VISUAL_FORMAS = {
+  PIX: { titulo: 'PIX', descricao: 'QR Code na hora, aprovação rápida', icone: QrCode },
+  CARTAO_ONLINE: { titulo: 'Cartão online', descricao: 'Crédito ou débito pelo Mercado Pago', icone: CreditCard },
+  DINHEIRO: { titulo: 'Dinheiro', descricao: 'Informe se vai precisar de troco', icone: Banknote },
+  CREDITO_ENTREGA: { titulo: 'Cartão de crédito', descricao: 'Na maquininha', icone: CreditCard },
+  DEBITO_ENTREGA: { titulo: 'Cartão de débito', descricao: 'Na maquininha', icone: CreditCard },
+};
 const mesmoEndereco = (a, b) => JSON.stringify(enderecoPayload(a)) === JSON.stringify(enderecoPayload(b));
 
 function Campo({ titulo, icone: Icone, ...props }) {
@@ -45,6 +52,13 @@ function Opcao({ icone: Icone, titulo, descricao, ativo, disabled, onClick, comp
     <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{titulo}</span>{descricao && <span className="mt-0.5 block text-sm text-zinc-600">{descricao}</span>}</span>
     <span aria-hidden className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${ativo ? 'border-brand-600 bg-brand-600 text-white' : 'border-zinc-300'}`}>{ativo && <Check className="h-3.5 w-3.5" />}</span>
   </button>;
+}
+
+function Rodape({ children }) {
+  return <div className="mt-8 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:items-center sm:justify-between">{children}</div>;
+}
+function Voltar({ onClick }) {
+  return <button type="button" className="button-secondary inline-flex items-center justify-center gap-2" onClick={onClick}><ArrowLeft aria-hidden className="h-4 w-4" />Voltar</button>;
 }
 
 function Indicador({ etapa, concluidas, irPara }) {
@@ -82,9 +96,10 @@ export default function CheckoutSemLogin() {
   const [endereco, setEndereco] = useState(() => listarEnderecos()[0] || vazio);
   const [novoEndereco, setNovoEndereco] = useState(() => !listarEnderecos().length);
   const [tipoEntrega, setTipoEntrega] = useState(() => params.get('entrega') === 'DELIVERY' ? 'DELIVERY' : 'RETIRADA');
-  const [tipoPagamento, setTipoPagamento] = useState('PAY_ON_DELIVERY');
-  const [metodo, setMetodo] = useState('CASH');
-  const [troco, setTroco] = useState('');
+  // Nenhuma forma de pagamento vem marcada: o cliente escolhe.
+  const [forma, setForma] = useState('');
+  const [troco, setTroco] = useState({ decidido: false, valor: '' });
+  const [trocoAberto, setTrocoAberto] = useState(false);
   const [cpf, setCpf] = useState('');
   const [cupom, setCupom] = useState('');
   const [agendar, setAgendar] = useState(false);
@@ -97,17 +112,21 @@ export default function CheckoutSemLogin() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [calculando, setCalculando] = useState(false);
   const [consultaCep, setConsultaCep] = useState(false);
   const [revisao, setRevisao] = useState(null);
   const trava = useRef(false);
   const erroRef = useRef(null);
   const tituloRef = useRef(null);
-  const resumoRef = useRef(null);
+  const confirmarRef = useRef(null);
   const versaoCep = useRef(0);
+  const versaoCalculo = useRef(0);
   const primeiraRenderizacao = useRef(true);
   const token = ehCliente(user) ? user.token : null;
   const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   const itens = carrinho?.itens || [];
+  const { tipoPagamento = '', metodo = null } = FORMAS_PAGAMENTO[forma] || {};
+  const formas = formasDisponiveis(online);
 
   useEffect(() => {
     let ativo = true;
@@ -131,6 +150,10 @@ export default function CheckoutSemLogin() {
     }).catch(() => { if (ativo) setAviso('Se os dados da loja ou o pagamento online não carregarem, atualize a página.'); });
     return () => { ativo = false; };
   }, [slug]);
+  // Se a loja deixar de aceitar a forma escolhida (ex.: pagamento online indisponível), desmarca.
+  useEffect(() => { if (forma && !formas.includes(forma)) setForma(''); }, [forma, formas.join()]);
+  // Agendamento é só para hoje: se o horário escolhido sumir da lista (passou ou a loja fechou), desmarca.
+  useEffect(() => { if (agendado && !agenda.horarios.some(h => h.instante === agendado)) setAgendado(''); }, [agenda]);
   useEffect(() => {
     if (!token) return;
     let ativo = true;
@@ -147,6 +170,7 @@ export default function CheckoutSemLogin() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [etapa]);
 
+  const trocoPara = metodo === 'CASH' && troco.valor ? Number(troco.valor) : null;
   const payload = {
     empresaId: empresa?.id, cliente: { ...cliente, telefone: String(cliente.telefone).replace(/\D/g, '') },
     tipoEntrega, tipoPagamento, endereco: tipoEntrega === 'DELIVERY' ? enderecoPayload(endereco) : null,
@@ -154,21 +178,47 @@ export default function CheckoutSemLogin() {
     numeroMesa: tipoEntrega === 'RETIRADA' && numeroMesa ? Number(numeroMesa) : null,
     agendadoPara: agendar && agendado && !Number.isNaN(new Date(agendado).getTime()) ? new Date(agendado).toISOString() : null,
     cupomCodigo: cupom.trim(),
-    pagamentoNaEntrega: tipoPagamento === 'PAY_ON_DELIVERY' ? { metodo, precisaTroco: metodo === 'CASH' && !!troco, trocoPara: metodo === 'CASH' && troco ? Number(troco.replace(',', '.')) : null } : null,
+    pagamentoNaEntrega: tipoPagamento === 'PAY_ON_DELIVERY' ? { metodo, precisaTroco: trocoPara != null, trocoPara } : null,
   };
   const assinatura = JSON.stringify(payload);
   const revisado = revisao?.assinatura === assinatura;
   // O aviso de erro some assim que o cliente mexe nos dados para corrigir.
   useEffect(() => { setErro(''); }, [assinatura]);
-  const dados = { cliente, endereco, tipoEntrega, tipoPagamento, cpf, itens };
+  const dados = { cliente, endereco, tipoEntrega, tipoPagamento, metodo, trocoDecidido: troco.decidido, cpf, itens };
   // Só conta como concluída a etapa que o cliente já passou e que continua válida.
   const concluidas = ETAPAS.map((_, i) => i < alcancada && !validarEtapa(i, dados) && (i !== 1 || erroAgendamento() === null));
 
+  // Total calculado sozinho pela loja assim que a forma de pagamento estiver completa.
+  // Enquanto o pop-up de troco está aberto também calcula, para mostrar o total nele.
+  const prontoParaCalcular = etapa === 2 && !!empresa && itens.length > 0 && !validarEtapa(2, { ...dados, trocoDecidido: true });
+  const precisaRolar = useRef(false);
+  useEffect(() => {
+    if (!prontoParaCalcular || revisado) return;
+    const versao = ++versaoCalculo.current;
+    const timer = setTimeout(async () => {
+      setCalculando(true);
+      try {
+        const totais = await apiFetch(`${API_BASE_URL}/restaurantes/${slug}/pedidos/previa`, { method: 'POST', headers, body: assinatura }).then(respostaJson);
+        if (versao !== versaoCalculo.current) return;
+        setRevisao({ ...totais, assinatura });
+        if (trocoPara != null && trocoPara < totais.total) { setErro(`O troco precisa ser para um valor igual ou maior que o total (${dinheiro(totais.total)}).`); setTroco({ decidido: false, valor: troco.valor }); setTrocoAberto(true); return; }
+        precisaRolar.current = true;
+      } catch (e) { if (versao === versaoCalculo.current) setErro(e.message); }
+      finally { if (versao === versaoCalculo.current) setCalculando(false); }
+    }, FORMAS_PAGAMENTO[forma]?.online ? 700 : 250);
+    return () => clearTimeout(timer);
+  }, [prontoParaCalcular, assinatura]);
+  // Depois de calcular, desce até o botão de confirmar (não enquanto o pop-up de troco estiver aberto).
+  useEffect(() => {
+    if (!revisado || trocoAberto || !precisaRolar.current || validarEtapa(2, dados)) return;
+    precisaRolar.current = false;
+    requestAnimationFrame(() => confirmarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }, [revisado, trocoAberto, troco.decidido]);
+
   function erroAgendamento() {
     if (!agendar) return null;
-    if (!agendado || !agenda.horarios.some(h => h.instante === agendado)) return 'Escolha um horário disponível para agendamento.';
-    const quando = new Date(agendado).getTime();
-    if (quando < Date.now() + 30 * 60000 || quando > Date.now() + 7 * 86400000) return 'Agende entre 30 minutos e 7 dias de antecedência.';
+    if (!agendado || !agenda.horarios.some(h => h.instante === agendado)) return 'Escolha um horário disponível para hoje.';
+    if (new Date(agendado).getTime() < Date.now() + 30 * 60000) return 'Agende com pelo menos 30 minutos de antecedência.';
     return null;
   }
   function irPara(destino) {
@@ -179,6 +229,10 @@ export default function CheckoutSemLogin() {
       if (problema) { setEtapa(i); setErro(problema); return; }
     }
     setEtapa(destino);
+  }
+  function escolherForma(nova) {
+    setForma(nova); setErro('');
+    if (nova === 'DINHEIRO') { setTroco({ decidido: false, valor: '' }); setTrocoAberto(true); }
   }
 
   async function buscarCep() {
@@ -211,25 +265,10 @@ export default function CheckoutSemLogin() {
     } catch (e) { setErro(e.message); }
   }
 
-  async function revisar() {
-    if (trava.current) return;
-    setErro(''); setRevisao(null);
-    const problema = etapaComErro(dados);
-    if (problema) { setEtapa(problema.etapa); setErro(problema.erro); return; }
-    const agendamento = erroAgendamento();
-    if (agendamento) { setEtapa(1); setErro(agendamento); return; }
-    if (!empresa) { setErro('Aguarde carregar os dados da loja.'); return; }
-    trava.current = true; setOcupado(true);
-    try {
-      const totais = await apiFetch(`${API_BASE_URL}/restaurantes/${slug}/pedidos/previa`, { method: 'POST', headers, body: assinatura }).then(respostaJson);
-      if (payload.pagamentoNaEntrega?.precisaTroco && (!Number.isFinite(payload.pagamentoNaEntrega.trocoPara) || payload.pagamentoNaEntrega.trocoPara < totais.total)) throw new Error('O valor para troco deve ser igual ou maior que o total.');
-      setRevisao({ ...totais, assinatura });
-      requestAnimationFrame(() => resumoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-    } catch (e) { setErro(e.message); }
-    finally { trava.current = false; setOcupado(false); }
-  }
   async function confirmar() {
-    if (trava.current || !revisado) return;
+    if (trava.current || !revisado || calculando) return;
+    const problema = etapaComErro(dados) || (erroAgendamento() ? { etapa: 1, erro: erroAgendamento() } : null);
+    if (problema) { setEtapa(problema.etapa); setErro(problema.erro); if (problema.erro.includes('troco')) setTrocoAberto(true); return; }
     trava.current = true; setOcupado(true); setErro('');
     const convite = convitePosPedido(cliente, !!token);
     let criado;
@@ -245,22 +284,26 @@ export default function CheckoutSemLogin() {
     } finally { trava.current = false; setOcupado(false); }
   }
 
-  const rotuloPagamento = tipoPagamento === 'PIX' ? 'PIX' : tipoPagamento === 'CREDIT_CARD' ? 'Cartão online' : `Ao receber · ${PAGAR_NA_ENTREGA.find(([v]) => v === metodo)?.[1] || ''}`;
-  const rotuloQuando = agendar && agendado ? agenda.horarios.find(h => h.instante === agendado)?.rotulo : 'Assim que possível';
+  const rotuloPagamento = !forma ? 'A escolher' : forma === 'DINHEIRO'
+    ? `Dinheiro · ${!troco.decidido ? 'troco a informar' : trocoPara ? `troco para ${dinheiro(trocoPara)}` : 'sem troco'}`
+    : `${VISUAL_FORMAS[forma].titulo}${FORMAS_PAGAMENTO[forma].online ? '' : ' na maquininha'}`;
+  const rotuloQuando = agendar && agendado ? `Hoje às ${new Date(agendado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Assim que possível';
   const qtdItens = itens.reduce((n, i) => n + Number(i.quantidade || 0), 0);
-  const Rodape = ({ children }) => <div className="mt-8 flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:items-center sm:justify-between">{children}</div>;
-  const Voltar = () => <button type="button" className="button-secondary inline-flex items-center justify-center gap-2" onClick={() => irPara(etapa - 1)}><ArrowLeft aria-hidden className="h-4 w-4" />Voltar</button>;
+  const ultimaEtapa = etapa === ETAPAS.length - 1;
+  const voltar = () => irPara(etapa - 1);
+  const grupoOnline = formas.filter(f => FORMAS_PAGAMENTO[f].online);
+  const grupoEntrega = formas.filter(f => !FORMAS_PAGAMENTO[f].online);
 
   return <main className="checkout-page min-h-screen bg-canvas px-4 py-8 text-ink sm:px-6">
     <PageTitle title="Finalizar pedido" />
-    <div className="mx-auto max-w-6xl">
+    <div className={`mx-auto ${ultimaEtapa ? 'max-w-6xl' : 'max-w-3xl'}`}>
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div><p className="text-sm font-semibold text-brand-700">{empresa?.nomeFantasia || 'Seu pedido'}</p><h1 className="mt-1 text-3xl font-bold">Finalizar pedido</h1><p className="mt-1 text-zinc-600">{token ? 'Confira o total antes de confirmar.' : 'Peça sem criar conta. Confira o total antes de confirmar.'}</p></div>
         <Link className="button-secondary inline-flex items-center gap-2" to={`/restaurante/${slug}`}><ArrowLeft aria-hidden className="h-4 w-4" />Voltar ao cardápio</Link>
       </header>
       <Indicador etapa={etapa} concluidas={concluidas} irPara={irPara} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className={ultimaEtapa ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]' : ''}>
         <section className="surface-card min-w-0" aria-labelledby="titulo-etapa">
           <h2 id="titulo-etapa" ref={tituloRef} tabIndex={-1} className="flex items-center gap-2 text-xl font-bold focus:outline-none">{(() => { const Icone = ETAPAS[etapa].icone; return <Icone aria-hidden className="h-5 w-5 text-brand-600" />; })()}{ETAPAS[etapa].titulo}</h2>
           {erro && <p ref={erroRef} tabIndex={-1} role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
@@ -271,6 +314,7 @@ export default function CheckoutSemLogin() {
               <legend className="sr-only">Itens do pedido e seus dados</legend>
               <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">Itens</h3>
               <CarrinhoItensSection carrinho={carrinho} loading={loading} incrementarItem={id => incrementarItem(id, slug)} decrementarItem={id => decrementarItem(id, slug)} removerDoCarrinho={id => removerDoCarrinho(id, slug)} showNotification={showNotification} />
+              <p className="mt-4 flex justify-between text-sm"><span className="text-zinc-600">Subtotal dos itens</span><span className="font-semibold">{dinheiro(carrinho?.subtotal)}</span></p>
               <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">Seus dados</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Campo titulo="Nome" icone={User} autoComplete="name" required maxLength={120} value={cliente.nome} onChange={e => setCliente({ ...cliente, nome: e.target.value })} />
@@ -310,69 +354,68 @@ export default function CheckoutSemLogin() {
               <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">Quando receber</h3>
               <div role="radiogroup" aria-label="Quando receber" className="grid gap-3 sm:grid-cols-2">
                 <Opcao compacta icone={Zap} titulo="Assim que possível" ativo={!agendar} onClick={() => setAgendar(false)} />
-                <Opcao compacta icone={CalendarClock} titulo="Agendar horário" descricao="De 30 min a 7 dias" ativo={agendar} disabled={!agenda.horarios.length && !erroAgenda} onClick={() => setAgendar(true)} />
+                <Opcao compacta icone={CalendarClock} titulo="Agendar para hoje" descricao={agenda.horarios.length ? 'Até o fechamento da loja' : 'Sem horários hoje'} ativo={agendar} disabled={!agenda.horarios.length} onClick={() => setAgendar(true)} />
               </div>
-              {agendar && <label className="mt-4 block text-sm font-semibold">Horário<select className={field} value={agendado} onChange={e => setAgendado(e.target.value)}><option value="" disabled>Escolha um horário</option>{agendado && !agenda.horarios.some(h => h.instante === agendado) && <option value={agendado} disabled>Horário vencido — escolha outro</option>}{agenda.horarios.map(h => <option key={h.instante} value={h.instante}>{h.rotulo}</option>)}</select></label>}
-              {!agenda.horarios.length && !erroAgenda && <p className="mt-2 text-sm text-zinc-600">Sem horários para agendar nos próximos 7 dias.</p>}
+              {agendar && <label className="mt-4 block text-sm font-semibold">Horário de hoje<select className={field} value={agendado} onChange={e => setAgendado(e.target.value)}><option value="" disabled>Escolha um horário</option>{agenda.horarios.map(h => <option key={h.instante} value={h.instante}>{new Date(h.instante).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</option>)}</select></label>}
+              {agendar && <p className="mt-2 text-sm text-zinc-600">Com pelo menos 30 minutos de antecedência, até o horário em que a loja fecha hoje.</p>}
               {erroAgenda && <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm"><p>{erroAgenda}</p><button type="button" className="button-secondary" onClick={() => setRecarregarAgenda(n => n + 1)}>Recarregar horários</button></div>}
 
-              <Rodape><Voltar /><button type="button" className="button-primary inline-flex items-center justify-center gap-2" onClick={() => irPara(2)}>Continuar para pagamento<ArrowRight aria-hidden className="h-4 w-4" /></button></Rodape>
+              <Rodape><Voltar onClick={voltar} /><button type="button" className="button-primary inline-flex items-center justify-center gap-2" onClick={() => irPara(2)}>Continuar para pagamento<ArrowRight aria-hidden className="h-4 w-4" /></button></Rodape>
             </>}
 
             {etapa === 2 && <>
               <legend className="sr-only">Forma de pagamento</legend>
-              <div role="radiogroup" aria-label="Forma de pagamento" className="grid gap-3">
-                <Opcao icone={HandCoins} titulo={tipoEntrega === 'DELIVERY' ? 'Pagar na entrega' : 'Pagar na retirada'} descricao="Dinheiro ou cartão na maquininha" ativo={tipoPagamento === 'PAY_ON_DELIVERY'} onClick={() => setTipoPagamento('PAY_ON_DELIVERY')} />
-                <Opcao icone={QrCode} titulo="PIX" descricao={online ? 'QR Code na hora, aprovação rápida' : 'Indisponível nesta loja'} ativo={tipoPagamento === 'PIX'} disabled={!online} onClick={() => setTipoPagamento('PIX')} />
-                <Opcao icone={CreditCard} titulo="Cartão online" descricao={online ? 'Crédito ou débito pelo Mercado Pago' : 'Indisponível nesta loja'} ativo={tipoPagamento === 'CREDIT_CARD'} disabled={!online} onClick={() => setTipoPagamento('CREDIT_CARD')} />
-              </div>
-
-              {tipoPagamento === 'PAY_ON_DELIVERY' ? <div className="mt-6 space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Como vai pagar</h3>
-                <div role="radiogroup" aria-label="Como pagar ao receber" className="grid grid-cols-3 gap-2">
-                  {PAGAR_NA_ENTREGA.map(([valor, rotulo, Icone]) => <button key={valor} type="button" role="radio" aria-checked={metodo === valor} onClick={() => setMetodo(valor)} className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 p-3 text-sm font-semibold transition ${metodo === valor ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-zinc-200 bg-white text-zinc-700 hover:border-brand-300'}`}><Icone aria-hidden className="h-6 w-6" />{rotulo}</button>)}
+              {[[grupoOnline, 'Pague agora'], [grupoEntrega, tipoEntrega === 'DELIVERY' ? 'Pague na entrega' : 'Pague na retirada']].filter(([grupo]) => grupo.length).map(([grupo, rotulo]) => <div key={rotulo} className="mb-6">
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">{rotulo}</h3>
+                <div role="radiogroup" aria-label={rotulo} className="grid gap-3">
+                  {grupo.map(f => { const v = VISUAL_FORMAS[f]; return <Opcao key={f} icone={v.icone} titulo={v.titulo}
+                    descricao={f === 'DINHEIRO' && forma === 'DINHEIRO' && troco.decidido ? (trocoPara ? `Troco para ${dinheiro(trocoPara)}` : 'Sem troco') : v.descricao}
+                    ativo={forma === f} onClick={() => forma === f && f === 'DINHEIRO' ? setTrocoAberto(true) : escolherForma(f)} />; })}
                 </div>
-                {metodo === 'CASH' && <Campo titulo="Troco para (opcional)" icone={Banknote} inputMode="decimal" placeholder="Deixe vazio se não precisa" value={troco} onChange={e => setTroco(e.target.value)} />}
-              </div> : <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              </div>)}
+              {forma === 'DINHEIRO' && troco.decidido && <button type="button" className="-mt-3 mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline" onClick={() => setTrocoAberto(true)}><Banknote aria-hidden className="h-4 w-4" />Alterar troco</button>}
+
+              {FORMAS_PAGAMENTO[forma]?.online && <div className="mb-6 grid gap-4 sm:grid-cols-2">
                 <Campo titulo="E-mail para o recibo" required type="email" autoComplete="email" value={cliente.email} onChange={e => setCliente({ ...cliente, email: e.target.value })} />
-                {tipoPagamento === 'PIX' && <Campo titulo="CPF" required inputMode="numeric" maxLength={14} value={cpf} onChange={e => setCpf(e.target.value)} />}
-                {tipoPagamento === 'CREDIT_CARD' && <p className="text-sm text-zinc-600 sm:col-span-2">Após confirmar, digite o cartão no formulário do Mercado Pago. A Geste não salva os dados do cartão.</p>}
+                {forma === 'PIX' && <Campo titulo="CPF" required inputMode="numeric" maxLength={14} value={cpf} onChange={e => setCpf(e.target.value)} />}
+                {forma === 'CARTAO_ONLINE' && <p className="text-sm text-zinc-600 sm:col-span-2">Após confirmar, digite o cartão no formulário do Mercado Pago. A Geste não salva os dados do cartão.</p>}
               </div>}
 
-              <div className="mt-6"><Campo titulo="Cupom de desconto (opcional)" icone={Ticket} value={cupom} onChange={e => setCupom(e.target.value.toUpperCase())} /></div>
-              <Rodape><Voltar /><button type="button" className="button-primary inline-flex items-center justify-center gap-2" disabled={ocupado || loading || !itens.length || !empresa} onClick={revisar}>{ocupado ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Check aria-hidden className="h-4 w-4" />}{revisado ? 'Recalcular valores' : 'Revisar valores'}</button></Rodape>
+              <Campo titulo="Cupom de desconto (opcional)" icone={Ticket} value={cupom} onChange={e => setCupom(e.target.value.toUpperCase())} />
+              <Rodape><Voltar onClick={voltar} /><span /></Rodape>
             </>}
           </fieldset>
         </section>
 
-        <aside className="min-w-0" aria-label="Resumo do pedido">
-          <div ref={resumoRef} className="surface-card space-y-4 lg:sticky lg:top-6">
-            <h2 className="text-xl font-bold">Resumo</h2>
+        {ultimaEtapa && <aside className="min-w-0" aria-label="Resumo do pedido">
+          <div className="surface-card space-y-4 lg:sticky lg:top-6">
+            <h2 className="text-xl font-bold">Resumo do pedido</h2>
             <dl className="space-y-3 text-sm">
               {[[ShoppingBag, 'Itens', `${qtdItens} ${qtdItens === 1 ? 'item' : 'itens'}`, 0],
-                [tipoEntrega === 'DELIVERY' ? Bike : Store, tipoEntrega === 'DELIVERY' ? 'Entrega' : 'Retirada', tipoEntrega === 'DELIVERY' ? (endereco.logradouro ? `${endereco.logradouro}, ${endereco.numero}` : 'Endereço a informar') : 'No restaurante', 1],
-                [CalendarClock, 'Quando', rotuloQuando || 'Escolha o horário', 1],
+                [tipoEntrega === 'DELIVERY' ? Bike : Store, tipoEntrega === 'DELIVERY' ? 'Entrega' : 'Retirada', tipoEntrega === 'DELIVERY' ? `${endereco.logradouro}, ${endereco.numero}` : 'No restaurante', 1],
+                [CalendarClock, 'Quando', rotuloQuando, 1],
                 [Wallet, 'Pagamento', rotuloPagamento, 2]].map(([Icone, rotulo, valor, alvo]) => <div key={rotulo} className="flex items-start gap-3">
                 <Icone aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
                 <div className="min-w-0 flex-1"><dt className="text-zinc-500">{rotulo}</dt><dd className="truncate font-semibold">{valor}</dd></div>
                 {alvo !== etapa && <button type="button" className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => irPara(alvo)}>Alterar</button>}
               </div>)}
             </dl>
-            <div className="border-t border-zinc-100 pt-4">
+            <div className="border-t border-zinc-100 pt-4" aria-live="polite">
               {revisado ? <>
                 <dl className="space-y-2 text-sm">{[['Produtos e adicionais', revisao.subtotal], ['Desconto', -revisao.desconto], ['Frete', revisao.frete]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-zinc-600">{label}</dt><dd className="font-semibold">{dinheiro(value)}</dd></div>)}</dl>
                 <p className="mt-3 flex justify-between text-lg font-bold"><span>Total</span><span>{dinheiro(revisao.total)}</span></p>
                 {revisao.prazo && <p className="mt-1 text-sm text-zinc-600">Prazo estimado: {revisao.prazo}</p>}
-                <button type="button" onClick={confirmar} disabled={ocupado || loading} className="button-primary mt-4 inline-flex w-full items-center justify-center gap-2">{ocupado ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Check aria-hidden className="h-4 w-4" />}{ocupado ? 'Confirmando…' : 'Confirmar pedido'}</button>
-              </> : <>
-                <p className="flex justify-between text-sm"><span className="text-zinc-600">Itens (estimativa)</span><span className="font-semibold">{dinheiro(carrinho?.subtotal)}</span></p>
-                <p className="mt-2 text-sm text-zinc-600">{etapa === 2 ? 'Clique em "Revisar valores" para ver frete, descontos e total calculados pela loja.' : 'Frete, descontos e total são calculados pela loja na última etapa.'}</p>
-              </>}
+              </> : calculando ? <p className="flex items-center gap-2 text-sm text-zinc-600"><Loader2 aria-hidden className="h-4 w-4 animate-spin" />Calculando o total…</p>
+                : <p className="text-sm text-zinc-600">{forma ? 'Complete os dados do pagamento para ver o total.' : 'Escolha a forma de pagamento para ver o total com frete e descontos.'}</p>}
+              <button ref={confirmarRef} type="button" onClick={confirmar} disabled={!revisado || calculando || ocupado || loading || (forma === 'DINHEIRO' && !troco.decidido)} className="button-primary mt-4 inline-flex w-full items-center justify-center gap-2">{ocupado ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Check aria-hidden className="h-4 w-4" />}{ocupado ? 'Confirmando…' : 'Confirmar pedido'}</button>
             </div>
             <Link className="block text-center text-sm text-brand-700 underline" to="/pedidos-local">Pedidos deste aparelho</Link>
           </div>
-        </aside>
+        </aside>}
       </div>
     </div>
+    {trocoAberto && <TrocoModal total={revisado || revisao ? revisao?.total : NaN} calculando={calculando} valorInicial={troco.valor}
+      onConfirmar={valor => { setTroco({ decidido: true, valor }); setTrocoAberto(false); setErro(''); }}
+      onCancelar={() => { setTrocoAberto(false); if (!troco.decidido) { setForma(''); setTroco({ decidido: false, valor: '' }); } }} />}
   </main>;
 }

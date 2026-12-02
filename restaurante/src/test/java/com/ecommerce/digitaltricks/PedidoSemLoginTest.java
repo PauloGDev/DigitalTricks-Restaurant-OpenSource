@@ -89,7 +89,7 @@ class PedidoSemLoginTest {
         for (String sufixo : List.of("/previa", ""))
             mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos" + sufixo)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Escolha um horário de funcionamento da loja."));
+                .andExpect(jsonPath("$.message").value("Agende para hoje, dentro do horário de funcionamento e até o fechamento da loja."));
         assertFalse(clientes.findByTelefone(telefone).isPresent());
     }
 

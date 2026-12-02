@@ -42,7 +42,20 @@ export function itensPayload(itens = []) {
 /** Etapas do checkout: 0 = itens e dados, 1 = entrega e endereço, 2 = pagamento. */
 export const ETAPAS_CHECKOUT = ['itens', 'entrega', 'pagamento'];
 
-export function validarEtapa(etapa, { cliente = {}, endereco, tipoEntrega, tipoPagamento, cpf, itens }) {
+/** Forma de pagamento escolhida no checkout → tipo do pedido e método na entrega. Nada vem pré-selecionado. */
+export const FORMAS_PAGAMENTO = {
+  PIX: { tipoPagamento: 'PIX', metodo: null, online: true },
+  CARTAO_ONLINE: { tipoPagamento: 'CREDIT_CARD', metodo: null, online: true },
+  DINHEIRO: { tipoPagamento: 'PAY_ON_DELIVERY', metodo: 'CASH', online: false },
+  CREDITO_ENTREGA: { tipoPagamento: 'PAY_ON_DELIVERY', metodo: 'CREDIT_CARD', online: false },
+  DEBITO_ENTREGA: { tipoPagamento: 'PAY_ON_DELIVERY', metodo: 'DEBIT_CARD', online: false },
+};
+/** Formas que a loja aceita: as online só com pagamento online ativo. */
+export function formasDisponiveis(pagamentoOnline) {
+  return Object.keys(FORMAS_PAGAMENTO).filter(f => pagamentoOnline || !FORMAS_PAGAMENTO[f].online);
+}
+
+export function validarEtapa(etapa, { cliente = {}, endereco, tipoEntrega, tipoPagamento, metodo, trocoDecidido, cpf, itens }) {
   if (etapa === 0) {
     if (!itens?.length) return 'Adicione itens ao carrinho.';
     if (!cliente.nome?.trim()) return 'Informe seu nome.';
@@ -53,6 +66,8 @@ export function validarEtapa(etapa, { cliente = {}, endereco, tipoEntrega, tipoP
     if (!/^\d{8}$/.test(String(endereco.cep).replace(/\D/g, ''))) return 'Informe um CEP com 8 dígitos.';
   }
   if (etapa === 2) {
+    if (!tipoPagamento || (tipoPagamento === 'PAY_ON_DELIVERY' && !metodo)) return 'Escolha a forma de pagamento.';
+    if (tipoPagamento === 'PAY_ON_DELIVERY' && metodo === 'CASH' && trocoDecidido === false) return 'Informe se vai precisar de troco.';
     if (tipoPagamento !== 'PAY_ON_DELIVERY' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email || '')) return 'Informe um e-mail válido para pagar online.';
     if (tipoPagamento === 'PIX' && String(cpf || '').replace(/\D/g, '').length !== 11) return 'Informe seu CPF para pagar com PIX.';
   }
