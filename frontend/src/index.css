@@ -262,6 +262,9 @@ section .animate{
   .home-page main > section { @apply pt-20 sm:pt-24; }
   .home-page main > section:last-child { @apply pb-20; }
   .home-page .home-hero h1 { letter-spacing: -0.045em; }
+  /* Comida flutuando no hero da Home (desliga sozinho com "reduzir movimento"). */
+  .home-flutuar { animation: float 7s ease-in-out infinite; }
+  .home-flutuar-atraso { animation-delay: -3.5s; }
   .checkout-page input, .checkout-page select { min-height: 48px; }
 }
 
