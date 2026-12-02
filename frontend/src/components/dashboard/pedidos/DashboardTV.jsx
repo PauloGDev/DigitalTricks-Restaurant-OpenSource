@@ -156,7 +156,7 @@ export default function DashboardTV() {
             const espera = segundosDeEspera(pedido, fila.recebidoEm, agora), atrasado = estaAtrasado(espera, limite);
             return <article key={pedido.id} aria-label={`Pedido ${pedido.id}`} className={`min-w-0 overflow-hidden rounded-2xl border-2 ${atrasado ? escuro ? 'border-amber-500 bg-zinc-900' : 'border-amber-500 bg-white' : painel}`}>
               <header className={`flex items-start justify-between gap-2 border-b p-4 ${atrasado ? escuro ? 'border-amber-700 bg-amber-950/40' : 'border-amber-200 bg-amber-50' : 'border-zinc-500/25'}`}>
-                <div><p className={`mb-1 text-sm ${secundario}`}>{index === 0 ? 'Primeiro da fila' : `${index + 1}º na fila`}</p><h3 className="text-3xl font-black">#{pedido.id}</h3></div>
+                <div><p className={`mb-1 text-sm ${secundario}`}>{index === 0 ? 'Primeiro da fila' : `${index + 1}º na fila`}</p><h3 className="text-3xl font-black">#{pedido.id}</h3>{pedido.numeroMesa != null && <p className="mt-2 inline-flex rounded-lg bg-brand-600 px-2.5 py-1 text-lg font-black text-white">Mesa {pedido.numeroMesa}</p>}</div>
                 <div className="text-right"><p className="flex items-center justify-end gap-1.5 text-lg font-bold"><Clock3 size={18} />{formatarEspera(espera)}</p><p className={`mt-2 flex items-center justify-end gap-1 text-sm font-semibold ${atrasado ? escuro ? 'text-amber-300' : 'text-amber-800' : secundario}`}>{atrasado && <AlertTriangle size={16} />}{atrasado ? 'Atrasado' : 'Em preparo'}</p></div>
               </header>
               <ul className="divide-y divide-zinc-500/25 px-4">

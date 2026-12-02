@@ -24,12 +24,17 @@ export function nextAction(order) {
   const next = transitions.find(status => status !== 'CANCELADO');
   if (!next) return null;
   const labels = { EM_PREPARO: 'Aceitar e preparar', PRONTO: 'Marcar pronto', SAIU_PARA_ENTREGA: 'Iniciar entrega',
-    RETIRADO: 'Confirmar retirada', ENTREGUE: order.tipoEntrega === 'MESA' ? 'Concluir atendimento' : 'Confirmar entrega' };
+    RETIRADO: order.numeroMesa ? 'Entregue na mesa' : 'Confirmar retirada', ENTREGUE: order.tipoEntrega === 'MESA' ? 'Concluir atendimento' : 'Confirmar entrega' };
   return { status: next, label: labels[next] || STATUS_LABELS[next] };
 }
 export function groupOrders(orders) {
   return STAGES.map(stage => ({ ...stage, orders: orders.filter(order => stage.statuses.includes(order.status)) }));
 }
-export function deliveryLabel(order) { return order.tipoEntrega === 'MESA' ? `Presencial${order.numeroMesa ? ` · Mesa ${order.numeroMesa}` : ''}` : order.tipoEntrega === 'RETIRADA' ? 'Retirada' : 'Delivery'; }
+export function deliveryLabel(order) {
+  if (order.tipoEntrega === 'MESA') return `Presencial${order.numeroMesa ? ` · Mesa ${order.numeroMesa}` : ''}`;
+  // Pedido feito pelo QR Code da mesa: chega como retirada, com o número da mesa.
+  if (order.tipoEntrega === 'RETIRADA') return order.numeroMesa ? `Mesa ${order.numeroMesa} · QR Code` : 'Retirada';
+  return 'Delivery';
+}
 export const money = value => value == null ? '—' : new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(Number(value));
 export const dateTime = value => value ? new Date(value).toLocaleString('pt-BR') : '—';

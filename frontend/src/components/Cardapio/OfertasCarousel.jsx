@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Percent } from "lucide-react";
 import ProdutoModal from "../../pages/Produtos/ProdutoModal";
 
@@ -104,7 +103,6 @@ const pickTotalStock = (produto) => {
 };
 
 export default function OfertasCarousel({ produtos = [], onAdicionar }) {
-  const navigate = useNavigate();
   const [produtoSelecionado, setProdutoSelecionado] = useState(null);
 
   const produtosValidos = useMemo(
@@ -115,15 +113,7 @@ export default function OfertasCarousel({ produtos = [], onAdicionar }) {
     [produtos]
   );
 
-  const goLoginIfNeeded = useCallback(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return true;
-    }
-    return false;
-  }, [navigate]);
-
+  // O carrinho fica no navegador: ofertas abrem sem login, como o resto do cardápio.
   const handleOpenProduto = useCallback(
     (produto) => {
       const estoqueTotal = pickTotalStock(produto);
@@ -138,11 +128,10 @@ export default function OfertasCarousel({ produtos = [], onAdicionar }) {
           : preco;
 
       if (indisponivel || precoFinal <= 0) return;
-      if (goLoginIfNeeded()) return;
 
       setProdutoSelecionado(produto);
     },
-    [goLoginIfNeeded]
+    []
   );
 
   if (produtosValidos.length === 0) return null;

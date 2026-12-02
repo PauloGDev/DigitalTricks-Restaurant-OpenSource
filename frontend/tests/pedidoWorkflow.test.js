@@ -24,5 +24,8 @@ test('pagamento nao muda a coluna operacional',()=>{
 });
 test('presencial tem rotulo e conclusao proprios',()=>{
   assert.equal(deliveryLabel({tipoEntrega:'MESA',numeroMesa:4}),'Presencial · Mesa 4');
+  assert.equal(deliveryLabel({tipoEntrega:'RETIRADA',numeroMesa:7}),'Mesa 7 · QR Code');
+  assert.equal(deliveryLabel({tipoEntrega:'RETIRADA'}),'Retirada');
+  assert.equal(nextAction({tipoEntrega:'RETIRADA',numeroMesa:7,proximosStatus:['RETIRADO']}).label,'Entregue na mesa');
   assert.equal(nextAction({tipoEntrega:'MESA',proximosStatus:['ENTREGUE','CANCELADO']}).label,'Concluir atendimento');
 });

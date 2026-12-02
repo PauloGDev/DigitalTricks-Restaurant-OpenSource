@@ -73,7 +73,7 @@ class Etapa02CozinhaTest {
         var p=pedido(StatusPedido.EM_PREPARO);p.setObservacao("Embalar separado");p.getItens().getFirst().setObservacao("Bem passado");
         for(String token:List.of(dono,atendente)) {
             var row=fila(token).get(0); Set<String> fields=new HashSet<>();row.fieldNames().forEachRemaining(fields::add);
-            assertEquals(Set.of("id","entradaEm","esperaSegundos","observacao","itens"),fields);
+            assertEquals(Set.of("id","entradaEm","esperaSegundos","numeroMesa","observacao","itens"),fields);
             var item=row.get("itens").get(0);fields.clear();item.fieldNames().forEachRemaining(fields::add);
             assertEquals(Set.of("id","nomeProduto","quantidade","observacao","opcionais"),fields);
             assertEquals("Embalar separado",row.get("observacao").asText());assertEquals("Bem passado",item.get("observacao").asText());

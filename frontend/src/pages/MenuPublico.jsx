@@ -115,7 +115,7 @@ const MenuPublico = () => {
   const [searchParams] = useSearchParams();
 
   const { showNotification } = useNotification();
-  const { adicionarAoCarrinho, setNumeroMesa } = useCarrinho();
+  const { adicionarAoCarrinho, setNumeroMesa, numeroMesa } = useCarrinho();
 
   // Capture mesa from URL
   useEffect(() => {
@@ -509,6 +509,7 @@ const MenuPublico = () => {
       <RestaurantHero
         restaurante={restauranteView}
         endereco={null}
+        numeroMesa={searchParams.get("mesa") || numeroMesa}
       />
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
