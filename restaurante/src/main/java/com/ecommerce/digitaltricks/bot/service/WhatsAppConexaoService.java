@@ -38,7 +38,7 @@ public class WhatsAppConexaoService {
         this.webhookPronto = !verifyToken.isBlank() && !appSecret.isBlank();
     }
 
-    public record DadosConexao(String phoneNumberId, String token, String modeloCodigo, String idiomaModelo) {}
+    public record DadosConexao(String phoneNumberId, String token, String modeloCodigo, String idiomaModelo, String modeloConfirmacao) {}
 
     public Optional<NumeroWhatsapp> conectado(Long empresaId) {
         return numeros.findByEmpresaId(empresaId).filter(n -> Boolean.TRUE.equals(n.getAtivo()) && n.getToken() != null);
@@ -52,12 +52,14 @@ public class WhatsAppConexaoService {
         r.put("envioAtivo", sender.envioAtivo());
         r.put("webhookUrl", webhookBase + "/webhooks/whatsapp");
         r.put("webhookConfiguradoNoServidor", webhookPronto);
+        r.put("textoModeloConfirmacao", ConfirmacaoPedidoWhatsApp.TEXTO_MODELO);
         numero.ifPresent(n -> {
             r.put("numero", n.getNumero());
             r.put("nomeVerificado", n.getNomeVerificado());
             r.put("phoneNumberId", n.getPhoneNumberId());
             r.put("modeloCodigo", n.getModeloCodigo());
             r.put("idiomaModelo", n.getIdiomaModelo());
+            r.put("modeloConfirmacao", n.getModeloConfirmacao());
             r.put("conectadoEm", n.getConectadoEm());
             r.put("ultimoErro", n.getUltimoErro());
         });
@@ -94,6 +96,7 @@ public class WhatsAppConexaoService {
         numero.setNomeVerificado(info.nomeVerificado());
         numero.setModeloCodigo(dados.modeloCodigo() == null || dados.modeloCodigo().isBlank() ? null : dados.modeloCodigo().trim());
         numero.setIdiomaModelo(dados.idiomaModelo() == null || dados.idiomaModelo().isBlank() ? "pt_BR" : dados.idiomaModelo().trim());
+        numero.setModeloConfirmacao(dados.modeloConfirmacao() == null || dados.modeloConfirmacao().isBlank() ? null : dados.modeloConfirmacao().trim());
         numero.setAtivo(true);
         numero.setConectadoEm(Instant.now());
         numero.setUltimoErro(null);
@@ -131,8 +134,8 @@ public class WhatsAppConexaoService {
         return status(empresaId);
     }
 
-    /** Registra a falha de envio para a loja ver no painel. */
-    @Transactional
+    /** Registra a falha de envio para a loja ver no painel (transação própria: vale mesmo se a operação em volta desfizer). */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void registrarFalha(Long numeroId, String mensagem) {
         numeros.findById(numeroId).ifPresent(n -> { n.setUltimoErro(mensagem); numeros.save(n); });
     }

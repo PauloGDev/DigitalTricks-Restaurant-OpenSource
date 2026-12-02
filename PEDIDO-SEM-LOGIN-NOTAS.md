@@ -1,6 +1,20 @@
 # Pedido sem login: notas para retomar (01/12/2026)
 
-## Atendimento pelo WhatsApp no painel (02/12/2026, não commitado)
+## WhatsApp em segundo plano e confirmação de pedido (02/12/2026, não commitado)
+
+- **Confirmação de pedido** (`ConfirmacaoPedidoWhatsApp`):
+  - saiu da criação do pedido: é enviada depois de o pedido ser gravado (`@TransactionalEventListener(AFTER_COMMIT)`), na fila `filaAvisosWhatsapp`;
+  - **com modelo** (categoria Utilidade, campo "Modelo de confirmação de pedido" no painel): envia por ele, com as variáveis nome, número do pedido, loja e total, sempre nesta ordem. O texto a cadastrar está em `ConfirmacaoPedidoWhatsApp.TEXTO_MODELO` e aparece no painel;
+  - **sem modelo:** envia texto livre só se o cliente escreveu nas últimas 24h; senão não envia, porque a Meta recusaria;
+  - com o WhatsApp desconectado, não envia;
+  - tudo entra no histórico do Atendimento como "Aviso automático" (autor `SISTEMA`), e a falha aparece no painel.
+- **Webhook:** confere a assinatura e responde na hora. As mensagens vão para a fila `filaWebhookWhatsapp`, uma por vez e na ordem; com a fila cheia, responde 503 e a Meta tenta de novo.
+- **Testes:** `whatsapp.processamento-assincrono=false` deixa as filas síncronas. O aviso e o registro de falha usam `REQUIRES_NEW` (rodam logo após o commit).
+- **Migração:** `restaurante/migrations/20261204_confirmacao_pedido_whatsapp.sql` (coluna `modelo_confirmacao`). Na VPS, o `ddl-auto=update` cria sozinho.
+- **Testes:** backend 110/110 e frontend 27/27.
+- **Falta:** publicar na VPS (`SERVIDOR=root@IP ./deploy/publicar.sh`).
+
+## Atendimento pelo WhatsApp no painel (02/12/2026, commit 79ed315)
 
 - **Tela "Atendimento"** (menu lateral; `AtendimentoWhatsApp.jsx`):
   - lista de conversas com busca, filtros (pedem atendente, em atendimento, com o bot) e não lidas;

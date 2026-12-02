@@ -17,9 +17,12 @@ public class WhatsAppWebhookController {
     private String appSecret;
 
     private final WhatsAppService whatsappService;
+    private final org.springframework.core.task.TaskExecutor fila;
 
-    public WhatsAppWebhookController(WhatsAppService whatsappService) {
+    public WhatsAppWebhookController(WhatsAppService whatsappService,
+                                     @org.springframework.beans.factory.annotation.Qualifier("filaWebhookWhatsapp") org.springframework.core.task.TaskExecutor fila) {
         this.whatsappService = whatsappService;
+        this.fila = fila;
     }
 
     @GetMapping
@@ -39,7 +42,12 @@ public class WhatsAppWebhookController {
         if (signature == null || !signature.startsWith("sha256=") || !com.ecommerce.digitaltricks.shared.security.WebhookSignatures.matches(appSecret,raw,signature.substring(7)))
             return ResponseEntity.status(401).build();
         Map<String,Object> payload = new com.fasterxml.jackson.databind.ObjectMapper().readValue(raw, new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>() {});
-        whatsappService.processWebhook(payload);
+        // Responde na hora para a Meta; o bot processa na fila (uma mensagem por vez, na ordem de chegada).
+        try {
+            fila.execute(() -> whatsappService.processWebhook(payload));
+        } catch (org.springframework.core.task.TaskRejectedException e) {
+            return ResponseEntity.status(503).build(); // fila cheia: a Meta tenta de novo
+        }
         return ResponseEntity.ok().build();
     }
 }

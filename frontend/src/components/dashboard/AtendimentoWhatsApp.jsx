@@ -184,10 +184,10 @@ export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
               return <div key={m.id}>
                 {novoDia && <p className={`my-3 text-center text-[11px] font-semibold uppercase tracking-wide ${t.suave}`}>{dia(m.criadoEm)}</p>}
                 <div className={`flex ${saida ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${!saida ? `${t.balaoCliente} rounded-bl-md` : m.autor === "BOT" ? `${t.balaoBot} rounded-br-md` : "rounded-br-md bg-brand-600 text-white"}`}>
-                    {saida && <p className={`mb-0.5 flex items-center gap-1 text-[11px] font-bold ${m.autor === "BOT" ? "text-brand-500" : "text-white/80"}`}>{m.autor === "BOT" ? <><Bot className="h-3 w-3" />Bot</> : <><Headset className="h-3 w-3" />{m.atendente || "Equipe"}</>}</p>}
+                  <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${!saida ? `${t.balaoCliente} rounded-bl-md` : m.autor === "BOT" || m.autor === "SISTEMA" ? `${t.balaoBot} rounded-br-md` : "rounded-br-md bg-brand-600 text-white"}`}>
+                    {saida && <p className={`mb-0.5 flex items-center gap-1 text-[11px] font-bold ${m.autor === "BOT" || m.autor === "SISTEMA" ? "text-brand-500" : "text-white/80"}`}>{m.autor === "BOT" ? <><Bot className="h-3 w-3" />Bot</> : m.autor === "SISTEMA" ? <><Bot className="h-3 w-3" />Aviso automático</> : <><Headset className="h-3 w-3" />{m.atendente || "Equipe"}</>}</p>}
                     <p className="whitespace-pre-wrap break-words">{m.texto}</p>
-                    <p className={`mt-1 text-right text-[10px] ${saida && m.autor !== "BOT" ? "text-white/70" : t.suave}`}>{hora(m.criadoEm)}</p>
+                    <p className={`mt-1 text-right text-[10px] ${saida && m.autor === "ATENDENTE" ? "text-white/70" : t.suave}`}>{hora(m.criadoEm)}</p>
                     {m.falha && <p className="mt-1 flex items-start gap-1 rounded-lg bg-red-500/15 px-2 py-1 text-[11px] text-red-500"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />Não entregue: {m.falha}</p>}
                   </div>
                 </div>

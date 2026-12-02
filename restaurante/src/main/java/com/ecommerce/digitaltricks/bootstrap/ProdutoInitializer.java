@@ -58,7 +58,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * 7 cupons e 40 pedidos distribuídos.
  */
 @Component
-@Profile("!test")
+// Só no perfil "demo": cria restaurantes, pedidos e contas fictícias (senha 123456). Nunca em produção.
+@Profile("demo")
 public class ProdutoInitializer implements CommandLineRunner {
 
     @org.springframework.beans.factory.annotation.Value("${app.seed-geocoding-enabled:true}")

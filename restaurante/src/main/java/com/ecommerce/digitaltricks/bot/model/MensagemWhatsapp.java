@@ -10,7 +10,8 @@ import java.time.Instant;
 public class MensagemWhatsapp {
 
     public enum Direcao { ENTRADA, SAIDA }
-    public enum Autor { CLIENTE, BOT, ATENDENTE }
+    /** SISTEMA: avisos automáticos (ex.: confirmação de pedido feito pelo site). */
+    public enum Autor { CLIENTE, BOT, ATENDENTE, SISTEMA }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

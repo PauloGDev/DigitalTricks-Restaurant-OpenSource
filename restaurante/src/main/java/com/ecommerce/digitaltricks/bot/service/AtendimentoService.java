@@ -41,15 +41,18 @@ public class AtendimentoService {
     private final WhatsAppConexaoService conexao;
     private final ClienteRepository clientes;
     private final SimpMessagingTemplate messaging;
+    private final com.ecommerce.digitaltricks.admin.repository.EmpresaRepository empresas;
 
     public AtendimentoService(ConversaRepository conversas, MensagemWhatsappRepository mensagens, WhatsAppSenderService sender,
-                              WhatsAppConexaoService conexao, ClienteRepository clientes, SimpMessagingTemplate messaging) {
+                              WhatsAppConexaoService conexao, ClienteRepository clientes, SimpMessagingTemplate messaging,
+                              com.ecommerce.digitaltricks.admin.repository.EmpresaRepository empresas) {
         this.conversas = conversas;
         this.mensagens = mensagens;
         this.sender = sender;
         this.conexao = conexao;
         this.clientes = clientes;
         this.messaging = messaging;
+        this.empresas = empresas;
     }
 
     /* ───────────── Telefone ───────────── */
@@ -68,6 +71,64 @@ public class AtendimentoService {
         }
         r.add(t);
         return new ArrayList<>(r);
+    }
+
+    /**
+     * Telefone guardado no pedido (DDD + número) → formas em que o WhatsApp pode identificar o cliente:
+     * com 55 e, para celular, também sem o 9 (contas antigas do WhatsApp no Brasil).
+     */
+    public static List<String> internacionaisPossiveis(String telefoneLocal) {
+        String t = telefoneLocal == null ? "" : telefoneLocal.replaceAll("\\D", "");
+        if (t.startsWith("55") && (t.length() == 12 || t.length() == 13)) t = t.substring(2);
+        LinkedHashSet<String> r = new LinkedHashSet<>();
+        if (t.length() == 10 || t.length() == 11) {
+            r.add("55" + t);
+            if (t.length() == 11 && t.charAt(2) == '9') r.add("55" + t.substring(0, 2) + t.substring(3));
+        } else if (!t.isEmpty()) r.add(t);
+        return new ArrayList<>(r);
+    }
+
+    private Optional<Conversa> conversaDoTelefone(Long empresaId, String telefoneLocal) {
+        for (String t : internacionaisPossiveis(telefoneLocal)) {
+            var c = conversas.findByTelefoneAndEmpresaId(t, empresaId);
+            if (c.isPresent()) return c;
+        }
+        return Optional.empty();
+    }
+
+    /** O cliente escreveu para a loja nas últimas 24h? (dá para mandar texto livre) */
+    @Transactional(readOnly = true)
+    public boolean janelaAberta(Long empresaId, String telefoneLocal) {
+        return conversaDoTelefone(empresaId, telefoneLocal).map(c -> c.janelaAberta(Instant.now())).orElse(false);
+    }
+
+    /**
+     * Aviso automático enviado (ou tentado) a um cliente: entra no histórico do atendimento.
+     * Transação própria: é chamado logo depois do commit do pedido (fila de avisos).
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void registrarAvisoAutomatico(Long empresaId, String telefoneLocal, String texto, String respostaMeta, String falha) {
+        Conversa c = conversaDoTelefone(empresaId, telefoneLocal).orElseGet(() -> {
+            Conversa nova = new Conversa();
+            nova.setTelefone(internacionaisPossiveis(telefoneLocal).stream().findFirst().orElse(telefoneLocal));
+            nova.setEmpresa(empresas.getReferenceById(empresaId));
+            nova.setEstado(EstadoBot.INICIO);
+            return conversas.save(nova);
+        });
+        Instant agora = Instant.now();
+        MensagemWhatsapp m = new MensagemWhatsapp();
+        m.setConversa(c);
+        m.setDirecao(Direcao.SAIDA);
+        m.setAutor(Autor.SISTEMA);
+        m.setTexto(limitar(texto));
+        m.setWamid(extrairWamid(respostaMeta));
+        m.setFalha(falha);
+        m.setCriadoEm(agora);
+        mensagens.save(m);
+        c.setUltimaMensagemEm(agora);
+        c.setUltimaPrevia(previa(texto));
+        conversas.save(c);
+        publicar(c, "MENSAGEM");
     }
 
     public static String formatarTelefone(String internacional) {

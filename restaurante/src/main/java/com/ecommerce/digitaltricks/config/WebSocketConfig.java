@@ -12,9 +12,13 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthChannelInterceptor webSocketAuthChannelInterceptor;
+    /** Mesmas origens do CORS: o painel só conecta a partir do próprio site. */
+    private final String[] origensPermitidas;
 
-    public WebSocketConfig(WebSocketAuthChannelInterceptor webSocketAuthChannelInterceptor) {
+    public WebSocketConfig(WebSocketAuthChannelInterceptor webSocketAuthChannelInterceptor,
+                           @org.springframework.beans.factory.annotation.Value("${cors.allowed-origins:http://localhost:5173}") String origens) {
         this.webSocketAuthChannelInterceptor = webSocketAuthChannelInterceptor;
+        this.origensPermitidas = java.util.Arrays.stream(origens.split(",")).map(String::trim).filter(o -> !o.isEmpty()).toArray(String[]::new);
     }
 
     @Override
@@ -27,7 +31,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*")
+                .setAllowedOriginPatterns(origensPermitidas)
                 .withSockJS();
     }
 

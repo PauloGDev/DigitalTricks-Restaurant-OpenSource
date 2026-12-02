@@ -33,6 +33,9 @@ public class NumeroWhatsapp {
 
     private String idiomaModelo = "pt_BR";
 
+    /** Modelo aprovado (categoria Utilidade) para confirmar pedidos feitos pelo site. */
+    private String modeloConfirmacao;
+
     private Instant conectadoEm;
 
     @Column(length = 500)
@@ -66,6 +69,9 @@ public class NumeroWhatsapp {
 
     public String getIdiomaModelo() { return idiomaModelo; }
     public void setIdiomaModelo(String idiomaModelo) { this.idiomaModelo = idiomaModelo; }
+
+    public String getModeloConfirmacao() { return modeloConfirmacao; }
+    public void setModeloConfirmacao(String modeloConfirmacao) { this.modeloConfirmacao = modeloConfirmacao; }
 
     public Instant getConectadoEm() { return conectadoEm; }
     public void setConectadoEm(Instant conectadoEm) { this.conectadoEm = conectadoEm; }

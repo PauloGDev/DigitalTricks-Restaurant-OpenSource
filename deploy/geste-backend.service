@@ -1,0 +1,22 @@
+# Backend do Geste como serviço do sistema. Instalar em /etc/systemd/system/geste-backend.service.
+# Escuta só em 127.0.0.1:9095 (o Nginx encaminha); segredos em /opt/app/geste/geste.env (chmod 600).
+[Unit]
+Description=Geste (Digital Tricks Restaurantes) - backend
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=geste
+Group=geste
+WorkingDirectory=/opt/app/geste/backend
+EnvironmentFile=/opt/app/geste/geste.env
+ExecStart=/usr/bin/java -Xms128m -Xmx512m -jar /opt/app/geste/backend/app.jar --spring.profiles.active=prod --server.address=127.0.0.1 --server.port=9095
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=143
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

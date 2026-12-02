@@ -23,8 +23,8 @@ import com.ecommerce.digitaltricks.cart.model.Carrinho;
 import com.ecommerce.digitaltricks.order.repository.PedidoRepository;
 import com.ecommerce.digitaltricks.product.repository.ProdutoRepository;
 import com.ecommerce.digitaltricks.admin.repository.UsuarioRepository;
-import com.ecommerce.digitaltricks.bot.repository.NumeroWhatsappRepository;
-import com.ecommerce.digitaltricks.bot.service.WhatsAppSenderService;
+import com.ecommerce.digitaltricks.bot.service.ConfirmacaoPedidoWhatsApp;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -55,8 +55,8 @@ public class PedidoFacadeService {
     private final CupomService cupomService;
     private final ClienteEmpresaService clienteEmpresaService;
     private final PedidoStatusService pedidoStatusService;
-    private final WhatsAppSenderService whatsAppSenderService;
-    private final NumeroWhatsappRepository numeroWhatsappRepository;
+    /** Publica o evento que confirma o pedido pelo WhatsApp depois de gravado (fora da transação). */
+    private final ApplicationEventPublisher eventos;
     private final NotificacaoPedidoService notificacaoPedidoService;
     private final MercadoPagoService mercadoPagoService;
     private static final java.security.SecureRandom ALEATORIO = new java.security.SecureRandom();
@@ -76,7 +76,7 @@ public class PedidoFacadeService {
             CupomService cupomService,
             ClienteEmpresaService clienteEmpresaService,
             PedidoStatusService pedidoStatusService,
-            WhatsAppSenderService whatsAppSenderService, NumeroWhatsappRepository numeroWhatsappRepository, NotificacaoPedidoService notificacaoPedidoService,
+            ApplicationEventPublisher eventos, NotificacaoPedidoService notificacaoPedidoService,
             MercadoPagoService mercadoPagoService,
             com.ecommerce.digitaltricks.customer.repository.ClienteRepository clienteRepository,
             com.ecommerce.digitaltricks.customer.repository.EnderecoRepository enderecoRepository,
@@ -99,8 +99,7 @@ public class PedidoFacadeService {
         this.cupomService = cupomService;
         this.clienteEmpresaService = clienteEmpresaService;
         this.pedidoStatusService = pedidoStatusService;
-        this.whatsAppSenderService = whatsAppSenderService;
-        this.numeroWhatsappRepository = numeroWhatsappRepository;
+        this.eventos = eventos;
         this.notificacaoPedidoService = notificacaoPedidoService;
     }
 
@@ -572,22 +571,9 @@ public class PedidoFacadeService {
         pedidoStatusService.registrarStatusInicial(salvo);
         clienteEmpresaService.processarFidelidadeSeElegivel(salvo);
 
-        // WhatsApp é opcional - não pode bloquear o pedido
-        numeroWhatsappRepository
-                .findByEmpresaId(empresa.getId())
-                .ifPresent(numero -> {
-                    try {
-                        whatsAppSenderService.sendText(
-                                numero,
-                                salvo.getTelefone(),
-                                "\u2705 Pedido confirmado!\n" +
-                                        "N\u00famero: " + salvo.getId() +
-                                        "\nTotal: R$ " + salvo.getTotal()
-                        );
-                    } catch (Exception e) {
-                        System.out.println("[PEDIDO] Falha ao enviar WhatsApp: " + e.getMessage());
-                    }
-                });
+        // Confirmação pelo WhatsApp: só depois de o pedido ser gravado, em segundo plano (não atrasa nem derruba o pedido).
+        eventos.publishEvent(new ConfirmacaoPedidoWhatsApp.PedidoCriado(
+                salvo.getId(), empresa.getId(), empresa.getNomeFantasia(), salvo.getNomeCompleto(), salvo.getTelefone(), salvo.getTotal()));
 
         notificacaoPedidoService.notificarNovoPedido(salvo);
         return toDTO(salvo, codigoAcesso);

@@ -61,6 +61,24 @@ public class WhatsAppSenderService {
         ));
     }
 
+    /**
+     * Mensagem de modelo aprovado na Meta (ex.: categoria Utilidade), com as variáveis {{1}}, {{2}}… do corpo.
+     * É o único jeito de escrever para quem não conversou com a loja nas últimas 24 horas.
+     */
+    public String enviarModelo(NumeroWhatsapp numero, String para, String modelo, String idioma, List<String> variaveisDoCorpo) {
+        if (!enabled) return "{\"localOnly\":true,\"sent\":false}";
+        List<Map<String, Object>> parametros = variaveisDoCorpo.stream()
+                .map(v -> Map.<String, Object>of("type", "text", "text", v == null ? "" : v)).toList();
+        return enviar(numero.getPhoneNumberId(), cifra.abrir(numero.getToken()), Map.of(
+                "messaging_product", "whatsapp",
+                "to", paraInternacional(para),
+                "type", "template",
+                "template", Map.of(
+                        "name", modelo.trim(),
+                        "language", Map.of("code", idioma == null || idioma.isBlank() ? "pt_BR" : idioma.trim()),
+                        "components", List.of(Map.of("type", "body", "parameters", parametros)))));
+    }
+
     /** Envia um código de verificação pelo número da loja. */
     public void enviarCodigo(NumeroWhatsapp numero, String para, String codigo) {
         enviarCodigo(numero.getPhoneNumberId(), cifra.abrir(numero.getToken()), numero.getModeloCodigo(), numero.getIdiomaModelo(), para, codigo);

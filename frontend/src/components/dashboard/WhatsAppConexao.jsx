@@ -7,7 +7,7 @@ import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useNotification } from "../../context/NotificationContext";
 import { respostaJson } from "../../utils/checkoutLocal.js";
 
-const vazio = { phoneNumberId: "", token: "", modeloCodigo: "", idiomaModelo: "pt_BR" };
+const vazio = { phoneNumberId: "", token: "", modeloCodigo: "", modeloConfirmacao: "", idiomaModelo: "pt_BR" };
 const PASSOS = [
   ["Crie o app na Meta", "Em developers.facebook.com, crie um app do tipo Empresa e adicione o produto WhatsApp."],
   ["Adicione o número da loja", "Em WhatsApp → Configuração da API, adicione e verifique o número. Copie o Identificador do número de telefone (Phone Number ID)."],
@@ -37,7 +37,7 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
   }, [empresaId]);
 
   function abrirFormulario() {
-    setForm(status?.conectado ? { phoneNumberId: status.phoneNumberId || "", token: "", modeloCodigo: status.modeloCodigo || "", idiomaModelo: status.idiomaModelo || "pt_BR" } : vazio);
+    setForm(status?.conectado ? { phoneNumberId: status.phoneNumberId || "", token: "", modeloCodigo: status.modeloCodigo || "", modeloConfirmacao: status.modeloConfirmacao || "", idiomaModelo: status.idiomaModelo || "pt_BR" } : vazio);
     setErro(""); setEditando(true);
   }
 
@@ -107,6 +107,7 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
               <div><dt className="text-xs opacity-70">Número</dt><dd className="font-semibold">{status.numero || "— (confirmado ao enviar)"}</dd></div>
               <div><dt className="text-xs opacity-70">Nome verificado</dt><dd className="font-semibold">{status.nomeVerificado || "—"}</dd></div>
               <div><dt className="text-xs opacity-70">Phone Number ID</dt><dd className="font-mono text-xs">{status.phoneNumberId}</dd></div>
+              <div><dt className="text-xs opacity-70">Confirmação de pedido</dt><dd className="font-semibold">{status.modeloConfirmacao ? `Modelo ${status.modeloConfirmacao}` : "Sem modelo — só para quem escreveu à loja nas últimas 24h"}</dd></div>
               <div><dt className="text-xs opacity-70">Modelo de código</dt><dd className="font-semibold">{status.modeloCodigo ? `${status.modeloCodigo} (${status.idiomaModelo})` : "Não informado — códigos só chegam em conversas abertas nas últimas 24h"}</dd></div>
               {status.conectadoEm && <div><dt className="text-xs opacity-70">Conectado em</dt><dd>{new Date(status.conectadoEm).toLocaleString("pt-BR")}</dd></div>}
               <div><dt className="text-xs opacity-70">Token</dt><dd className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" />Guardado cifrado</dd></div>
@@ -141,10 +142,19 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
               <label className="block"><span className={rotulo}>Modelo de código (opcional)</span>
                 <input className={campo} placeholder="Ex.: codigo_verificacao" value={form.modeloCodigo} onChange={e => setForm({ ...form, modeloCodigo: e.target.value })} />
               </label>
-              <label className="block"><span className={rotulo}>Idioma do modelo</span>
+              <label className="block"><span className={rotulo}>Modelo de confirmação de pedido (opcional)</span>
+                <input className={campo} placeholder="Ex.: confirmacao_pedido" value={form.modeloConfirmacao} onChange={e => setForm({ ...form, modeloConfirmacao: e.target.value })} />
+              </label>
+              <label className="block"><span className={rotulo}>Idioma dos modelos</span>
                 <input className={campo} placeholder="pt_BR" value={form.idiomaModelo} onChange={e => setForm({ ...form, idiomaModelo: e.target.value })} />
               </label>
             </div>
+            {status?.textoModeloConfirmacao && <div className={`rounded-2xl border p-4 text-sm ${isDark ? "border-white/10 bg-black/20" : "border-zinc-200 bg-zinc-50"}`}>
+              <p className={`font-bold ${titulo}`}>Modelo de confirmação de pedido</p>
+              <p className={`mt-1 ${suave}`}>Na Meta, crie um modelo da categoria <strong>Utilidade</strong>, idioma Português (BR), com exatamente este texto, e informe o nome dele acima. Sem o modelo, a confirmação só chega para quem escreveu à loja nas últimas 24h.</p>
+              <div className="mt-2 flex items-start gap-2"><code className={`min-w-0 flex-1 whitespace-pre-wrap break-words rounded-lg px-2 py-1.5 text-xs ${isDark ? "bg-black/30 text-white/80" : "bg-white text-zinc-700"}`}>{status.textoModeloConfirmacao}</code>
+                <button type="button" aria-label="Copiar texto do modelo" onClick={() => { navigator.clipboard?.writeText(status.textoModeloConfirmacao); showNotification("Texto do modelo copiado.", "success"); }} className={suave}><Copy className="h-4 w-4" /></button></div>
+            </div>}
             <p className={`text-xs ${suave}`}>Ao salvar, conferimos o número e o token direto na Meta. O token fica guardado cifrado e nunca é exibido de volta.</p>
             <div className="flex flex-wrap gap-3">
               <button type="submit" disabled={salvando} className={botaoPrimario}>{salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{status?.conectado ? "Salvar conexão" : "Conectar"}</button>

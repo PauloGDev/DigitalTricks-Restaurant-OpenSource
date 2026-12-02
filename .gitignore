@@ -23,3 +23,6 @@ restaurante/src/main/resources/application.yml
 # Sistema
 .DS_Store
 .local-run/
+
+# Pacote temporário do deploy/publicar.sh
+.publicar/

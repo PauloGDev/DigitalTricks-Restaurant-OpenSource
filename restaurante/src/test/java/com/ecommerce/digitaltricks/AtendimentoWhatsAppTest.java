@@ -190,6 +190,53 @@ class AtendimentoWhatsAppTest {
         mvc.perform(get("/api/empresas/" + outra.getId() + "/atendimento/conversas/" + id).header("Authorization", "Bearer " + donoOutra)).andExpect(status().isNotFound());
     }
 
+    /** Pedido feito pelo site (sem login) com o telefone do cliente desta conversa. */
+    ResultActions pedirPeloSite() throws Exception {
+        String pedido = "{\"tipoEntrega\":\"RETIRADA\",\"tipoPagamento\":\"PAY_ON_DELIVERY\",\"pagamentoNaEntrega\":{\"metodo\":\"CASH\"},"
+                + "\"cliente\":{\"nome\":\"Maria Souza\",\"telefone\":\"" + telefoneLocal + "\"},\"itens\":[{\"produtoId\":" + produto.getId() + ",\"quantidade\":1}]}";
+        return mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedido));
+    }
+    void configurarModelo(String modelo, boolean ativo) {
+        NumeroWhatsapp n = numeros.findByEmpresaId(empresa.getId()).orElseThrow();
+        n.setModeloConfirmacao(modelo); n.setAtivo(ativo); numeros.saveAndFlush(n);
+    }
+
+    @Test void confirmacaoDePedidoUsaOModeloAprovadoEEntraNoHistorico() throws Exception {
+        configurarModelo("confirmacao_pedido", true);
+        String r = pedirPeloSite().andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String pedidoId = String.valueOf(((Number) JsonPath.read(r, "$.id")).longValue());
+        verify(sender).enviarModelo(any(), eq(telefoneLocal), eq("confirmacao_pedido"), any(),
+                eq(List.of("Maria", pedidoId, empresa.getNomeFantasia(), "R$ 30,00")));
+        verify(sender, never()).sendText(any(), anyString(), anyString());
+        abrir(conversaId()).andExpect(jsonPath("$.mensagens[0].autor").value("SISTEMA"))
+            .andExpect(jsonPath("$.mensagens[0].texto").value(containsString("pedido nº " + pedidoId)))
+            .andExpect(jsonPath("$.conversa.janelaAberta").value(false));
+    }
+
+    @Test void semModeloSoConfirmaQuemEscreveuNasUltimas24h() throws Exception {
+        pedirPeloSite().andExpect(status().isOk());
+        verify(sender, never()).enviarModelo(any(), anyString(), anyString(), any(), any());
+        verify(sender, never()).sendText(any(), anyString(), anyString()); // fora da janela: a Meta recusaria
+
+        receber("oi"); // cliente escreveu: janela aberta
+        reset(sender); when(sender.sendText(any(), anyString(), anyString())).thenReturn("{\"messages\":[{\"id\":\"wamid.c\"}]}");
+        pedirPeloSite().andExpect(status().isOk());
+        verify(sender).sendText(any(), eq(telefoneLocal), contains("Recebemos seu pedido nº"));
+    }
+
+    @Test void whatsappDesconectadoOuFalhaDaMetaNaoAtrapalhamOPedido() throws Exception {
+        configurarModelo("confirmacao_pedido", false);
+        pedirPeloSite().andExpect(status().isOk());
+        verify(sender, never()).enviarModelo(any(), anyString(), anyString(), any(), any());
+
+        configurarModelo("confirmacao_pedido", true);
+        when(sender.enviarModelo(any(), anyString(), anyString(), any(), any()))
+            .thenThrow(new WhatsAppSenderService.FalhaWhatsApp("A Meta recusou: modelo não aprovado"));
+        pedirPeloSite().andExpect(status().isOk());
+        abrir(conversaId()).andExpect(jsonPath("$.mensagens[-1].falha").value(containsString("modelo não aprovado")));
+        assertTrue(numeros.findByEmpresaId(empresa.getId()).orElseThrow().getUltimoErro().contains("modelo não aprovado"));
+    }
+
     @Test void telefonesPossiveisCobrem55ENonoDigito() {
         assertEquals(List.of("85999991001", "5585999991001"), AtendimentoService.telefonesPossiveis("5585999991001"));
         assertEquals(List.of("8599991001", "85999991001", "558599991001"), AtendimentoService.telefonesPossiveis("558599991001"));
