@@ -82,6 +82,20 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
         setConectado(true);
         console.log("[WS] Conectado!");
 
+        // Atendimento pelo WhatsApp: atualiza a tela de conversas e avisa quando o cliente pede uma pessoa.
+        client.subscribe(`/topic/empresas/${empresaId}/atendimento`, (message) => {
+          try {
+            const body = JSON.parse(message.body);
+            if (Number(body.empresaId) !== Number(empresaId)) return;
+            window.dispatchEvent(new CustomEvent("geste-atendimento", { detail: body }));
+            if (body.tipo !== "ATENDENTE_SOLICITADO") return;
+            if (alertarNovosPedidos) playNotificationSound();
+            toast.warning(`${body.nome || body.telefone} pediu um atendente no WhatsApp. Abra Atendimento para responder.`, { autoClose: 12000 });
+          } catch (error) {
+            console.error("Erro ao processar aviso de atendimento:", error);
+          }
+        });
+
         client.subscribe(`/topic/empresas/${empresaId}/pedidos`, (message) => {
           try {
             const body = JSON.parse(message.body);

@@ -7,5 +7,7 @@ public enum EstadoBot {
     ESCOLHENDO_PRODUTO,
     CONFIRMANDO_PEDIDO,
     FINALIZANDO,
-    AGUARDANDO_HUMANO
+    AGUARDANDO_HUMANO,
+    /** Um atendente assumiu a conversa pelo painel: o bot não responde. */
+    EM_ATENDIMENTO
 }

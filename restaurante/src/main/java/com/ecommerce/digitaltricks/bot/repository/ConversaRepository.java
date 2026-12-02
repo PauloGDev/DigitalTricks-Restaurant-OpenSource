@@ -9,4 +9,8 @@ public interface ConversaRepository extends JpaRepository<Conversa, Long> {
     Optional<Conversa> findByTelefone(String telefone);
 
     Optional<Conversa> findByTelefoneAndEmpresaId(String telefone, Long empresaId);
+
+    Optional<Conversa> findByIdAndEmpresaId(Long id, Long empresaId);
+
+    java.util.List<Conversa> findTop100ByEmpresaIdAndUltimaMensagemEmNotNullOrderByUltimaMensagemEmDesc(Long empresaId);
 }

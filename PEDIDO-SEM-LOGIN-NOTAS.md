@@ -1,6 +1,36 @@
 # Pedido sem login: notas para retomar (01/12/2026)
 
-## WhatsApp no painel, recuperação de senha e pagamento por loja (02/12/2026, não commitado)
+## Atendimento pelo WhatsApp no painel (02/12/2026, não commitado)
+
+- **Tela "Atendimento"** (menu lateral; `AtendimentoWhatsApp.jsx`):
+  - lista de conversas com busca, filtros (pedem atendente, em atendimento, com o bot) e não lidas;
+  - histórico em balões (cliente, bot, equipe, falhas de envio);
+  - resposta pela equipe e botões "Assumir" e "Devolver ao bot";
+  - respeita a janela de 24h da Meta;
+  - no celular, mostra lista ou conversa.
+- **Backend** (`AtendimentoService`, `AtendimentoController` em `/api/empresas/{id}/atendimento/conversas[/{id}[/responder|assumir|devolver-bot]]`):
+  - guarda as mensagens (`MensagemWhatsapp`);
+  - acesso para dono, gerente e atendente; entregador e outras lojas, não.
+- **Tempo real:** canal `/topic/empresas/{id}/atendimento`. A tela atualiza sozinha, e quando o cliente pede atendente o painel mostra aviso e toca som.
+- **Bot:**
+  - **primeira mensagem** do cliente: responde com o link do restaurante para fazer o pedido;
+  - **mensagens seguintes:** repete o link e, no final, "Precisa falar com um atendente? Responda *1*" (também entende "atendente" e "humano");
+  - ao pedir atendente, avisa a equipe e fica em silêncio até alguém clicar em "Devolver ao bot", que recomeça pelo link;
+  - o painel mostra o nome do cadastro do cliente, encontrado pelo telefone com 55 (e sem o 9).
+- **Defeitos corrigidos:**
+  - toda mensagem recebida era descartada como "duplicada": o id da `MensagemProcessada` não era preenchido, e depois o `save` atualizava em vez de inserir;
+  - a restrição única da `Conversa` apontava para coluna inexistente;
+  - o cliente não era reconhecido pelo telefone com 55.
+- **Migração:** `restaurante/migrations/20261203_atendimento_whatsapp.sql` (aditiva, não executada).
+- **Para mensagens reais:**
+  - endereço público para o webhook (domínio em produção; túnel para testar local);
+  - `WHATSAPP_VERIFY_TOKEN` e `WHATSAPP_APP_SECRET` (segredo do app da Meta);
+  - assinar o campo "messages" no app da Meta.
+- **Testes:**
+  - backend 107/107 (`AtendimentoWhatsAppTest`: webhook assinado, histórico, bot, pedido com 55, atendente, janela de 24h, falha registrada, permissões) e frontend 27/27;
+  - no navegador, com o webhook simulado (assinado) pelo `scratchpad/simular_whatsapp.py`: conversas, resposta, tempo real, aviso, devolver ao bot e celular.
+
+## WhatsApp no painel, recuperação de senha e pagamento por loja (02/12/2026, commit 0ea57f5)
 
 - **Conexão do WhatsApp** (Painel → Perfil do restaurante → aba WhatsApp; `WhatsAppConexao.jsx`, `WhatsAppConexaoService`, `/api/empresas/{id}/whatsapp/{status|conectar|teste|desconectar}`):
   - API oficial da Meta (Cloud API), com Phone Number ID, token permanente e modelo de código opcional;

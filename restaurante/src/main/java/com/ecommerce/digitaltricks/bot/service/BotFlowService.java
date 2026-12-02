@@ -3,84 +3,70 @@ package com.ecommerce.digitaltricks.bot.service;
 import com.ecommerce.digitaltricks.bot.enums.EstadoBot;
 import com.ecommerce.digitaltricks.bot.model.Conversa;
 import com.ecommerce.digitaltricks.bot.model.NumeroWhatsapp;
-import com.ecommerce.digitaltricks.order.model.Pedido;
-import com.ecommerce.digitaltricks.order.repository.PedidoRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.text.Normalizer;
+import java.util.Locale;
+
+/**
+ * Bot de atendimento do WhatsApp.
+ *
+ * <ul>
+ *   <li>Primeira mensagem do cliente: responde com o link do restaurante para fazer o pedido.</li>
+ *   <li>Mensagens seguintes: repete o link e oferece falar com um atendente (responder 1).</li>
+ *   <li>Com atendente pedido, ou conversa assumida pela equipe no painel, o bot fica em silêncio até a
+ *       equipe devolver a conversa.</li>
+ * </ul>
+ */
 @Service
 public class BotFlowService {
 
-    private final WhatsAppSenderService sender;
-    private final ConversationService conversationService;
-    private final PedidoRepository pedidoRepository;
+    private final AtendimentoService atendimento;
+    private final String frontendUrl;
 
-    public BotFlowService(
-            WhatsAppSenderService sender,
-            ConversationService conversationService,
-            PedidoRepository pedidoRepository
-    ) {
-        this.sender = sender;
-        this.conversationService = conversationService;
-        this.pedidoRepository = pedidoRepository;
+    public BotFlowService(AtendimentoService atendimento,
+                          @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
+        this.atendimento = atendimento;
+        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
     public void handle(Conversa conversa, String texto, NumeroWhatsapp numero) {
-        String textoNormalizado = texto == null ? "" : texto.trim();
-
-        if (conversa.getEstado() == null) {
-            conversa.setEstado(EstadoBot.INICIO);
-        }
-
-        switch (conversa.getEstado()) {
-            case INICIO -> iniciar(conversa, numero);
-            case MENU_PRINCIPAL -> menu(conversa, textoNormalizado, numero);
-            case AGUARDANDO_HUMANO -> {
-                sender.sendText(numero, conversa.getTelefone(),
-                        "👨‍💼 Você já está sendo atendido por um humano.");
-            }
-            default -> iniciar(conversa, numero);
-        }
-
-        conversationService.save(conversa);
-    }
-
-    private void iniciar(Conversa c, NumeroWhatsapp numero) {
-        sender.sendText(numero, c.getTelefone(),
-                "👋 Olá! Como posso ajudar?\n\n" +
-                        "1️⃣ Ver meu pedido\n" +
-                        "2️⃣ Falar com atendente");
-
-        c.setEstado(EstadoBot.MENU_PRINCIPAL);
-    }
-
-    private void menu(Conversa c, String texto, NumeroWhatsapp numero) {
-        switch (texto) {
-            case "1" -> verPedidoAtual(c, numero);
-            case "2" -> chamarAtendente(c, numero);
-            default -> sender.sendText(numero, c.getTelefone(),
-                    "Não entendi 🤔\n\nDigite:\n1️⃣ Ver pedido\n2️⃣ Falar com atendente");
+        EstadoBot estado = conversa.getEstado() == null ? EstadoBot.INICIO : conversa.getEstado();
+        switch (estado) {
+            // Uma pessoa está (ou vai estar) no atendimento: a mensagem já aparece no painel.
+            case AGUARDANDO_HUMANO, EM_ATENDIMENTO -> { }
+            case MENU_PRINCIPAL -> responderNovamente(conversa, texto, numero);
+            default -> boasVindas(conversa, numero);
         }
     }
 
-    private void verPedidoAtual(Conversa c, NumeroWhatsapp numero) {
-        Pedido pedido = pedidoRepository
-                .findTopByTelefoneAndEmpresaIdOrderByDataDesc(c.getTelefone(), c.getEmpresa().getId());
+    /** Link do cardápio do restaurante, onde o cliente faz o pedido. */
+    String linkDoRestaurante(NumeroWhatsapp numero) {
+        return frontendUrl + "/restaurante/" + numero.getEmpresa().getSlug();
+    }
 
-        if (pedido == null) {
-            sender.sendText(numero, c.getTelefone(), "📭 Você não possui pedidos.");
+    private void boasVindas(Conversa c, NumeroWhatsapp numero) {
+        atendimento.enviarDoBot(c.getId(), numero,
+                "👋 Olá! Bem-vindo(a) ao " + numero.getEmpresa().getNomeFantasia() + ".\n\n"
+                        + "🛒 Faça seu pedido por aqui:\n" + linkDoRestaurante(numero));
+        atendimento.alterarEstado(c.getId(), EstadoBot.MENU_PRINCIPAL);
+    }
+
+    private void responderNovamente(Conversa c, String texto, NumeroWhatsapp numero) {
+        if (querAtendente(texto)) {
+            atendimento.enviarDoBot(c.getId(), numero, "👨‍💼 Certo! Já avisei a equipe. Em instantes alguém continua a conversa por aqui.");
+            atendimento.solicitarAtendente(c.getId());
             return;
         }
-
-        sender.sendText(numero, c.getTelefone(),
-                "📦 Pedido #" + pedido.getId() +
-                        "\nStatus: " + pedido.getStatus() +
-                        "\nTotal: R$ " + pedido.getTotal());
+        atendimento.enviarDoBot(c.getId(), numero,
+                "🛒 Para fazer seu pedido, acesse:\n" + linkDoRestaurante(numero) + "\n\n"
+                        + "👨‍💼 Precisa falar com um atendente? Responda *1*.");
     }
 
-    private void chamarAtendente(Conversa c, NumeroWhatsapp numero) {
-        c.setEstado(EstadoBot.AGUARDANDO_HUMANO);
-
-        sender.sendText(numero, c.getTelefone(),
-                "👨‍💼 Chamando atendente...\nAguarde um momento.");
+    /** "1" ou um pedido explícito por uma pessoa. */
+    static boolean querAtendente(String texto) {
+        String t = texto == null ? "" : Normalizer.normalize(texto.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return t.equals("1") || t.contains("atendente") || t.contains("humano") || t.contains("falar com alguem") || t.contains("falar com uma pessoa");
     }
 }

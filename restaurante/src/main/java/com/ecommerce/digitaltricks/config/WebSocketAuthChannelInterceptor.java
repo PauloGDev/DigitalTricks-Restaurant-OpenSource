@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.regex.Pattern;
 @Component
 public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
-    private static final Pattern TOPIC = Pattern.compile("^/topic/empresas/(\\d+)/pedidos$");
+    private static final Pattern TOPIC = Pattern.compile("^/topic/empresas/(\\d+)/(pedidos|atendimento)$");
     private final JwtUtil jwtUtil;
     private final UserDetailsService users;
     private final EmpresaAccessService access;
@@ -35,7 +35,10 @@ public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
         if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             var matcher = TOPIC.matcher(accessor.getDestination() == null ? "" : accessor.getDestination());
             if (accessor.getUser() == null || !matcher.matches()) throw new IllegalArgumentException("Canal não autorizado");
-            access.exigirVinculo(accessor.getUser().getName(), Long.valueOf(matcher.group(1)));
+            var vinculo = access.exigirVinculo(accessor.getUser().getName(), Long.valueOf(matcher.group(1)));
+            // Conversas de WhatsApp: entregador não acessa.
+            if ("atendimento".equals(matcher.group(2)) && vinculo.getPapel() == com.ecommerce.digitaltricks.admin.enums.PapelEmpresa.ENTREGADOR)
+                throw new IllegalArgumentException("Canal não autorizado");
         }
         if (StompCommand.SEND.equals(accessor.getCommand())) throw new IllegalArgumentException("Publicação não permitida");
         return message;

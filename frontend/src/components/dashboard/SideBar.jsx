@@ -16,6 +16,7 @@ import {
   BarChart3,
   QrCode,
   Trophy,
+  MessageCircle,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiFetch } from "../../context/http.js";
@@ -270,6 +271,15 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
       };
     }
 
+    if (section === "atendimento") {
+      return {
+        label: "Atendendo no WhatsApp",
+        tone: isDark
+          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+          : "border-emerald-200 bg-emerald-50 text-emerald-700",
+      };
+    }
+
     if (section === "fidelidade") {
       return {
         label: "Programa de Fidelidade",
@@ -458,6 +468,18 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
                     icon={ShoppingCart}
                     label="Pedidos"
                     hint="Acompanhe pedidos em tempo real"
+                    isDark={isDark}
+                  />
+
+                  <NavItemButton
+                    active={section === "atendimento"}
+                    onClick={() => {
+                      changeSection("atendimento");
+                      closeMobile();
+                    }}
+                    icon={MessageCircle}
+                    label="Atendimento"
+                    hint="Conversas do WhatsApp"
                     isDark={isDark}
                   />
 

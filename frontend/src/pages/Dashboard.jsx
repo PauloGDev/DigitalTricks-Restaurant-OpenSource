@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, ShoppingBag, ChevronRight, Package, Users, TicketPercent, BarChart3, Store, QrCode, Trophy, Menu } from "lucide-react";
+import { Bell, ShoppingBag, ChevronRight, Package, Users, TicketPercent, BarChart3, Store, QrCode, Trophy, Menu, MessageCircle } from "lucide-react";
 import PageTitle from "../context/PageTitle";
 import Sidebar from "../components/dashboard/SideBar";
 // Cada aba é carregada só quando aberta: o painel inicial não baixa o código de todas as seções.
@@ -13,6 +13,7 @@ const DashboardAnalytics = lazy(() => import("../components/dashboard/analytics/
 const GerenciarPerfil = lazy(() => import("../components/dashboard/GerenciarPerfil"));
 const GerenciarQRCode = lazy(() => import("../components/dashboard/GerenciarQRCode"));
 const GerenciarFidelidade = lazy(() => import("../components/dashboard/GerenciarFidelidade"));
+const AtendimentoWhatsApp = lazy(() => import("../components/dashboard/AtendimentoWhatsApp"));
 import { useRestaurantNotifications } from "../context/RestaurantNotificationContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -69,7 +70,7 @@ const Dashboard = () => {
       const hash = window.location.hash.replace("#", "");
 
       if (
-        ["produtos", "usuarios", "clientes", "pedidos", "cupons", "analytics", "perfil", "qrcode", "fidelidade"].includes(hash)
+        ["produtos", "usuarios", "clientes", "pedidos", "cupons", "analytics", "perfil", "qrcode", "fidelidade", "atendimento"].includes(hash)
       ) {
         setSection(hash);
       }
@@ -117,6 +118,7 @@ const Dashboard = () => {
     perfil: <GerenciarPerfil isDark={isDark} empresaId={empresaId} />,
     qrcode: <GerenciarQRCode isDark={isDark} empresaId={empresaId} />,
     fidelidade: <GerenciarFidelidade isDark={isDark} empresaId={empresaId} />,
+    atendimento: <AtendimentoWhatsApp isDark={isDark} empresaId={empresaId} />,
   }[section];
 
   const sectionLabel =
@@ -138,6 +140,8 @@ const Dashboard = () => {
       ? "QR Code Cardápio"
       : section === "fidelidade"
       ? "Fidelidade"
+      : section === "atendimento"
+      ? "Atendimento WhatsApp"
       : "Dashboard";
 
   const sectionMeta = useMemo(() => {
@@ -198,6 +202,16 @@ const Dashboard = () => {
         badgeClass: isDark
           ? "border-gray-500/20 bg-gray-500/10 text-gray-300"
           : "border-gray-200 bg-gray-50 text-gray-700",
+      };
+    }
+
+    if (section === "atendimento") {
+      return {
+        icon: MessageCircle,
+        badge: "WhatsApp",
+        badgeClass: isDark
+          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+          : "border-emerald-200 bg-emerald-50 text-emerald-700",
       };
     }
 

@@ -22,17 +22,20 @@ public class WhatsAppService {
     private final BotFlowService botFlowService;
     private final NumeroWhatsappRepository numeroWhatsappRepository;
     private final MensagemProcessadaRepository mensagemRepository;
+    private final AtendimentoService atendimentoService;
 
     public WhatsAppService(
             ConversationService conversationService,
             BotFlowService botFlowService,
             NumeroWhatsappRepository numeroWhatsappRepository,
-            MensagemProcessadaRepository mensagemRepository
+            MensagemProcessadaRepository mensagemRepository,
+            AtendimentoService atendimentoService
     ) {
         this.conversationService = conversationService;
         this.botFlowService = botFlowService;
         this.numeroWhatsappRepository = numeroWhatsappRepository;
         this.mensagemRepository = mensagemRepository;
+        this.atendimentoService = atendimentoService;
     }
 
     private boolean marcarComoProcessada(String messageId) {
@@ -45,7 +48,7 @@ public class WhatsAppService {
         }
     }
 
-    private void processarMensagem(Map<String, Object> msg, NumeroWhatsapp numero, Long empresaId) {
+    private void processarMensagem(Map<String, Object> msg, NumeroWhatsapp numero, Long empresaId, Map<String, String> nomes) {
         String messageId = (String) msg.get("id");
         if (messageId == null || messageId.isBlank()) return;
 
@@ -57,20 +60,53 @@ public class WhatsAppService {
         telefone = telefone.replaceAll("[^0-9]", "");
         if (telefone.length() < 10) return;
 
-        String tipo = (String) msg.get("type");
-        if (!"text".equals(tipo)) {
-            log.info("Tipo de mensagem não suportado: {}", tipo);
-            return;
-        }
-
-        Map<String, Object> textObj = (Map<String, Object>) msg.get("text");
-        if (textObj == null || !textObj.containsKey("body")) return;
-
-        String texto = (String) textObj.get("body");
+        String texto = textoDa(msg);
         if (texto == null || texto.isBlank()) return;
 
         Conversa conversa = conversationService.findOrCreate(telefone, empresaId);
+        // Guarda no histórico (aparece no painel) antes de o bot decidir se responde.
+        conversa = atendimentoService.registrarEntrada(conversa.getId(), texto, nomes.get(telefone));
         botFlowService.handle(conversa, texto, numero);
+    }
+
+    /** Texto da mensagem; outros tipos viram um aviso legível no histórico. */
+    @SuppressWarnings("unchecked")
+    private static String textoDa(Map<String, Object> msg) {
+        String tipo = String.valueOf(msg.get("type"));
+        if ("text".equals(tipo)) {
+            Map<String, Object> textObj = (Map<String, Object>) msg.get("text");
+            return textObj == null ? null : (String) textObj.get("body");
+        }
+        if ("button".equals(tipo)) {
+            Map<String, Object> botao = (Map<String, Object>) msg.get("button");
+            return botao == null ? null : (String) botao.get("text");
+        }
+        return switch (tipo) {
+            case "image" -> "📷 [imagem]";
+            case "audio" -> "🎤 [áudio]";
+            case "video" -> "🎬 [vídeo]";
+            case "document" -> "📄 [documento]";
+            case "location" -> "📍 [localização]";
+            case "sticker" -> "[figurinha]";
+            case "contacts" -> "👤 [contato]";
+            default -> "[mensagem do tipo " + tipo + "]";
+        };
+    }
+
+    /** Nome do perfil de cada remetente, enviado pela Meta em value.contacts. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> nomesDosContatos(Map<String, Object> value) {
+        Map<String, String> nomes = new java.util.HashMap<>();
+        Object lista = value.get("contacts");
+        if (!(lista instanceof List<?> contatos)) return nomes;
+        for (Object item : contatos) {
+            if (!(item instanceof Map<?, ?> contato)) continue;
+            Object waId = contato.get("wa_id");
+            Object perfil = contato.get("profile");
+            if (waId != null && perfil instanceof Map<?, ?> p && p.get("name") != null)
+                nomes.put(String.valueOf(waId).replaceAll("[^0-9]", ""), String.valueOf(p.get("name")));
+        }
+        return nomes;
     }
 
     public void processWebhook(Map<String, Object> payload) {
@@ -108,8 +144,9 @@ public class WhatsAppService {
                     List<Map<String, Object>> messages = (List<Map<String, Object>>) value.get("messages");
                     if (messages == null || messages.isEmpty()) continue;
 
+                    Map<String, String> nomes = nomesDosContatos(value);
                     for (Map<String, Object> msg : messages) {
-                        processarMensagem(msg, numero, empresaId);
+                        processarMensagem(msg, numero, empresaId, nomes);
                     }
                 }
             }
