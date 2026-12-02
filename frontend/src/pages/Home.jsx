@@ -401,7 +401,7 @@ const Home = () => {
               </div>
 
               <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[56px]">
-                O delivery que é <span className="bg-gradient-to-r from-brand-300 to-[#ffb36b] bg-clip-text text-transparent">seu</span>: pedidos, pagamentos e atendimento sem pagar comissão.
+                <span className="bg-gradient-to-r from-brand-300 to-[#ffb36b] bg-clip-text text-transparent">O delivery que é seu:</span> pedidos, pagamentos e atendimento sem pagar comissão.
               </h1>
 
               <p className="mt-6 max-w-xl text-base leading-8 text-white/70 sm:text-lg">
