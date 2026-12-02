@@ -7,7 +7,8 @@ export function AuthProvider({ children }) {
   const [user,setUser]=useState(null); const [loadingAuth,setLoadingAuth]=useState(true);
   const apply = token => {
     const d=decode(token); if (!d) return;
-    const next={ token, id:d.id, username:d.sub, roles:d.roles||[], empresaId:d.empresaId||null, papel:d.papel||null, exp:d.exp };
+    // "tipo" distingue o cliente final (type=CLIENTE no token) da equipe do restaurante.
+    const next={ token, id:d.id, username:d.sub, roles:d.roles||[], tipo:d.type||null, empresaId:d.empresaId||null, papel:d.papel||null, exp:d.exp };
     localStorage.setItem("token",token);localStorage.setItem("user",JSON.stringify(next));
     if (next.empresaId) localStorage.setItem("empresaId",String(next.empresaId)); else localStorage.removeItem("empresaId");
     setUser(next);

@@ -87,3 +87,34 @@ test('retorno de login recusa destinos externos e vincula em lotes aceitos pela 
   try { assert.equal(await vincularPedidosLocais('teste'),205); assert.deepEqual(lotes.map(l=>l.length),[100,100,5]); }
   finally {delete globalThis.window; delete globalThis.localStorage;}
 });
+
+import { validarEtapa, etapaComErro, convitePosPedido } from '../src/utils/checkoutLocal.js';
+
+test('cada etapa do checkout valida só os próprios campos e aponta a primeira com problema', () => {
+  const base = { cliente:{nome:'Ana',telefone:'(85) 98888-7777',email:''}, endereco:{}, tipoEntrega:'RETIRADA', tipoPagamento:'PAY_ON_DELIVERY', cpf:'', itens:[{id:1}] };
+  assert.equal(etapaComErro(base), null);
+  assert.equal(validarEtapa(0, {...base, cliente:{nome:'',telefone:''}}), 'Informe seu nome.');
+  assert.equal(validarEtapa(1, {...base, cliente:{nome:'',telefone:''}}), null);
+  const entrega = {...base, tipoEntrega:'DELIVERY'};
+  assert.equal(validarEtapa(0, entrega), null);
+  assert.equal(validarEtapa(1, entrega), 'Complete o endereço de entrega.');
+  assert.deepEqual(etapaComErro(entrega), {etapa:1, erro:'Complete o endereço de entrega.'});
+  assert.deepEqual(etapaComErro({...base, tipoPagamento:'PIX', cliente:{...base.cliente, email:'a@b.co'}}), {etapa:2, erro:'Informe seu CPF para pagar com PIX.'});
+  assert.equal(etapaComErro({...base, itens:[]}).etapa, 0);
+});
+test('convite de conta após o pedido só para quem não está logado e leva apenas nome, telefone e e-mail', () => {
+  const cliente = { nome:' Ana ', telefone:'(85) 98888-7777', email:'', endereco:'Rua X', cpf:'123' };
+  assert.deepEqual(convitePosPedido(cliente, false), { nome:'Ana', telefone:'85988887777', email:'' });
+  assert.equal(convitePosPedido(cliente, true), null);
+  assert.equal(convitePosPedido({ nome:'Ana', telefone:'123' }, false), null);
+  assert.equal(convitePosPedido({ nome:'', telefone:'85988887777' }, false), null);
+});
+
+import { ehCliente } from '../src/utils/checkoutLocal.js';
+
+test('cliente logado é reconhecido pelo tipo do token (o papel no token do cliente é ROLE_USER)', () => {
+  assert.equal(ehCliente({ tipo:'CLIENTE', roles:['ROLE_USER'] }), true);
+  assert.equal(ehCliente({ roles:['ROLE_CLIENTE'] }), true);
+  assert.equal(ehCliente({ tipo:null, roles:['ROLE_ADMIN'] }), false);
+  assert.equal(ehCliente(null), false);
+});

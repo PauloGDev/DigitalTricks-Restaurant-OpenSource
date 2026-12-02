@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import ConviteContaModal from '../components/carrinhoPage/ConviteContaModal';
 import { API_BASE_URL } from '../config/apiConfig.js';
 import { apiFetch } from '../context/http.js';
 import { useAuth } from '../context/AuthContext';
-import { acessoPedido, cabecalhosPedido, lerLocal, respostaJson } from '../utils/checkoutLocal.js';
+import { acessoPedido, cabecalhosPedido, ehCliente, lerLocal, respostaJson } from '../utils/checkoutLocal.js';
 import CartaoBrickModal from '../components/carrinhoPage/CartaoBrickModal';
 import PageTitle from '../context/PageTitle';
 
@@ -28,6 +29,14 @@ export default function PedidosLocal() {
   const [vinculando, setVinculando] = useState(false);
   const trava = useRef(false);
   const registros = lerLocal('pedidos', []);
+  const navigate = useNavigate();
+  // Convite para criar conta: só logo após um pedido feito sem login (vem no state da navegação).
+  const [convite, setConvite] = useState(() => ehCliente(user) ? null : location.state?.convite || null);
+  function fecharConvite() {
+    setConvite(null);
+    // Remove o convite do histórico para não reaparecer ao recarregar ou voltar.
+    navigate(location.pathname, { replace: true, state: { ...location.state, convite: null } });
+  }
 
   useEffect(() => {
     if (!pedidoId || !codigo) return;
@@ -70,7 +79,7 @@ export default function PedidosLocal() {
     {aviso && <p role="status" className="surface-card">{aviso}</p>}
     {!pedidoId ? <>
       {registros.length ? <ul className="space-y-3">{registros.map(p => <li className="surface-card" key={p.id}><Link className="flex flex-wrap items-center justify-between gap-3 font-semibold text-brand-700" to={`/pedidos-local/${p.id}`}><span>Pedido #{p.id} · {p.restaurante}</span><span>Acompanhar</span></Link></li>)}</ul> : <p className="surface-card">Nenhum pedido salvo neste navegador.</p>}
-      {user?.roles?.includes('ROLE_CLIENTE') ? <button className="button-secondary" disabled={vinculando || !registros.length} onClick={vincular}>{vinculando ? 'Vinculando…' : 'Vincular pedidos à minha conta'}</button> : <p className="text-sm text-zinc-600">Para levar os pedidos ao histórico da sua conta, <Link to="/login" state={{from:"/pedidos-local"}} className="text-brand-700 underline">entre com seu telefone</Link> e volte aqui para vinculá-los.</p>}
+      {ehCliente(user) ? <button className="button-secondary" disabled={vinculando || !registros.length} onClick={vincular}>{vinculando ? 'Vinculando…' : 'Vincular pedidos à minha conta'}</button> : <p className="text-sm text-zinc-600">Para levar os pedidos ao histórico da sua conta, <Link to="/login" state={{from:"/pedidos-local"}} className="text-brand-700 underline">entre com seu telefone</Link> e volte aqui para vinculá-los.</p>}
     </> : <>
       {!codigo && <p className="surface-card">O código deste pedido não está neste navegador. Use o aparelho em que fez a compra ou acesse o histórico da sua conta.</p>}
       {carregando && !pedido && <p role="status">Carregando pedido…</p>}
@@ -83,6 +92,7 @@ export default function PedidosLocal() {
       </section>}
       <Link className="button-secondary" to="/pedidos-local">Todos os pedidos deste aparelho</Link>
     </>}
+    {convite && !cartao && <ConviteContaModal convite={convite} onClose={fecharConvite} />}
     {cartao && <CartaoBrickModal pedidoId={pedidoId} codigoAcesso={codigo} empresaId={pedido.empresaId} total={pedido.total} tipoEntrega={pedido.tipoEntrega} onClose={() => setCartao(false)} onPaymentSent={() => { setCartao(false); setRefresh(r => r + 1); }} />}
   </div></main>;
 }

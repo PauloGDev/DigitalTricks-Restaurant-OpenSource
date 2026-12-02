@@ -1,5 +1,25 @@
 # Pedido sem login: notas para retomar (01/12/2026)
 
+## Checkout em etapas e convite de conta (02/12/2026, não commitado)
+
+- **Carrinho em 3 etapas** (`CheckoutSemLogin.jsx`):
+  1. pedido e dados;
+  2. entrega, endereço e horário;
+  3. pagamento e cupom.
+
+  Cada etapa valida só os próprios campos (`validarEtapa` / `etapaComErro` em `utils/checkoutLocal.js`). O resumo lateral tem "Alterar" por etapa, e os valores são revisados no servidor antes de confirmar. As opções usam ícones `lucide-react`.
+- **Convite pós-pedido** (`ConviteContaModal.jsx`, aberto em `/pedidos-local/{id}`):
+  - só para quem não está logado;
+  - reaproveita nome e telefone e pede uma senha;
+  - cria a conta (`/clientes/auth/register`), entra e vincula os pedidos do aparelho;
+  - não reaparece ao recarregar;
+  - telefone que já tem senha → mensagem com link para entrar.
+- **Correção:** o token do cliente traz `ROLE_USER` + `type: CLIENTE`, e o frontend procurava `ROLE_CLIENTE`. Com isso, cliente logado era tratado como visitante: pedido fora do histórico e convite indevido. Agora `AuthContext` guarda `tipo` e `ehCliente(user)` reconhece o cliente.
+  - **Pendente:** `CarrinhoContext` ainda usa a verificação antiga, então o carrinho fica no navegador também para clientes logados. Funciona, mas o carrinho do servidor nunca é usado.
+- **Testes:** frontend 26/26 e build OK. No navegador:
+  - desktop sem login, com entrega: pedido, convite, conta e vínculo;
+  - celular logado: pedido sem convite, direto no histórico.
+
 ## Estado em 02/12/2026: funcionalidade completa, falta só commitar
 
 - **Testes:** backend 93/93, frontend 23/23, build OK.

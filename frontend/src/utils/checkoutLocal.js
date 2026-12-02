@@ -39,15 +39,49 @@ export function itensPayload(itens = []) {
     opcionais: (i.opcionais || []).map(g => ({ grupoId: g.grupoId ?? g.id, tipoGrupo: g.tipoGrupo ?? null,
       itens: (g.itens || []).map(o => ({ itemId: o.itemId ?? o.id ?? o.opcionalItemId, quantidade: Number(o.quantidade) || 1 })) })) }));
 }
-export function validarCheckout({ cliente, endereco, tipoEntrega, tipoPagamento, cpf, itens }) {
-  if (!itens?.length) return 'Adicione itens ao carrinho.';
-  if (!cliente.nome?.trim()) return 'Informe seu nome.';
-  if (!/^\d{10,13}$/.test(String(cliente.telefone || '').replace(/\D/g, ''))) return 'Informe um telefone com DDD.';
-  if (tipoEntrega === 'DELIVERY' && ['cep','logradouro','numero','bairro','cidade','uf'].some(k => !String(endereco?.[k] || '').trim())) return 'Complete o endereço de entrega.';
-  if (tipoEntrega === 'DELIVERY' && !/^\d{8}$/.test(endereco.cep.replace(/\D/g, ''))) return 'Informe um CEP com 8 dígitos.';
-  if (tipoPagamento !== 'PAY_ON_DELIVERY' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email || '')) return 'Informe um e-mail válido para pagar online.';
-  if (tipoPagamento === 'PIX' && String(cpf || '').replace(/\D/g, '').length !== 11) return 'Informe seu CPF para pagar com PIX.';
+/** Etapas do checkout: 0 = itens e dados, 1 = entrega e endereço, 2 = pagamento. */
+export const ETAPAS_CHECKOUT = ['itens', 'entrega', 'pagamento'];
+
+export function validarEtapa(etapa, { cliente = {}, endereco, tipoEntrega, tipoPagamento, cpf, itens }) {
+  if (etapa === 0) {
+    if (!itens?.length) return 'Adicione itens ao carrinho.';
+    if (!cliente.nome?.trim()) return 'Informe seu nome.';
+    if (!/^\d{10,13}$/.test(String(cliente.telefone || '').replace(/\D/g, ''))) return 'Informe um telefone com DDD.';
+  }
+  if (etapa === 1 && tipoEntrega === 'DELIVERY') {
+    if (['cep','logradouro','numero','bairro','cidade','uf'].some(k => !String(endereco?.[k] || '').trim())) return 'Complete o endereço de entrega.';
+    if (!/^\d{8}$/.test(String(endereco.cep).replace(/\D/g, ''))) return 'Informe um CEP com 8 dígitos.';
+  }
+  if (etapa === 2) {
+    if (tipoPagamento !== 'PAY_ON_DELIVERY' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email || '')) return 'Informe um e-mail válido para pagar online.';
+    if (tipoPagamento === 'PIX' && String(cpf || '').replace(/\D/g, '').length !== 11) return 'Informe seu CPF para pagar com PIX.';
+  }
   return null;
+}
+
+/** Primeira etapa com problema, ou null se tudo estiver certo. */
+export function etapaComErro(dados) {
+  for (let etapa = 0; etapa < ETAPAS_CHECKOUT.length; etapa++) {
+    const erro = validarEtapa(etapa, dados);
+    if (erro) return { etapa, erro };
+  }
+  return null;
+}
+
+export function validarCheckout(dados) {
+  return etapaComErro(dados)?.erro ?? null;
+}
+
+/** Cliente final logado. O token do cliente traz type=CLIENTE (o papel no token é ROLE_USER). */
+export function ehCliente(user) {
+  return user?.tipo === 'CLIENTE' || !!user?.roles?.includes('ROLE_CLIENTE');
+}
+
+/** Convite para criar conta depois do pedido: só os dados de identificação, nunca endereço ou pagamento. */
+export function convitePosPedido(cliente = {}, logado = false) {
+  const telefone = String(cliente.telefone || '').replace(/\D/g, '');
+  if (logado || !/^\d{10,13}$/.test(telefone) || !cliente.nome?.trim()) return null;
+  return { nome: cliente.nome.trim(), telefone, email: String(cliente.email || '').trim() };
 }
 
 export async function respostaJson(res) {
