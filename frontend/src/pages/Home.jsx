@@ -1,33 +1,101 @@
-import { Fragment } from "react";
+import PropTypes from "prop-types";
 import PageTitle from "../context/PageTitle";
 import PricingCard from "../components/home/PricingCard";
 import FAQItem from "../components/home/FAQItem";
+import HeroHome from "../components/home/HeroHome";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
   BadgeDollarSign,
   BarChart3,
+  Beef,
   Bike,
+  CakeSlice,
   Check,
   CheckCircle2,
   ChefHat,
+  Clock,
+  Coffee,
   CreditCard,
+  Fish,
   Gift,
+  Headphones,
+  IceCreamCone,
   LayoutDashboard,
   LayoutGrid,
   MessageCircle,
+  Palette,
+  Percent,
+  Pizza,
   QrCode,
   ReceiptText,
+  Sandwich,
   ShoppingCart,
+  Smartphone,
+  Soup,
   Store,
+  Tag,
   TrendingUp,
+  Truck,
   UtensilsCrossed,
+  Users,
   X,
   Zap,
 } from "lucide-react";
 
 /* Mesmo número do rodapé e do menu. */
 const WHATSAPP_URL = "https://wa.me/5585984642900";
+
+/* ------------------------------------------------------------------ */
+/*  Conversa de exemplo no estilo do WhatsApp                          */
+/*  mensagens: { de: "cliente" | "loja" | "aviso", texto, hora, tom }  */
+/* ------------------------------------------------------------------ */
+
+const Conversa = ({ status = "online", mensagens, className = "" }) => (
+  <div className={`relative mx-auto w-full max-w-md rounded-[28px] bg-[#efeae2] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.12)] sm:p-5 ${className}`}>
+    <div className="flex items-center gap-3 rounded-2xl bg-[#075e54] px-4 py-3 text-white">
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Store className="h-4 w-4" aria-hidden="true" /></span>
+      <div>
+        <p className="text-sm font-bold">Seu restaurante</p>
+        <p className="text-[11px] text-white/70">{status}</p>
+      </div>
+    </div>
+    <div className="mt-4 grid gap-2.5 text-sm">
+      {mensagens.map((m, i) => {
+        if (m.de === "aviso") {
+          const cor = m.tom === "perigo" ? "bg-red-100 text-red-700" : m.tom === "sucesso" ? "bg-green-100 text-green-800" : "bg-white/80 text-zinc-600";
+          return <p key={i} className={`mx-auto rounded-full px-3 py-1 text-center text-[11px] font-semibold ${cor}`}>{m.texto}</p>;
+        }
+        const cliente = m.de === "cliente";
+        return (
+          <div
+            key={i}
+            className={[
+              "max-w-[85%] rounded-2xl px-3.5 py-2 text-ink",
+              cliente ? "ml-auto rounded-tr-sm bg-[#d9fdd3]" : "rounded-tl-sm bg-white",
+            ].join(" ")}
+          >
+            {m.texto}
+            {m.hora && <span className="mt-0.5 block text-right text-[10px] text-zinc-500">{m.hora}</span>}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
+Conversa.propTypes = {
+  status: PropTypes.string,
+  className: PropTypes.string,
+  mensagens: PropTypes.arrayOf(
+    PropTypes.shape({
+      de: PropTypes.oneOf(["cliente", "loja", "aviso"]).isRequired,
+      texto: PropTypes.node.isRequired,
+      hora: PropTypes.string,
+      tom: PropTypes.oneOf(["perigo", "sucesso"]),
+    })
+  ).isRequired,
+};
 
 const Home = () => {
   /* ------------------------------------------------------------------ */
@@ -53,12 +121,16 @@ const Home = () => {
   /* ------------------------------------------------------------------ */
 
   const restaurantTypes = [
-    { img: "/images/home/pizza-fatia.webp", label: "Pizzarias" },
-    { img: "/images/home/burger-bacon.webp", label: "Hamburguerias" },
-    { img: "/images/home/sushi-flutuando.webp", label: "Sushi bars" },
-    { img: "/images/home/massa.webp", label: "Massas e cantinas" },
-    { img: "/images/home/sanduiche.webp", label: "Lanchonetes" },
-    { img: "/images/home/peixe.webp", label: "Peixes e grelhados" },
+    { Icon: Pizza, label: "Pizzarias" },
+    { Icon: Beef, label: "Hamburguerias" },
+    { Icon: Fish, label: "Sushi e peixes" },
+    { Icon: Soup, label: "Massas e cantinas" },
+    { Icon: Sandwich, label: "Lanchonetes" },
+    { Icon: IceCreamCone, label: "Açaí e sorvetes" },
+    { Icon: CakeSlice, label: "Confeitarias" },
+    { Icon: Coffee, label: "Cafés" },
+    { Icon: Truck, label: "Food trucks" },
+    { Icon: ChefHat, label: "Dark kitchens" },
   ];
 
   /* ------------------------------------------------------------------ */
@@ -70,7 +142,6 @@ const Home = () => {
       Icon: ShoppingCart,
       title: "Vender",
       text: "Um cardápio que abre rápido no celular, mostra fotos grandes e deixa o cliente pedir em poucos toques, sem criar conta.",
-      img: "/images/home/pizza-recorte.webp",
       points: [
         "Cardápio com fotos, variações e adicionais",
         "Ofertas, cupons e programa de fidelidade",
@@ -82,7 +153,6 @@ const Home = () => {
       Icon: MessageCircle,
       title: "Atender",
       text: "Seu WhatsApp responde na hora com o link do cardápio, e a equipe assume a conversa quando o cliente precisa de uma pessoa.",
-      img: "/images/home/burger-recorte.webp",
       destaque: true,
       points: [
         "Bot que envia o link para pedir",
@@ -95,7 +165,6 @@ const Home = () => {
       Icon: LayoutDashboard,
       title: "Gerenciar",
       text: "Todos os pedidos num só painel, da chegada à entrega, com números que mostram o que vende.",
-      img: "/images/home/sushi-recorte.webp",
       points: [
         "Painel em tempo real com alerta sonoro",
         "Tela da cozinha (modo TV)",
@@ -114,8 +183,7 @@ const Home = () => {
       Icon: Store,
       title: "Monte seu cardápio",
       text: "Cadastre produtos com foto, preço, variações e adicionais. Em minutos, seu restaurante tem um link próprio para divulgar no Instagram, no WhatsApp e nas mesas.",
-      img: "/images/home/sushi-recorte.webp",
-      recorte: true,
+      img: "/images/home/sushi-flutuando.webp",
     },
     {
       Icon: ShoppingCart,
@@ -150,16 +218,68 @@ const Home = () => {
     { sem: "Ninguém sabe o que mais vende", com: "Faturamento, ticket médio e mais vendidos no painel" },
   ];
 
+  const conversaSemGeste = [
+    { de: "cliente", texto: "Boa noite! Vocês estão entregando?", hora: "19:42" },
+    { de: "cliente", texto: "Pode me mandar o cardápio?", hora: "19:51" },
+    { de: "cliente", texto: "Oi? Alguém aí? 😕", hora: "20:03" },
+    { de: "cliente", texto: "Deixa, vou pedir em outro lugar.", hora: "20:09" },
+    { de: "loja", texto: "Desculpa a demora, estava uma correria aqui! Ainda quer pedir?", hora: "20:34" },
+    { de: "aviso", texto: "Cliente pediu no concorrente", tom: "perigo" },
+  ];
+
+  const conversaComGeste = [
+    { de: "cliente", texto: "Boa noite! Vocês estão entregando?", hora: "19:42" },
+    {
+      de: "loja",
+      hora: "19:42",
+      texto: (
+        <>
+          Olá! Faça seu pedido pelo nosso cardápio, com fotos e preços atualizados:
+          <span className="mt-2 flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-[#075e54]">
+            <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" /> Abrir cardápio
+          </span>
+        </>
+      ),
+    },
+    { de: "aviso", texto: "Resposta automática em segundos", tom: "sucesso" },
+    {
+      de: "loja",
+      hora: "19:46",
+      texto: (
+        <>
+          <span className="flex items-center gap-1.5 font-semibold text-green-700">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Pedido #128 confirmado
+          </span>
+          <span className="mt-1 block text-xs leading-5 text-zinc-600">
+            1 Pizza calabresa grande + 1 Refrigerante 2L
+            <br />
+            Total R$ 62,00 · PIX pago
+            <br />
+            Entrega em cerca de 40 min
+          </span>
+        </>
+      ),
+    },
+    { de: "cliente", texto: "Perfeito, obrigado! 😄", hora: "19:47" },
+  ];
+
   /* ------------------------------------------------------------------ */
   /*  COMPARATIVO                                                        */
   /* ------------------------------------------------------------------ */
 
   const comparisonRows = [
-    { feature: "Comissão sobre pedidos", gest: "0%", others: "Cobrada em cada pedido" },
-    { feature: "Dados dos clientes", gest: "Ficam com você", others: "Ficam com a plataforma" },
-    { feature: "Sua marca", gest: "Sua página, sua cara", others: "Vitrine dividida com concorrentes" },
-    { feature: "Seu preço, sua regra", gest: "Você decide", others: "A plataforma decide" },
-    { feature: "Suporte", gest: "Direto com a equipe", others: "Central da plataforma" },
+    { Icon: Percent, feature: "Comissão sobre pedidos", gest: "0% em cada venda", others: "Cobrada em cada pedido" },
+    { Icon: Users, feature: "Dados dos clientes", gest: "Ficam com você", others: "Ficam com a plataforma" },
+    { Icon: Palette, feature: "Sua marca", gest: "Sua página, com a sua cara", others: "Vitrine dividida com concorrentes" },
+    { Icon: Tag, feature: "Preço e regras", gest: "Você decide", others: "A plataforma decide" },
+    { Icon: Headphones, feature: "Suporte", gest: "Direto com a equipe", others: "Central da plataforma" },
+  ];
+
+  const ganhosCanal = [
+    { Icon: Percent, value: "0%", label: "Comissão por pedido", desc: "Você paga só o plano. O valor de cada venda fica com você." },
+    { Icon: Users, value: "100%", label: "Dos contatos com você", desc: "Nome e telefone de quem pede ficam no seu painel." },
+    { Icon: Smartphone, value: "0", label: "Apps para baixar", desc: "O cardápio abre no navegador, direto do link." },
+    { Icon: Clock, value: "24h", label: "Cardápio no ar", desc: "O cliente vê o cardápio e os preços a qualquer hora." },
   ];
 
   /* ------------------------------------------------------------------ */
@@ -387,84 +507,7 @@ const Home = () => {
       <PageTitle title="Cardápio digital e delivery sem comissão" />
 
       {/* ==================== HERO ==================== */}
-      <section className="home-hero relative overflow-hidden text-white">
-        <div aria-hidden className="pointer-events-none absolute -right-40 top-10 h-[620px] w-[620px] rounded-full bg-[radial-gradient(circle,rgba(255,140,60,0.18),transparent_62%)]" />
-        <div aria-hidden className="pointer-events-none absolute -left-40 bottom-0 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(124,92,255,0.22),transparent_60%)]" />
-
-        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-32 sm:px-6 sm:pb-24 sm:pt-40 lg:px-12">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
-            {/* Texto */}
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/80">
-                <Store className="h-4 w-4 text-brand-300" />
-                Sistema para delivery e restaurantes
-              </div>
-
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[56px]">
-                <span className="bg-gradient-to-r from-brand-300 to-[#ffb36b] bg-clip-text text-transparent">O delivery que é seu:</span> pedidos, pagamentos e atendimento sem pagar comissão.
-              </h1>
-
-              <p className="mt-6 max-w-xl text-base leading-8 text-white/70 sm:text-lg">
-                Cardápio digital com fotos, pedido sem criar conta, PIX e cartão na
-                hora, painel da cozinha em tempo real e WhatsApp integrado. Tudo no
-                link do seu restaurante, sem app e sem taxa por pedido.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  to="/dashboard/register"
-                  className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3.5 text-base font-semibold text-white transition-all hover:shadow-[0_14px_35px_rgba(124,92,255,0.35)]"
-                >
-                  Comece grátis
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className={botaoWhatsappEscuro}>
-                  <MessageCircle className="h-4 w-4 text-green-400" />
-                  Falar no WhatsApp
-                </a>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/60">
-                {["Sem comissão por pedido", "Sem app para baixar", "Cliente pede sem cadastro", "Cancele quando quiser"].map((t) => (
-                  <span key={t} className="flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-green-400" /> {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Composição com a comida */}
-            <div className="relative mx-auto aspect-square w-full max-w-[560px]" aria-hidden>
-              <div className="absolute inset-[6%] rounded-full border border-white/10 bg-[radial-gradient(circle_at_35%_30%,rgba(124,92,255,0.35),rgba(17,17,17,0.6)_60%)] shadow-[0_40px_120px_rgba(0,0,0,0.55)]" />
-              <div className="absolute inset-[16%] rounded-full border border-dashed border-white/10" />
-              <img
-                src="/images/home/pizza-recorte.webp"
-                alt=""
-                width="1000"
-                height="652"
-                // React 18 só repassa o atributo em minúsculas.
-                // eslint-disable-next-line react/no-unknown-property
-                fetchpriority="high"
-                className="absolute left-1/2 top-1/2 w-[86%] -translate-x-1/2 -translate-y-1/2 rotate-[-8deg] drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)]"
-              />
-              <img
-                src="/images/home/burger-recorte.webp"
-                alt=""
-                width="900"
-                height="770"
-                className="home-flutuar absolute -bottom-2 -left-4 w-[44%] drop-shadow-[0_24px_30px_rgba(0,0,0,0.55)] sm:-left-8"
-              />
-              <img
-                src="/images/home/sushi-recorte.webp"
-                alt=""
-                width="900"
-                height="897"
-                className="home-flutuar home-flutuar-atraso absolute -right-2 -top-2 w-[34%] drop-shadow-[0_24px_30px_rgba(0,0,0,0.55)] sm:-right-6"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroHome whatsappUrl={WHATSAPP_URL} />
 
       {/* ==================== TIPOS DE RESTAURANTE ==================== */}
       <section className="border-b border-zinc-200 bg-white">
@@ -475,18 +518,17 @@ const Home = () => {
               <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Do rodízio ao lanche da esquina</h2>
             </div>
             <p className="max-w-sm text-sm text-zinc-500">
-              Pizzarias, hamburguerias, sushi, cantinas, lanchonetes, açaí, confeitarias, cafés, food trucks e dark kitchens.
+              Um cardápio que se adapta ao seu jeito de vender: delivery, retirada, mesa ou balcão.
             </p>
           </div>
-          <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6">
-            {restaurantTypes.map((r) => (
-              <figure key={r.label} className="group relative aspect-[4/5] w-40 shrink-0 snap-start overflow-hidden rounded-3xl bg-zinc-900 sm:w-auto">
-                <img src={r.img} alt={r.label} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-                <figcaption className="absolute inset-x-0 bottom-0 p-4 text-sm font-bold text-white">{r.label}</figcaption>
-              </figure>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {restaurantTypes.map(({ Icon, label }) => (
+              <li key={label} className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-canvas px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-700 shadow-sm"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                {label}
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
@@ -503,7 +545,7 @@ const Home = () => {
             </p>
           </div>
           <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {pilares.map(({ Icon, title, text, img, points, destaque }) => (
+            {pilares.map(({ Icon, title, text, points, destaque }) => (
               <article
                 key={title}
                 className={[
@@ -511,16 +553,6 @@ const Home = () => {
                   destaque ? "border-white/10 bg-ink text-white" : "border-zinc-200 bg-white text-ink",
                 ].join(" ")}
               >
-                <div
-                  className={[
-                    "relative h-44 overflow-hidden",
-                    destaque
-                      ? "bg-[radial-gradient(circle_at_50%_60%,rgba(124,92,255,0.45),transparent_70%)]"
-                      : "bg-gradient-to-br from-brand-100 via-brand-50 to-[#fff1e4]",
-                  ].join(" ")}
-                >
-                  <img src={img} alt="" loading="lazy" decoding="async" className="absolute left-1/2 top-[58%] w-[58%] max-w-[240px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_20px_24px_rgba(23,21,29,0.35)]" />
-                </div>
                 <div className="flex flex-1 flex-col p-6 sm:p-7">
                   <div className="flex items-center gap-3">
                     <span className={`grid h-11 w-11 place-items-center rounded-2xl ${destaque ? "bg-white/10 text-brand-300" : "bg-brand-100 text-brand-700"}`}>
@@ -550,16 +582,10 @@ const Home = () => {
             <p className="mt-4 text-base leading-7 text-zinc-600">Simples para quem pede. Organizado para quem prepara.</p>
           </div>
           <div className="mt-12 space-y-12 lg:space-y-6">
-            {passos.map(({ Icon, title, text, img, recorte }, i) => (
+            {passos.map(({ Icon, title, text, img }, i) => (
               <article key={title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
                 <div className={`relative ${i % 2 ? "lg:order-2" : ""}`}>
-                  {recorte ? (
-                    <div className="relative mx-auto aspect-[4/3] max-w-xl overflow-hidden rounded-[32px] bg-gradient-to-br from-brand-100 via-brand-50 to-[#fff1e4]">
-                      <img src={img} alt={title} loading="lazy" decoding="async" className="absolute left-1/2 top-1/2 w-[62%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_24px_30px_rgba(23,21,29,0.25)]" />
-                    </div>
-                  ) : (
-                    <img src={img} alt={title} loading="lazy" decoding="async" className="mx-auto aspect-[4/3] w-full max-w-xl rounded-[32px] object-cover shadow-card" />
-                  )}
+                  <img src={img} alt={title} loading="lazy" decoding="async" className="mx-auto aspect-[4/3] w-full max-w-xl rounded-[32px] object-cover shadow-card" />
                   <span aria-hidden className="absolute -top-4 left-4 grid h-14 w-14 place-items-center rounded-2xl bg-ink text-xl font-extrabold text-white shadow-lg sm:left-6">{i + 1}</span>
                 </div>
                 <div className="max-w-lg">
@@ -602,26 +628,46 @@ const Home = () => {
           <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Antes e depois</span>
             <h2 className="mt-4 text-2xl font-extrabold text-ink sm:text-3xl">Sem a Geste e com a Geste</h2>
+            <p className="mt-2 text-sm leading-7 text-zinc-600 sm:text-base">A mesma mensagem, às 19:42 de uma sexta-feira. Dois finais diferentes.</p>
           </div>
-          <div className="mx-auto mt-10 max-w-4xl overflow-hidden rounded-[28px] border border-zinc-200 bg-white">
-            <div className="hidden grid-cols-2 text-sm font-bold sm:grid">
-              <div className="bg-zinc-100 px-6 py-4 text-zinc-500">Sem a Geste</div>
-              <div className="bg-brand-600 px-6 py-4 text-white">Com a Geste</div>
-            </div>
-            <ul className="divide-y divide-zinc-100">
-              {antesDepois.map((linha) => (
-                <li key={linha.sem} className="grid sm:grid-cols-2">
-                  <p className="flex items-start gap-3 px-5 pb-2 pt-5 text-sm text-zinc-500 sm:px-6 sm:py-5">
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-zinc-100"><X className="h-3.5 w-3.5 text-zinc-400" aria-label="Sem a Geste" /></span>
-                    {linha.sem}
-                  </p>
-                  <p className="flex items-start gap-3 px-5 pb-5 pt-2 text-sm font-semibold text-ink sm:bg-brand-50/60 sm:px-6 sm:py-5">
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-green-100"><Check className="h-3.5 w-3.5 text-green-600" aria-label="Com a Geste" /></span>
-                    {linha.com}
-                  </p>
-                </li>
-              ))}
-            </ul>
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            {/* Sem a Geste */}
+            <article className="flex flex-col rounded-[32px] border border-zinc-200 bg-zinc-100/70 p-5 sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-red-100"><X className="h-5 w-5 text-red-600" aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-xl font-extrabold text-ink">Sem a Geste</h3>
+                  <p className="text-sm text-zinc-500">Ninguém viu a mensagem a tempo, e o cliente foi embora.</p>
+                </div>
+              </div>
+              <Conversa status="visto por último hoje às 18:10" mensagens={conversaSemGeste} className="mt-6 shadow-none" />
+              <ul className="mt-auto grid gap-2.5 pt-6">
+                {antesDepois.map((linha) => (
+                  <li key={linha.sem} className="flex items-start gap-2.5 text-sm text-zinc-600">
+                    <X className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" /> {linha.sem}
+                  </li>
+                ))}
+              </ul>
+            </article>
+
+            {/* Com a Geste */}
+            <article className="flex flex-col rounded-[32px] border border-brand-200 bg-white p-5 shadow-[0_20px_60px_rgba(124,92,255,0.12)] sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-green-100"><Check className="h-5 w-5 text-green-600" aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-xl font-extrabold text-ink">Com a Geste</h3>
+                  <p className="text-sm text-zinc-500">Resposta na hora, pedido completo e pago em 4 minutos.</p>
+                </div>
+              </div>
+              <Conversa mensagens={conversaComGeste} className="mt-6" />
+              <ul className="mt-auto grid gap-2.5 pt-6">
+                {antesDepois.map((linha) => (
+                  <li key={linha.com} className="flex items-start gap-2.5 text-sm font-semibold text-ink">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" /> {linha.com}
+                  </li>
+                ))}
+              </ul>
+            </article>
           </div>
         </section>
 
@@ -639,19 +685,56 @@ const Home = () => {
             </p>
           </div>
 
-          <div className="mx-auto mt-10 max-w-3xl">
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)] divide-x divide-zinc-100 overflow-hidden rounded-[24px] border border-zinc-200 bg-white">
-              <div className="bg-ink p-4" />
-              <div className="bg-brand-600 px-2 py-4 text-center text-xs font-bold text-white sm:px-6 sm:text-sm">Geste</div>
-              <div className="bg-zinc-100 px-2 py-4 text-center text-xs font-bold text-zinc-500 sm:px-6 sm:text-sm">Marketplaces</div>
-              {comparisonRows.map((row, i) => (
-                <Fragment key={row.feature}>
-                  <div className={`flex items-center bg-white p-2.5 text-sm font-semibold text-ink sm:p-4 ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>{row.feature}</div>
-                  <div className={`flex items-center justify-center bg-white p-2.5 text-center text-sm font-semibold text-ink sm:p-4 ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>{row.gest}</div>
-                  <div className={`flex items-center justify-center bg-brand-50 p-2.5 text-center text-sm text-zinc-500 sm:p-4 ${i < comparisonRows.length - 1 ? "border-b border-zinc-100" : ""}`}>{row.others}</div>
-                </Fragment>
-              ))}
-            </div>
+          <div className="relative mt-12 grid gap-5 lg:grid-cols-2 lg:gap-6">
+            <span aria-hidden className="absolute left-1/2 top-1/2 z-10 hidden h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-canvas bg-white text-sm font-extrabold uppercase text-zinc-400 shadow-lg lg:grid">vs</span>
+
+            {/* Marketplace */}
+            <article className="rounded-[32px] border border-zinc-200 bg-white p-6 sm:p-8">
+              <div className="flex items-center gap-3">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-zinc-100 text-zinc-400"><Store className="h-6 w-6" aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-xl font-extrabold text-zinc-500">Marketplace</h3>
+                  <p className="text-sm text-zinc-400">Você aluga a vitrine de outra empresa</p>
+                </div>
+              </div>
+              <ul className="mt-6">
+                {comparisonRows.map(({ Icon, feature, others }) => (
+                  <li key={feature} className="flex items-center gap-4 border-t border-zinc-100 py-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-50 text-zinc-400"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{feature}</p>
+                      <p className="mt-0.5 font-semibold text-zinc-500">{others}</p>
+                    </div>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red-50"><X className="h-4 w-4 text-red-500" aria-label="Desvantagem" /></span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+
+            {/* Geste */}
+            <article className="relative overflow-hidden rounded-[32px] bg-ink p-6 text-white shadow-[0_30px_80px_rgba(23,21,29,0.25)] sm:p-8">
+              <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,140,60,0.30),transparent_45%),radial-gradient(circle_at_bottom_left,rgba(124,92,255,0.30),transparent_50%)]" />
+              <img src="/images/home/hero-burger.webp" alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -right-8 -top-10 w-36 rotate-6 drop-shadow-[0_20px_30px_rgba(0,0,0,0.5)] sm:w-44" />
+              <div className="relative flex items-center gap-3 pr-28 sm:pr-36">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700"><Zap className="h-6 w-6 text-white" aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-xl font-extrabold">Geste</h3>
+                  <p className="text-sm text-white/60">A vitrine, o cliente e a venda são seus</p>
+                </div>
+              </div>
+              <ul className="relative mt-6">
+                {comparisonRows.map(({ Icon, feature, gest }) => (
+                  <li key={feature} className="flex items-center gap-4 border-t border-white/10 py-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-[#ffb36b]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-white/45">{feature}</p>
+                      <p className="mt-0.5 font-bold text-white">{gest}</p>
+                    </div>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-500/15"><Check className="h-4 w-4 text-green-400" aria-label="Vantagem" /></span>
+                  </li>
+                ))}
+              </ul>
+            </article>
           </div>
         </section>
 
@@ -659,7 +742,6 @@ const Home = () => {
         <section id="operacao">
           <div className="relative overflow-hidden rounded-[32px] bg-ink p-6 text-white sm:p-10 lg:p-12">
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(124,92,255,0.28),transparent_50%),radial-gradient(circle_at_bottom_left,rgba(255,140,60,0.14),transparent_45%)]" />
-            <img src="/images/home/pizza-recorte.webp" alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -right-24 -top-20 hidden w-80 rotate-12 opacity-80 drop-shadow-[0_24px_30px_rgba(0,0,0,0.6)] lg:block" />
             <div className="relative max-w-2xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/80">
                 <Zap className="h-4 w-4 text-yellow-400" /> Operação conectada
@@ -691,37 +773,12 @@ const Home = () => {
             </p>
           </div>
 
-          {/* Destaques com foto */}
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {features.slice(0, 2).map((f, i) => (
-              <div key={f.label} className="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
-                <div className="relative h-44 overflow-hidden sm:h-52">
-                  <img src={i === 0 ? "/images/home/massa.webp" : "/images/home/sushi-hashi.webp"} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                  <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  <span className="absolute bottom-4 left-5 inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-brand-700">
-                    <f.icon className="h-4 w-4" /> {f.label}
-                  </span>
-                </div>
-                <div className="p-6 sm:p-7">
-                  <h3 className="text-lg font-bold text-ink">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-600">{f.desc}</p>
-                  <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                    {f.points.map((p) => (
-                      <div key={p} className="flex items-center gap-2 text-sm text-zinc-700">
-                        <Check className="h-4 w-4 shrink-0 text-green-500" /> {p}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {features.slice(2).map((f) => (
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
               <div key={f.label} className="rounded-[32px] border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-[0_14px_40px_rgba(0,0,0,0.06)] sm:p-6">
-                <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
-                  <f.icon className="h-4 w-4" /> {f.label}
+                <div className="flex items-center gap-3 text-sm font-semibold text-brand-700">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-100"><f.icon className="h-5 w-5" aria-hidden="true" /></span>
+                  {f.label}
                 </div>
                 <h3 className="mt-3 text-lg font-bold text-ink">{f.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-zinc-600">{f.desc}</p>
@@ -752,30 +809,26 @@ const Home = () => {
             </div>
 
             {/* Conversa ilustrativa */}
-            <div aria-hidden className="relative mx-auto w-full max-w-md rounded-[28px] bg-[#efeae2] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.12)] sm:p-5">
-              <div className="flex items-center gap-3 rounded-2xl bg-[#075e54] px-4 py-3 text-white">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Store className="h-4 w-4" /></span>
-                <div>
-                  <p className="text-sm font-bold">Seu restaurante</p>
-                  <p className="text-[11px] text-white/70">online</p>
-                </div>
-              </div>
-              <div className="mt-4 grid gap-2.5 text-sm">
-                <p className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-3.5 py-2 text-ink">Boa noite! Vocês estão entregando?</p>
-                <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-ink">
-                  Olá! Faça seu pedido pelo nosso cardápio:
-                  <span className="mt-2 flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-[#075e54]">
-                    <UtensilsCrossed className="h-3.5 w-3.5" /> Abrir cardápio
-                  </span>
-                </div>
-                <p className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-3.5 py-2 text-ink">Quero falar com um atendente</p>
-                <p className="mx-auto rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-zinc-600">A equipe assumiu a conversa</p>
-                <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-ink">
-                  <span className="flex items-center gap-1.5 font-semibold text-green-700"><CheckCircle2 className="h-4 w-4" /> Pedido confirmado</span>
-                  <span className="mt-1 block text-xs text-zinc-500">Você recebe a atualização por aqui.</span>
-                </div>
-              </div>
-            </div>
+            <Conversa
+              mensagens={[
+                { de: "cliente", texto: "Oi! Vocês fazem pizza sem lactose?", hora: "20:15" },
+                {
+                  de: "loja",
+                  hora: "20:15",
+                  texto: (
+                    <>
+                      Olá! Faça seu pedido pelo nosso cardápio:
+                      <span className="mt-2 flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-[#075e54]">
+                        <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" /> Abrir cardápio
+                      </span>
+                    </>
+                  ),
+                },
+                { de: "cliente", texto: "Quero falar com um atendente", hora: "20:16" },
+                { de: "aviso", texto: "A equipe assumiu a conversa" },
+                { de: "loja", texto: "Fazemos sim! A de frango com catupiry sai com queijo sem lactose. 🍕", hora: "20:17" },
+              ]}
+            />
           </div>
         </section>
 
@@ -832,42 +885,56 @@ const Home = () => {
         </section>
 
         {/* ==================== NÚMEROS ==================== */}
-        <section>
-          <div className="relative overflow-hidden rounded-[32px] p-8 text-center text-white sm:p-12">
-            <img src="/images/home/peixe.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-brand-700/95 via-brand-700/85 to-[#2a1a5c]/90" />
-            <div className="relative">
-              <h2 className="text-2xl font-extrabold sm:text-3xl">O que muda quando o canal é seu</h2>
-              <div className="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">
-                {[
-                  { value: "0%", label: "Comissão por pedido" },
-                  { value: "100%", label: "Dos contatos dos clientes com você" },
-                  { value: "0", label: "Apps para o cliente baixar" },
-                  { value: "24h", label: "Cardápio no ar" },
-                ].map((s) => (
-                  <div key={s.label}>
-                    <p className="text-3xl font-extrabold sm:text-4xl">{s.value}</p>
-                    <p className="mt-1 text-sm text-white/80">{s.label}</p>
-                  </div>
-                ))}
+        <section id="canal-proprio">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative min-h-[470px] overflow-hidden rounded-[32px] bg-gradient-to-br from-brand-600 via-brand-700 to-[#2a1a5c] p-7 text-white sm:col-span-2 sm:min-h-[340px] sm:p-10 lg:row-span-2">
+              <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(255,179,107,0.35),transparent_40%)]" />
+              <img src="/images/home/hero-frango.webp" alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -bottom-16 -right-12 w-56 drop-shadow-[0_30px_40px_rgba(0,0,0,0.45)] sm:-bottom-28 sm:-right-20 sm:w-96" />
+              <div className="relative max-w-sm">
+                <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-white/85">Canal próprio</span>
+                <h2 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl">O que muda quando o canal é seu</h2>
+                <p className="mt-4 text-sm leading-7 text-white/75 sm:text-base">
+                  Cada pedido feito pelo seu link é uma venda sem intermediário e um cliente que volta a falar direto com você.
+                </p>
               </div>
             </div>
+            {ganhosCanal.map(({ Icon, value, label, desc }) => (
+              <div key={label} className="flex flex-col rounded-[28px] border border-zinc-200 bg-white p-6 transition-shadow hover:shadow-[0_14px_40px_rgba(0,0,0,0.06)]">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-brand-700"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                <p className="mt-6 bg-gradient-to-r from-brand-700 to-[#ff7a45] bg-clip-text text-5xl font-extrabold tracking-tight text-transparent">{value}</p>
+                <p className="mt-2 font-bold text-ink">{label}</p>
+                <p className="mt-1.5 text-sm leading-6 text-zinc-500">{desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* ==================== PAGAMENTOS ==================== */}
         <section id="pagamentos">
           <div className="grid overflow-hidden rounded-[32px] border border-zinc-200 bg-white lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="relative min-h-[260px]">
-              <img src="/images/home/sanduiche.webp" alt="Sanduíche com batatas" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-black/10" />
-              <div className="absolute bottom-0 left-0 p-6 text-white sm:p-8 lg:hidden">
-                <h2 className="text-2xl font-extrabold">O cliente paga do jeito que preferir</h2>
+            {/* Resumo do pedido ilustrativo */}
+            <div aria-hidden className="relative grid place-items-center overflow-hidden bg-gradient-to-br from-brand-600 via-brand-700 to-[#2a1a5c] p-6 sm:p-10">
+              <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#ffb36b]/30 blur-3xl" />
+              <div className="relative w-full max-w-xs rounded-[28px] bg-white p-5 text-ink shadow-[0_30px_80px_rgba(0,0,0,0.35)]">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-400">Resumo do pedido</p>
+                <div className="mt-3 grid gap-1.5 text-sm">
+                  <p className="flex justify-between"><span>1x Pizza calabresa</span><span>R$ 52,00</span></p>
+                  <p className="flex justify-between"><span>1x Refrigerante 2L</span><span>R$ 10,00</span></p>
+                  <p className="mt-1 flex justify-between border-t border-zinc-100 pt-2 font-extrabold"><span>Total</span><span>R$ 62,00</span></p>
+                </div>
+                <div className="mt-4 grid gap-2 text-sm font-semibold">
+                  <p className="flex items-center gap-2.5 rounded-xl border-2 border-brand-600 bg-brand-50 px-3 py-2.5 text-brand-700">
+                    <QrCode className="h-4 w-4" /> PIX <CheckCircle2 className="ml-auto h-4 w-4" />
+                  </p>
+                  <p className="flex items-center gap-2.5 rounded-xl border border-zinc-200 px-3 py-2.5 text-zinc-600"><CreditCard className="h-4 w-4" /> Cartão online</p>
+                  <p className="flex items-center gap-2.5 rounded-xl border border-zinc-200 px-3 py-2.5 text-zinc-600"><Bike className="h-4 w-4" /> Pagar na entrega</p>
+                </div>
+                <p className="mt-4 rounded-xl bg-ink py-3 text-center text-sm font-bold text-white">Confirmar pedido</p>
               </div>
             </div>
             <div className="p-6 sm:p-8 lg:p-10">
               <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Pagamentos</span>
-              <h2 className="mt-4 hidden text-2xl font-extrabold text-ink lg:block">O cliente paga do jeito que preferir</h2>
+              <h2 className="mt-4 text-2xl font-extrabold text-ink">O cliente paga do jeito que preferir</h2>
               <p className="mt-2 text-sm leading-7 text-zinc-600">
                 Pedido e pagamento no mesmo fluxo, sem redirecionar e sem o cliente desistir no meio.
               </p>
@@ -926,8 +993,6 @@ const Home = () => {
         <section>
           <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-ink p-8 text-center sm:p-12 lg:p-16">
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(124,92,255,0.22),transparent_45%),radial-gradient(circle_at_top_right,rgba(255,140,60,0.16),transparent_40%)]" />
-            <img src="/images/home/burger-recorte.webp" alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -bottom-10 -left-10 hidden w-64 opacity-90 drop-shadow-[0_24px_30px_rgba(0,0,0,0.6)] lg:block xl:w-72" />
-            <img src="/images/home/pizza-recorte.webp" alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -right-16 -top-12 hidden w-72 rotate-12 opacity-90 drop-shadow-[0_24px_30px_rgba(0,0,0,0.6)] lg:block xl:w-80" />
             <div className="relative mx-auto max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
                 <Zap className="h-3.5 w-3.5 text-yellow-400" /> Comece hoje
