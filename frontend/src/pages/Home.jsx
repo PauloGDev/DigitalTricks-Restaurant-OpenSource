@@ -504,10 +504,10 @@ const Home = () => {
 
   return (
     <div className="home-page min-h-screen bg-canvas text-ink">
-      <PageTitle title="Cardápio digital e delivery sem comissão" />
+      <PageTitle title="Cardápio digital para delivery e restaurante" />
 
       {/* ==================== HERO ==================== */}
-      <HeroHome whatsappUrl={WHATSAPP_URL} />
+      <HeroHome />
 
       {/* ==================== TIPOS DE RESTAURANTE ==================== */}
       <section className="border-b border-zinc-200 bg-white">
@@ -571,6 +571,83 @@ const Home = () => {
                 </div>
               </article>
             ))}
+          </div>
+        </section>
+
+        {/* ==================== PEDIDO NA MESA ==================== */}
+        <section id="mesa">
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            {/* Ilustração: QR Code da mesa e o celular com o cardápio */}
+            <div aria-hidden className="relative mx-auto w-full max-w-lg py-6 lg:order-1">
+              <div className="absolute inset-x-6 inset-y-10 rounded-[48px] bg-gradient-to-br from-brand-100 via-brand-50 to-[#fff1e4]" />
+
+              {/* Display de mesa */}
+              <div className="absolute left-0 top-20 z-10 w-32 -rotate-6 rounded-[24px] bg-ink p-3 text-center text-white shadow-[0_30px_60px_rgba(23,21,29,0.35)] sm:top-16 sm:w-48 sm:rounded-[28px] sm:p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/55">Mesa</p>
+                <p className="text-3xl font-extrabold leading-none">07</p>
+                <div className="mx-auto mt-3 grid aspect-square w-full place-items-center rounded-2xl bg-white p-3">
+                  <QrCode className="h-full w-full text-ink" strokeWidth={1.4} />
+                </div>
+                <p className="mt-3 text-[11px] leading-4 text-white/70">Aponte a câmera e faça seu pedido</p>
+              </div>
+
+              {/* Celular */}
+              <div className="relative z-0 ml-auto w-[205px] rounded-[36px] border-[7px] border-ink bg-white p-2.5 shadow-[0_40px_80px_rgba(23,21,29,0.25)] sm:mr-6 sm:w-[260px] sm:rounded-[40px] sm:border-[8px] sm:p-3">
+                <div className="mx-auto h-1.5 w-16 rounded-full bg-zinc-200" />
+                <div className="mt-3 flex items-center justify-between">
+                  <p className="text-sm font-extrabold text-ink">Sabor da Praça</p>
+                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">Mesa 07</span>
+                </div>
+                <div className="mt-3 grid gap-2">
+                  {[
+                    { img: "/images/home/hero-massa.webp", nome: "Penne", preco: "R$ 42,90" },
+                    { img: "/images/home/hero-pizza.webp", nome: "Calabresa", preco: "R$ 52,00" },
+                    { img: "/images/home/hero-burger.webp", nome: "Burger", preco: "R$ 34,90" },
+                  ].map((item) => (
+                    <div key={item.nome} className="flex items-center gap-2.5 rounded-2xl border border-zinc-100 p-2">
+                      <img src={item.img} alt="" loading="lazy" decoding="async" className="h-11 w-11 rounded-xl bg-zinc-50 object-contain p-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-ink">{item.nome}</p>
+                        <p className="text-[11px] text-zinc-500">{item.preco}</p>
+                      </div>
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">+</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 rounded-2xl bg-ink py-2.5 text-center text-xs font-bold text-white">Fazer pedido · R$ 94,90</p>
+              </div>
+            </div>
+
+            {/* Texto */}
+            <div className="lg:order-2">
+              <span className="home-eyebrow">Pedido na mesa</span>
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Seu cliente pede direto da mesa, sem esperar o garçom</h2>
+              <p className="mt-4 text-base leading-7 text-zinc-600">
+                Cada mesa ganha um QR Code. O cliente escaneia, escolhe no cardápio e envia o pedido pelo celular. Sua equipe fica livre para preparar e servir.
+              </p>
+              <ol className="mt-8 grid gap-5">
+                {[
+                  { Icon: QrCode, t: "QR Code em cada mesa", d: "Gere os códigos de todas as mesas de uma vez e baixe para imprimir." },
+                  { Icon: Smartphone, t: "O cliente pede pelo celular", d: "Sem baixar app e sem criar conta: só nome e telefone." },
+                  { Icon: ChefHat, t: "O pedido vai direto para a cozinha", d: "Aparece na hora no painel e na tela da cozinha, com aviso sonoro." },
+                ].map(({ Icon, t, d }) => (
+                  <li key={t} className="flex gap-4">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-700"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                    <div>
+                      <p className="font-bold text-ink">{t}</p>
+                      <p className="mt-0.5 text-sm leading-6 text-zinc-600">{d}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-8 flex flex-wrap gap-2">
+                {["Menos espera nas mesas", "Sem atendente para anotar", "PIX, cartão ou no caixa"].map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700">
+                    <Check className="h-4 w-4 text-green-500" /> {t}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -979,43 +1056,85 @@ const Home = () => {
 
         {/* ==================== FAQ ==================== */}
         <section id="faq">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-brand-700">FAQ</span>
-            <h2 className="mt-4 text-2xl font-extrabold text-ink sm:text-3xl">Perguntas frequentes</h2>
-            <p className="mt-2 text-sm leading-7 text-zinc-600">Tudo que um restaurante costuma perguntar antes de começar.</p>
-          </div>
-          <div className="mx-auto mt-8 grid max-w-3xl gap-3">
-            {faqs.map((item) => <FAQItem key={item.q} item={item} />)}
+          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <span className="home-eyebrow">Perguntas frequentes</span>
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Ficou alguma dúvida?</h2>
+              <p className="mt-4 max-w-md text-base leading-7 text-zinc-600">
+                Reunimos o que os restaurantes mais perguntam antes de começar.
+              </p>
+              <div className="relative mt-8 overflow-hidden rounded-[28px] bg-ink p-6 text-white sm:p-7">
+                <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(124,92,255,0.35),transparent_55%)]" />
+                <div className="relative">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10"><MessageCircle className="h-5 w-5 text-green-400" aria-hidden="true" /></span>
+                  <h3 className="mt-4 text-lg font-bold">Não achou sua resposta?</h3>
+                  <p className="mt-1 text-sm leading-6 text-white/65">Fale com a nossa equipe pelo WhatsApp.</p>
+                  <a
+                    href={WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-brand-50"
+                  >
+                    Entrar em contato com o suporte <ArrowRight className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+            </div>
+            <div className="divide-y divide-zinc-200 border-y border-zinc-200">
+              {faqs.map((item, i) => <FAQItem key={item.q} item={item} numero={i + 1} abertoInicial={i === 0} />)}
+            </div>
           </div>
         </section>
 
         {/* ==================== CTA FINAL ==================== */}
-        <section>
-          <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-ink p-8 text-center sm:p-12 lg:p-16">
-            <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(124,92,255,0.22),transparent_45%),radial-gradient(circle_at_top_right,rgba(255,140,60,0.16),transparent_40%)]" />
-            <div className="relative mx-auto max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
-                <Zap className="h-3.5 w-3.5 text-yellow-400" /> Comece hoje
+        <section id="comece-hoje">
+          <div className="relative overflow-hidden rounded-[40px] bg-gradient-to-br from-brand-600 via-brand-700 to-[#2a1a5c] p-7 text-white sm:p-12 lg:p-14">
+            <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,179,107,0.40),transparent_40%),radial-gradient(circle_at_0%_100%,rgba(0,0,0,0.35),transparent_50%)]" />
+            <div className="relative grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-white/85">
+                  <Zap className="h-3.5 w-3.5 text-yellow-300" /> Comece hoje
+                </span>
+                <h2 className="mt-6 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">Seu restaurante merece um canal próprio</h2>
+                <p className="mt-4 max-w-lg text-base leading-7 text-white/75">
+                  Monte o cardápio, divulgue o link e receba pedidos ainda hoje, sem comissão e sem app.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <Link to="/dashboard/register" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-base font-bold text-brand-700 transition-all hover:shadow-[0_14px_35px_rgba(0,0,0,0.25)]">
+                    Comece agora <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className={botaoWhatsappEscuro}>
+                    <MessageCircle className="h-4 w-4 text-green-300" />
+                    Entrar em contato com o suporte
+                  </a>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70">
+                  {["Sem comissão", "Sem app", "Cancele quando quiser"].map((t) => (
+                    <span key={t} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-green-300" /> {t}</span>
+                  ))}
+                </div>
               </div>
-              <h2 className="mt-6 text-3xl font-extrabold leading-tight text-white sm:text-4xl">
-                Seu restaurante merece um canal <span className="text-brand-300">próprio</span>
-              </h2>
-              <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-zinc-400 sm:text-base">
-                Monte o cardápio, divulgue o link e receba pedidos ainda hoje, sem comissão e sem app.
-              </p>
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link to="/dashboard/register" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-8 py-3.5 text-base font-semibold text-white transition-all hover:shadow-[0_14px_35px_rgba(124,92,255,0.28)]">
-                  Comece agora <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className={botaoWhatsappEscuro}>
-                  <MessageCircle className="h-4 w-4 text-green-400" />
-                  Falar no WhatsApp
-                </a>
-              </div>
-              <div className="mt-6 flex flex-wrap justify-center gap-5 text-xs text-zinc-500">
-                {["Sem comissão", "Sem app", "Cliente pede sem cadastro", "Cancele quando quiser"].map((t) => (
-                  <span key={t} className="flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> {t}</span>
-                ))}
+
+              <div className="relative mx-auto w-full max-w-md">
+                <img src="/images/home/hero-wrap.webp" alt="" loading="lazy" decoding="async" className="pointer-events-none absolute -right-2 -top-16 z-10 w-24 rotate-12 drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)] sm:-right-10 sm:-top-20 sm:w-44" />
+                <div className="relative rounded-[28px] bg-white p-6 text-ink shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:p-7">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-400">Em três passos</p>
+                  <ol className="mt-5 grid gap-5">
+                    {[
+                      { t: "Crie sua conta grátis", d: "Leva poucos minutos e não pede cartão." },
+                      { t: "Monte o cardápio", d: "Produtos, fotos, preços e formas de pagamento." },
+                      { t: "Divulgue o link", d: "No Instagram, no WhatsApp e nas mesas." },
+                    ].map((passo, i) => (
+                      <li key={passo.t} className="flex gap-4">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-100 text-sm font-extrabold text-brand-700">{i + 1}</span>
+                        <div>
+                          <p className="font-bold">{passo.t}</p>
+                          <p className="mt-0.5 text-sm text-zinc-500">{passo.d}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </div>
             </div>
           </div>

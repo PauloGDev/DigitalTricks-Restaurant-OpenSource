@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { ArrowRight, Beef, Drumstick, Fish, MessageCircle, Pizza, Sandwich, Soup } from "lucide-react";
+import { ArrowRight, Beef, Drumstick, Fish, Pizza, Sandwich, Soup } from "lucide-react";
 
 /* Pratos do hero: 3 chips à esquerda e 3 à direita do prato. */
 const PRATOS = [
@@ -30,7 +29,7 @@ const sortearOutro = (atual) => {
   return n >= atual ? n + 1 : n;
 };
 
-const HeroHome = ({ whatsappUrl }) => {
+const HeroHome = () => {
   const [ativo, setAtivo] = useState(() => Math.floor(Math.random() * PRATOS.length));
   const [rodada, setRodada] = useState(0); // reinicia o tempo quando o visitante troca o prato
   const [carregarTodas, setCarregarTodas] = useState(false);
@@ -55,15 +54,17 @@ const HeroHome = ({ whatsappUrl }) => {
       <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-[760px] w-[760px] -translate-x-1/2 translate-y-1/3 rounded-full bg-[radial-gradient(circle,rgba(255,140,60,0.30),transparent_62%)]" />
 
       <div className="relative mx-auto max-w-7xl px-4 pt-32 text-center sm:px-6 sm:pt-40 lg:px-12">
-        <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[60px]">
-          <span className="bg-gradient-to-r from-brand-300 to-[#ffb36b] bg-clip-text text-transparent">O delivery que é seu,</span> sem pagar comissão.
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/55 sm:text-sm">Sistema para delivery e restaurante</p>
+
+        <h1 className="mx-auto mt-4 max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[60px]">
+          <span className="bg-gradient-to-r from-brand-300 to-[#ffb36b] bg-clip-text text-transparent">O cardápio digital</span> mais completo.
         </h1>
 
         <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-white/70 sm:text-lg">
-          Cardápio digital, PIX na hora e WhatsApp integrado, tudo no link do seu restaurante.
+          Pedidos no delivery, na retirada e na mesa pelo QR Code, sem pagar comissão.
         </p>
 
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="mt-8 flex justify-center">
           <Link
             to="/dashboard/register"
             className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3.5 text-base font-semibold text-white transition-all hover:shadow-[0_14px_35px_rgba(124,92,255,0.35)]"
@@ -71,15 +72,6 @@ const HeroHome = ({ whatsappUrl }) => {
             Comece grátis
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 py-3.5 text-base font-semibold text-white transition-all hover:bg-white/10"
-          >
-            <MessageCircle className="h-4 w-4 text-green-400" />
-            Falar no WhatsApp
-          </a>
         </div>
 
         {/* Palco do prato: a borda de baixo do hero corta o prato */}
@@ -138,10 +130,6 @@ const HeroHome = ({ whatsappUrl }) => {
       </div>
     </section>
   );
-};
-
-HeroHome.propTypes = {
-  whatsappUrl: PropTypes.string.isRequired,
 };
 
 export default HeroHome;
