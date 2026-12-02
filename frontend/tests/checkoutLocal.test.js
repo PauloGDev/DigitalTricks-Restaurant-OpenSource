@@ -124,6 +124,8 @@ import { FORMAS_PAGAMENTO, formasDisponiveis } from '../src/utils/checkoutLocal.
 test('pagamento: nada pré-selecionado, só formas aceitas pela loja e troco obrigatório no dinheiro', () => {
   assert.deepEqual(formasDisponiveis(false), ['DINHEIRO','CREDITO_ENTREGA','DEBITO_ENTREGA']);
   assert.deepEqual(formasDisponiveis(true), ['PIX','CARTAO_ONLINE','DINHEIRO','CREDITO_ENTREGA','DEBITO_ENTREGA']);
+  assert.deepEqual(formasDisponiveis(false, {aceitaDinheiro:false, aceitaDebitoEntrega:false}), ['CREDITO_ENTREGA']);
+  assert.deepEqual(formasDisponiveis(true, {aceitaDinheiro:false, aceitaCreditoEntrega:false, aceitaDebitoEntrega:false}), ['PIX','CARTAO_ONLINE']);
   const base = { cliente:{nome:'Ana',telefone:'85988887777',email:''}, tipoEntrega:'RETIRADA', itens:[{id:1}] };
   assert.equal(validarEtapa(2, {...base, tipoPagamento:''}), 'Escolha a forma de pagamento.');
   const dinheiroSemResposta = {...base, ...FORMAS_PAGAMENTO.DINHEIRO, trocoDecidido:false};

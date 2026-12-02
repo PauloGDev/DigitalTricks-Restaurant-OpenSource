@@ -50,9 +50,11 @@ export const FORMAS_PAGAMENTO = {
   CREDITO_ENTREGA: { tipoPagamento: 'PAY_ON_DELIVERY', metodo: 'CREDIT_CARD', online: false },
   DEBITO_ENTREGA: { tipoPagamento: 'PAY_ON_DELIVERY', metodo: 'DEBIT_CARD', online: false },
 };
-/** Formas que a loja aceita: as online só com pagamento online ativo. */
-export function formasDisponiveis(pagamentoOnline) {
-  return Object.keys(FORMAS_PAGAMENTO).filter(f => pagamentoOnline || !FORMAS_PAGAMENTO[f].online);
+/** Campo da loja que liga cada forma de pagar na entrega (configurado no painel). */
+const CONFIG_ENTREGA = { DINHEIRO: 'aceitaDinheiro', CREDITO_ENTREGA: 'aceitaCreditoEntrega', DEBITO_ENTREGA: 'aceitaDebitoEntrega' };
+/** Formas que a loja aceita: as online só com pagamento online ativo; as na entrega conforme o painel. */
+export function formasDisponiveis(pagamentoOnline, empresa = {}) {
+  return Object.keys(FORMAS_PAGAMENTO).filter(f => FORMAS_PAGAMENTO[f].online ? pagamentoOnline : empresa?.[CONFIG_ENTREGA[f]] !== false);
 }
 
 export function validarEtapa(etapa, { cliente = {}, endereco, tipoEntrega, tipoPagamento, metodo, trocoDecidido, cpf, itens }) {

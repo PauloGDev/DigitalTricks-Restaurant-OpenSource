@@ -213,29 +213,33 @@ public class EmpresaService {
         }
 
         empresa.setNomeFantasia(request.nomeFantasia());
-        empresa.setRazaoSocial(request.razaoSocial());
+        // Campo ausente na requisição mantém o valor atual (o painel envia só o que edita).
+        empresa.setRazaoSocial(manter(request.razaoSocial(), empresa.getRazaoSocial()));
         empresa.setCnpj(novoCnpj);
         empresa.setSlug(slugFinal);
-        empresa.setEmail(request.email());
-        empresa.setTelefone(request.telefone());
-        empresa.setCep(request.cep());
-        empresa.setLogradouro(request.logradouro());
-        empresa.setNumero(request.numero());
-        empresa.setBairro(request.bairro());
-        empresa.setCidade(request.cidade());
-        empresa.setComplemento(request.complemento());
-        empresa.setUf(request.uf());
+        empresa.setEmail(manter(request.email(), empresa.getEmail()));
+        empresa.setTelefone(manter(request.telefone(), empresa.getTelefone()));
+        empresa.setCep(manter(request.cep(), empresa.getCep()));
+        empresa.setLogradouro(manter(request.logradouro(), empresa.getLogradouro()));
+        empresa.setNumero(manter(request.numero(), empresa.getNumero()));
+        empresa.setBairro(manter(request.bairro(), empresa.getBairro()));
+        empresa.setCidade(manter(request.cidade(), empresa.getCidade()));
+        empresa.setComplemento(manter(request.complemento(), empresa.getComplemento()));
+        empresa.setUf(manter(request.uf(), empresa.getUf()));
 
-        empresa.setLogoUrl(request.logoUrl());
-        empresa.setCategoriaPreview(request.categoriaPreview());
+        empresa.setLogoUrl(manter(request.logoUrl(), empresa.getLogoUrl()));
+        empresa.setCategoriaPreview(manter(request.categoriaPreview(), empresa.getCategoriaPreview()));
 
         empresa.setAceitaRetirada(request.aceitaRetirada() != null ? request.aceitaRetirada() : empresa.getAceitaRetirada());
         empresa.setAceitaDelivery(request.aceitaDelivery() != null ? request.aceitaDelivery() : empresa.getAceitaDelivery());
-        empresa.setRaioEntregaKm(request.raioEntregaKm());
-        empresa.setTaxaEntregaFixa(request.taxaEntregaFixa());
-        empresa.setValorPorKm(request.valorPorKm());
-        empresa.setPedidoMinimoDelivery(request.pedidoMinimoDelivery());
-        empresa.setValorFreteGratis(request.valorFreteGratis());
+        if (request.aceitaDinheiro() != null) empresa.setAceitaDinheiro(request.aceitaDinheiro());
+        if (request.aceitaCreditoEntrega() != null) empresa.setAceitaCreditoEntrega(request.aceitaCreditoEntrega());
+        if (request.aceitaDebitoEntrega() != null) empresa.setAceitaDebitoEntrega(request.aceitaDebitoEntrega());
+        empresa.setRaioEntregaKm(manter(request.raioEntregaKm(), empresa.getRaioEntregaKm()));
+        empresa.setTaxaEntregaFixa(manter(request.taxaEntregaFixa(), empresa.getTaxaEntregaFixa()));
+        empresa.setValorPorKm(manter(request.valorPorKm(), empresa.getValorPorKm()));
+        empresa.setPedidoMinimoDelivery(manter(request.pedidoMinimoDelivery(), empresa.getPedidoMinimoDelivery()));
+        empresa.setValorFreteGratis(manter(request.valorFreteGratis(), empresa.getValorFreteGratis()));
 
         Empresa salva = empresaRepository.save(empresa);
         return toDTO(salva);
@@ -358,36 +362,10 @@ public class EmpresaService {
         }
     }
 
+    private static <T> T manter(T novo, T atual) { return novo != null ? novo : atual; }
+
     public EmpresaDTO toDTO(Empresa empresa) {
-        return new EmpresaDTO(
-                empresa.getId(),
-                empresa.getNomeFantasia(),
-                empresa.getRazaoSocial(),
-                empresa.getSlug(),
-                empresa.getCnpj(),
-                empresa.getEmail(),
-                empresa.getTelefone(),
-                empresa.getStatus(),
-                empresa.getMpContaConectada(),
-                empresa.getLogoUrl(),
-                empresa.getCategoriaPreview(),
-                empresa.getHorariosFuncionamento(),
-                empresa.getCep(),
-                empresa.getLogradouro(),
-                empresa.getNumero(),
-                empresa.getBairro(),
-                empresa.getCidade(),
-                empresa.getComplemento(),
-                empresa.getUf(),
-                empresa.getAceitaRetirada(),
-                empresa.getAceitaDelivery(),
-                empresa.getRaioEntregaKm(),
-                empresa.getTaxaEntregaFixa(),
-                empresa.getValorPorKm(),
-                empresa.getPedidoMinimoDelivery(),
-                empresa.getValorFreteGratis(),
-                empresa.isAbertoAgora()
-        );
+        return EmpresaDTO.de(empresa);
     }
 
     public UsuarioEmpresaDTO toUsuarioEmpresaDTO(UsuarioEmpresa usuarioEmpresa) {

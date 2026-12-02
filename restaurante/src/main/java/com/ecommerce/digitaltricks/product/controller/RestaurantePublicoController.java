@@ -34,40 +34,7 @@ public class RestaurantePublicoController {
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
                 .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
 
-        EmpresaDTO dto = new EmpresaDTO(
-                empresa.getId(),
-                empresa.getNomeFantasia(),
-                empresa.getRazaoSocial(),
-                empresa.getSlug(),
-                empresa.getCnpj(),
-                empresa.getEmail(),
-                empresa.getTelefone(),
-                empresa.getStatus(),
-                empresa.getMpContaConectada(),
-
-                empresa.getLogoUrl(),
-                empresa.getCategoriaPreview(),
-                empresa.getHorariosFuncionamento(),
-
-                empresa.getCep(),
-                empresa.getLogradouro(),
-                empresa.getNumero(),
-                empresa.getBairro(),
-                empresa.getCidade(),
-                empresa.getComplemento(),
-                empresa.getUf(),
-
-                empresa.getAceitaRetirada(),
-                empresa.getAceitaDelivery(),
-
-                empresa.getRaioEntregaKm(),
-                empresa.getTaxaEntregaFixa(),
-                empresa.getValorPorKm(),
-                empresa.getPedidoMinimoDelivery(),
-                empresa.getValorFreteGratis(),
-
-                empresa.isAbertoAgora()
-        );
+        EmpresaDTO dto = EmpresaDTO.de(empresa);
 
         return ResponseEntity.ok(dto);
     }
@@ -88,40 +55,7 @@ public class RestaurantePublicoController {
 
         Empresa empresa = vinculo.getEmpresa();
 
-        EmpresaDTO dto = new EmpresaDTO(
-                empresa.getId(),
-                empresa.getNomeFantasia(),
-                empresa.getRazaoSocial(),
-                empresa.getSlug(),
-                empresa.getCnpj(),
-                empresa.getEmail(),
-                empresa.getTelefone(),
-                empresa.getStatus(),
-                empresa.getMpContaConectada(),
-
-                empresa.getLogoUrl(),
-                empresa.getCategoriaPreview(),
-                empresa.getHorariosFuncionamento(),
-
-                empresa.getCep(),
-                empresa.getLogradouro(),
-                empresa.getNumero(),
-                empresa.getBairro(),
-                empresa.getCidade(),
-                empresa.getComplemento(),
-                empresa.getUf(),
-
-                empresa.getAceitaRetirada(),
-                empresa.getAceitaDelivery(),
-
-                empresa.getRaioEntregaKm(),
-                empresa.getTaxaEntregaFixa(),
-                empresa.getValorPorKm(),
-                empresa.getPedidoMinimoDelivery(),
-                empresa.getValorFreteGratis(),
-
-                empresa.isAbertoAgora()
-        );
+        EmpresaDTO dto = EmpresaDTO.de(empresa);
 
         return ResponseEntity.ok(dto);
     }

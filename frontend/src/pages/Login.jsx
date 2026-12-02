@@ -278,7 +278,7 @@ const handleLogin = async (e) => {
                     <div className="flex items-center justify-between gap-3">
                       <button
                         type="button"
-                        onClick={() => navigate("/forgot-password")}
+                        onClick={() => navigate("/recuperar-senha", { state: { telefone } })}
                         className="text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline"
                       >
                         Esqueceu sua senha?

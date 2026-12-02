@@ -223,11 +223,23 @@ public class PedidoFacadeService {
         return item;
     }
 
+    /** A loja precisa aceitar o método escolhido para pagar na entrega/retirada (configurado no painel). */
+    private static void validarFormaPagamentoNaEntrega(Empresa empresa, PedidoRequestDTO req) {
+        if (req.tipoPagamento() != TipoPagamento.PAY_ON_DELIVERY || req.pagamentoNaEntrega() == null || req.pagamentoNaEntrega().metodo() == null) return;
+        if (!empresa.aceitaPagamentoNaEntrega(req.pagamentoNaEntrega().metodo()))
+            throw new IllegalArgumentException(switch (req.pagamentoNaEntrega().metodo()) {
+                case CASH -> "Esta loja não aceita pagamento em dinheiro.";
+                case CREDIT_CARD -> "Esta loja não aceita cartão de crédito na entrega.";
+                case DEBIT_CARD -> "Esta loja não aceita cartão de débito na entrega.";
+            });
+    }
+
     /** Recalcula preços e descontos sem criar cliente/pedido nem alterar estoque ou métricas. */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> previaCheckout(Cliente clienteLogado, Empresa empresa, PedidoRequestDTO req) {
         if (req == null || req.itens() == null || req.itens().isEmpty()) throw new IllegalArgumentException("Carrinho vazio.");
         agenda.validar(empresa, req.agendadoPara(), java.time.Instant.now());
+        validarFormaPagamentoNaEntrega(empresa, req);
         Cliente cliente = clienteLogado;
         if (cliente == null && req.cliente() != null)
             cliente = clienteRepository.findByTelefone(normalizarTelefone(req.cliente().telefone())).orElse(null);
@@ -375,6 +387,7 @@ public class PedidoFacadeService {
     public PedidoDTO criarPedido(Cliente clienteLogado, Empresa empresa, PedidoRequestDTO pedidoRequest) {
         if (pedidoRequest == null) throw new IllegalArgumentException("Body do pedido está vazio.");
         agenda.validar(empresa, pedidoRequest.agendadoPara(), java.time.Instant.now());
+        validarFormaPagamentoNaEntrega(empresa, pedidoRequest);
         boolean autenticado = clienteLogado != null;
         Cliente cliente = autenticado ? clienteLogado : resolverClienteSemLogin(pedidoRequest.cliente());
         ClientePerfil perfil = cliente.getPerfil();

@@ -45,6 +45,9 @@ public record AtualizarEmpresaRequest(
 
         Boolean aceitaRetirada,
         Boolean aceitaDelivery,
+        Boolean aceitaDinheiro,
+        Boolean aceitaCreditoEntrega,
+        Boolean aceitaDebitoEntrega,
         Double raioEntregaKm,
         Double taxaEntregaFixa,
         Double valorPorKm,

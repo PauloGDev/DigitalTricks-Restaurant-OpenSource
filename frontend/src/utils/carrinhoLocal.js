@@ -30,3 +30,12 @@ export async function atualizarCarrinho(slug, alterar) {
   const operacao = () => { const itens = alterar(lerCarrinho(slug)); gravarCarrinho(slug, itens); return itens; };
   return globalThis.navigator?.locks ? navigator.locks.request(chaveCarrinho(slug), operacao) : operacao();
 }
+
+/** Cupom resgatado na fidelidade, guardado para preencher o checkout daquela loja. */
+export const chaveCupomPendente = slug => `fidelidade_cupom_${slug}`;
+export function lerCupomPendente(slug, storage = globalThis.localStorage) {
+  try { return JSON.parse(storage.getItem(chaveCupomPendente(slug)))?.codigo || ''; } catch { return ''; }
+}
+export function limparCupomPendente(slug, storage = globalThis.localStorage) {
+  try { storage.removeItem(chaveCupomPendente(slug)); } catch { /* sem armazenamento */ }
+}

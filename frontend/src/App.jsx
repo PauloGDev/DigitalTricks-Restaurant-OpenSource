@@ -18,6 +18,7 @@ const Register = lazy(() => import("./pages/Register"));
 const SuccessPage = lazy(() => import("./pages/SuccessPage"));
 const CancelPage = lazy(() => import("./pages/CancelPage"));
 const ForgotPassword = lazy(() => import("./pages/login/ForgotPassword"));
+const RecuperarSenha = lazy(() => import("./pages/RecuperarSenha"));
 const ResetPassword = lazy(() => import("./pages/login/ResetPassword"));
 const DireitosPage = lazy(() => import("./pages/Direitos"));
 const PedidoConfirmadoPage = lazy(() => import("./components/carrinhoPage/PedidoConfirmadoPage"));
@@ -162,6 +163,14 @@ const App = () => {
           element={
             <PublicRoute>
               <DireitosPage />
+            </PublicRoute>
+          }
+        />
+        <Route
+          path="/recuperar-senha"
+          element={
+            <PublicRoute>
+              <RecuperarSenha />
             </PublicRoute>
           }
         />

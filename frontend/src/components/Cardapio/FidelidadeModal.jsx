@@ -100,7 +100,7 @@ export default function FidelidadeModal({
   empresaId,
   onResgateSuccess,
 }) {
-  const { carrinho, carregarCarrinho, restauranteSlug } = useCarrinho();
+  const { carrinho, restauranteSlug } = useCarrinho();
   const [recompensas, setRecompensas] = useState([]);
   const [catalogoRecompensas, setCatalogoRecompensas] = useState([]);
   const [levels, setLevels] = useState(DEFAULT_LEVELS);
@@ -214,33 +214,23 @@ export default function FidelidadeModal({
 
       const data = await response.json();
       const codigoCupom = data?.codigoCupom;
-      const cupomAplicadoNoCarrinho = Boolean(data?.cupomAplicadoNoCarrinho);
 
+      // O carrinho fica no navegador: o cupom resgatado é guardado e preenchido no checkout desta loja.
       if (codigoCupom && restauranteSlug) {
-        if (cupomAplicadoNoCarrinho) {
-          localStorage.removeItem(PENDING_LOYALTY_COUPON_KEY(restauranteSlug));
-        } else {
-          localStorage.setItem(
-            PENDING_LOYALTY_COUPON_KEY(restauranteSlug),
-            JSON.stringify({
-              codigo: codigoCupom,
-              recompensaId: recompensa.id,
-              recompensaNome: recompensa.nome,
-              criadoEm: new Date().toISOString(),
-            })
-          );
-        }
+        localStorage.setItem(
+          PENDING_LOYALTY_COUPON_KEY(restauranteSlug),
+          JSON.stringify({
+            codigo: codigoCupom,
+            recompensaId: recompensa.id,
+            recompensaNome: recompensa.nome,
+            criadoEm: new Date().toISOString(),
+          })
+        );
       }
 
-      if (cupomAplicadoNoCarrinho) {
-        await carregarCarrinho();
-      }
-
-      const mensagemSucesso = cupomAplicadoNoCarrinho
-        ? data?.mensagem || `Recompensa "${recompensa.nome}" aplicada no carrinho!`
-        : codigoCupom
-          ? `Recompensa resgatada! Seu cupom ${codigoCupom} sera aplicado no carrinho.`
-          : data?.mensagem || `Recompensa "${recompensa.nome}" resgatada com sucesso!`;
+      const mensagemSucesso = codigoCupom
+        ? `Recompensa resgatada! O cupom ${codigoCupom} já vai preenchido quando você finalizar o pedido.`
+        : data?.mensagem || `Recompensa "${recompensa.nome}" resgatada com sucesso!`;
 
       setMensagem(mensagemSucesso);
       setRecompensaSelecionada(recompensa);

@@ -9,11 +9,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RateLimitFilter extends OncePerRequestFilter {
     private final ConcurrentHashMap<String,Window> windows=new ConcurrentHashMap<>();
     private record Window(long start,int count) {}
+    private final int limiteAuth;
+    public RateLimitFilter(@org.springframework.beans.factory.annotation.Value("${app.rate-limit.auth-por-minuto:20}") int limiteAuth) { this.limiteAuth = limiteAuth; }
     @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain) throws ServletException,IOException {
         String path=req.getRequestURI();
         if (req.getMethod().equals("OPTIONS") || path.contains("webhook") || path.startsWith("/ws")) {chain.doFilter(req,res);return;}
-        boolean auth=path.matches("/api/(clientes/)?auth/(login|register|forgot-password|reset-password)");
-        int limit=auth?20:300;long now=System.currentTimeMillis();String key=req.getRemoteAddr()+":"+(auth?"auth":"api");
+        boolean auth=path.matches("/api/(clientes/)?auth/(login|register|forgot-password|reset-password|recuperar-senha|redefinir-senha)");
+        int limit=auth?limiteAuth:300;long now=System.currentTimeMillis();String key=req.getRemoteAddr()+":"+(auth?"auth":"api");
         if(windows.size()>10000) windows.entrySet().removeIf(e -> now-e.getValue().start()>60000);
         if(windows.size()>10000 && !windows.containsKey(key)){res.setStatus(429);return;}
         var win=windows.compute(key,(k,v)->v==null||now-v.start()>60000?new Window(now,1):new Window(v.start(),v.count()+1));

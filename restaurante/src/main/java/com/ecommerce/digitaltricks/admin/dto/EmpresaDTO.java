@@ -34,5 +34,23 @@ public record EmpresaDTO(
         Double pedidoMinimoDelivery,
         Double valorFreteGratis,
 
-        boolean abertoAgora
-) {}
+        boolean abertoAgora,
+
+        boolean aceitaDinheiro,
+        boolean aceitaCreditoEntrega,
+        boolean aceitaDebitoEntrega
+) {
+    public static EmpresaDTO de(com.ecommerce.digitaltricks.admin.model.Empresa empresa) {
+        return new EmpresaDTO(
+                empresa.getId(), empresa.getNomeFantasia(), empresa.getRazaoSocial(), empresa.getSlug(), empresa.getCnpj(),
+                empresa.getEmail(), empresa.getTelefone(), empresa.getStatus(), empresa.getMpContaConectada(),
+                empresa.getLogoUrl(), empresa.getCategoriaPreview(), empresa.getHorariosFuncionamento(),
+                empresa.getCep(), empresa.getLogradouro(), empresa.getNumero(), empresa.getBairro(), empresa.getCidade(),
+                empresa.getComplemento(), empresa.getUf(),
+                empresa.getAceitaRetirada(), empresa.getAceitaDelivery(),
+                empresa.getRaioEntregaKm(), empresa.getTaxaEntregaFixa(), empresa.getValorPorKm(),
+                empresa.getPedidoMinimoDelivery(), empresa.getValorFreteGratis(),
+                empresa.isAbertoAgora(),
+                empresa.isAceitaDinheiro(), empresa.isAceitaCreditoEntrega(), empresa.isAceitaDebitoEntrega());
+    }
+}

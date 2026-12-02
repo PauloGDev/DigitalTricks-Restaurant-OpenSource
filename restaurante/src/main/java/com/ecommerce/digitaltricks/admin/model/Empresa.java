@@ -87,6 +87,14 @@ public class Empresa {
     @Column(nullable = false)
     private Boolean aceitaDelivery = true;
 
+    /* Formas de pagar na entrega/retirada aceitas pela loja (null = aceita, para lojas antigas). */
+    @Column(name = "aceita_dinheiro")
+    private Boolean aceitaDinheiro = true;
+    @Column(name = "aceita_credito_entrega")
+    private Boolean aceitaCreditoEntrega = true;
+    @Column(name = "aceita_debito_entrega")
+    private Boolean aceitaDebitoEntrega = true;
+
     private Double raioEntregaKm;
     private Double taxaEntregaFixa;
     private Double valorPorKm;
@@ -326,6 +334,23 @@ public class Empresa {
 
     public void setAceitaDelivery(Boolean aceitaDelivery) {
         this.aceitaDelivery = aceitaDelivery;
+    }
+
+    public boolean isAceitaDinheiro() { return !Boolean.FALSE.equals(aceitaDinheiro); }
+    public void setAceitaDinheiro(Boolean valor) { this.aceitaDinheiro = valor; }
+    public boolean isAceitaCreditoEntrega() { return !Boolean.FALSE.equals(aceitaCreditoEntrega); }
+    public void setAceitaCreditoEntrega(Boolean valor) { this.aceitaCreditoEntrega = valor; }
+    public boolean isAceitaDebitoEntrega() { return !Boolean.FALSE.equals(aceitaDebitoEntrega); }
+    public void setAceitaDebitoEntrega(Boolean valor) { this.aceitaDebitoEntrega = valor; }
+
+    /** A loja aceita este método de pagamento na entrega/retirada? */
+    public boolean aceitaPagamentoNaEntrega(com.ecommerce.digitaltricks.order.enums.MetodoPagamentoNaEntrega metodo) {
+        if (metodo == null) return false;
+        return switch (metodo) {
+            case CASH -> isAceitaDinheiro();
+            case CREDIT_CARD -> isAceitaCreditoEntrega();
+            case DEBIT_CARD -> isAceitaDebitoEntrega();
+        };
     }
 
     public Double getRaioEntregaKm() {

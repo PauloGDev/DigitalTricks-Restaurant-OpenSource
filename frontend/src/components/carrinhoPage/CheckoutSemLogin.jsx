@@ -12,6 +12,7 @@ import { useCarrinho } from '../../context/CarrinhoContext';
 import PageTitle from '../../context/PageTitle';
 import CarrinhoItensSection from './CarrinhoItensSection';
 import TrocoModal from './TrocoModal';
+import { lerCupomPendente, limparCupomPendente } from '../../utils/carrinhoLocal.js';
 import { useNotification } from '../../context/NotificationContext';
 import {
   FORMAS_PAGAMENTO, convitePosPedido, ehCliente, enderecoPayload, etapaComErro, formasDisponiveis, itensPayload, lerLocal,
@@ -101,7 +102,8 @@ export default function CheckoutSemLogin() {
   const [troco, setTroco] = useState({ decidido: false, valor: '' });
   const [trocoAberto, setTrocoAberto] = useState(false);
   const [cpf, setCpf] = useState('');
-  const [cupom, setCupom] = useState('');
+  // Cupom resgatado na fidelidade já vem preenchido.
+  const [cupom, setCupom] = useState(() => lerCupomPendente(slug));
   const [agendar, setAgendar] = useState(false);
   const [agendado, setAgendado] = useState('');
   const [agenda, setAgenda] = useState({ horarios: [], fuso: 'America/Fortaleza' });
@@ -126,7 +128,7 @@ export default function CheckoutSemLogin() {
   const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   const itens = carrinho?.itens || [];
   const { tipoPagamento = '', metodo = null } = FORMAS_PAGAMENTO[forma] || {};
-  const formas = formasDisponiveis(online);
+  const formas = formasDisponiveis(online, empresa || {});
 
   useEffect(() => {
     let ativo = true;
@@ -136,7 +138,6 @@ export default function CheckoutSemLogin() {
   }, [slug, recarregarAgenda]);
   useEffect(() => { const atualizar = () => setEnderecos(listarEnderecos()); window.addEventListener('storage', atualizar); window.addEventListener('geste-local', atualizar); return () => { window.removeEventListener('storage', atualizar); window.removeEventListener('geste-local', atualizar); }; }, []);
   useEffect(() => { if (params.get('mesa')) setNumeroMesa(params.get('mesa')); }, [params, setNumeroMesa]);
-  useEffect(() => { if (carrinho?.cupom?.codigo) setCupom(carrinho.cupom.codigo); }, [carrinho?.cupom?.codigo]);
   useEffect(() => {
     let ativo = true;
     setEmpresa(null); setOnline(false);
@@ -277,6 +278,7 @@ export default function CheckoutSemLogin() {
       const persistido = salvarPedidoLocal(criado, slug);
       salvarLocal('cliente', cliente);
       await limparCarrinho(slug);
+      if (payload.cupomCodigo && payload.cupomCodigo === lerCupomPendente(slug)) limparCupomPendente(slug);
       navigate(`/pedidos-local/${criado.id}`, { replace: true, state: { pedido: criado, restaurante: slug, armazenamentoIndisponivel: !persistido, convite } });
     } catch (e) {
       if (criado) { navigate(`/pedidos-local/${criado.id}`, { replace: true, state: { pedido: criado, restaurante: slug, armazenamentoIndisponivel: true, convite } }); return; }
@@ -365,6 +367,7 @@ export default function CheckoutSemLogin() {
 
             {etapa === 2 && <>
               <legend className="sr-only">Forma de pagamento</legend>
+              {empresa && !formas.length && <p role="alert" className="mb-6 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Esta loja não tem formas de pagamento disponíveis no momento. Fale com o restaurante.</p>}
               {[[grupoOnline, 'Pague agora'], [grupoEntrega, tipoEntrega === 'DELIVERY' ? 'Pague na entrega' : 'Pague na retirada']].filter(([grupo]) => grupo.length).map(([grupo, rotulo]) => <div key={rotulo} className="mb-6">
                 <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">{rotulo}</h3>
                 <div role="radiogroup" aria-label={rotulo} className="grid gap-3">

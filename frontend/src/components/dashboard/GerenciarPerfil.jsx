@@ -16,8 +16,11 @@ import {
   ShieldCheck,
   ToggleLeft,
   ToggleRight,
+  MessageCircle,
+  Banknote,
 } from "lucide-react";
 import { useNotification } from "../../context/NotificationContext";
+import WhatsAppConexao from "./WhatsAppConexao";
 
 const API_URL = API_BASE_URL;
 
@@ -44,6 +47,9 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
     uf: "",
     aceitaRetirada: true,
     aceitaDelivery: true,
+    aceitaDinheiro: true,
+    aceitaCreditoEntrega: true,
+    aceitaDebitoEntrega: true,
     raioEntregaKm: 10,
     taxaEntregaFixa: 5.99,
     valorPorKm: 1.5,
@@ -84,6 +90,9 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
             uf: data.uf || "",
             aceitaRetirada: data.aceitaRetirada !== false,
             aceitaDelivery: data.aceitaDelivery !== false,
+            aceitaDinheiro: data.aceitaDinheiro !== false,
+            aceitaCreditoEntrega: data.aceitaCreditoEntrega !== false,
+            aceitaDebitoEntrega: data.aceitaDebitoEntrega !== false,
             raioEntregaKm: data.raioEntregaKm || 10,
             taxaEntregaFixa: data.taxaEntregaFixa || 5.99,
             valorPorKm: data.valorPorKm || 1.5,
@@ -217,6 +226,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
     { id: "endereco", label: "Endereço", icon: MapPin },
     { id: "entrega", label: "Entrega / Retirada", icon: Clock },
     { id: "pagamento", label: "Pagamentos", icon: CreditCard },
+    { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
   ];
 
   if (loading) {
@@ -493,6 +503,47 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           </button>
         </div>
       )}
+
+      {/* Formas de pagar na entrega/retirada */}
+      {tab === "pagamento" && (
+        <div className={`rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
+          <div className="flex items-start gap-3">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-500">
+              <Banknote className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className={`text-lg font-extrabold ${isDark ? "text-white" : "text-zinc-900"}`}>
+                Pagamento na entrega ou na retirada
+              </h3>
+              <p className={`text-sm mt-1 ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+                Escolha o que a loja aceita receber pessoalmente. Só as opções ligadas aparecem para o cliente.
+              </p>
+            </div>
+          </div>
+          <div className="mt-6 space-y-4">
+            <ToggleField label="Dinheiro" description="O cliente informa se precisa de troco" value={form.aceitaDinheiro} onChange={(v) => updateForm("aceitaDinheiro", v)} isDark={isDark} />
+            <ToggleField label="Cartão de crédito na maquininha" description="Cobrado na entrega ou no balcão" value={form.aceitaCreditoEntrega} onChange={(v) => updateForm("aceitaCreditoEntrega", v)} isDark={isDark} />
+            <ToggleField label="Cartão de débito na maquininha" description="Cobrado na entrega ou no balcão" value={form.aceitaDebitoEntrega} onChange={(v) => updateForm("aceitaDebitoEntrega", v)} isDark={isDark} />
+          </div>
+          {!form.aceitaDinheiro && !form.aceitaCreditoEntrega && !form.aceitaDebitoEntrega && !mpStatus.conectada && (
+            <p className={`mt-4 flex items-start gap-2 rounded-2xl border p-4 text-sm ${isDark ? "border-amber-500/30 bg-amber-500/10 text-amber-200" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              Com tudo desligado e sem Mercado Pago conectado, os clientes não terão como pagar.
+            </p>
+          )}
+          <button
+            onClick={handleSalvar}
+            disabled={saving}
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+            Salvar formas de pagamento
+          </button>
+        </div>
+      )}
+
+      {/* WhatsApp */}
+      {tab === "whatsapp" && <WhatsAppConexao empresaId={empresaId} isDark={isDark} />}
 
       {/* Mercado Pago */}
       {tab === "pagamento" && (

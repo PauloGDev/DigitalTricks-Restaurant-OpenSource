@@ -21,17 +21,41 @@ public class ClienteAuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authManager;
     private final JwtUtil jwtUtil;
+    private final com.ecommerce.digitaltricks.customer.service.RecuperacaoSenhaClienteService recuperacao;
 
     public ClienteAuthController(
             ClienteRepository clienteRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authManager,
-            JwtUtil jwtUtil
+            JwtUtil jwtUtil,
+            com.ecommerce.digitaltricks.customer.service.RecuperacaoSenhaClienteService recuperacao
     ) {
         this.clienteRepository = clienteRepository;
         this.passwordEncoder = passwordEncoder;
         this.authManager = authManager;
         this.jwtUtil = jwtUtil;
+        this.recuperacao = recuperacao;
+    }
+
+    /** A loja (ou a plataforma) tem WhatsApp para enviar o código de recuperação? */
+    @GetMapping("/recuperar-senha/disponivel")
+    public java.util.Map<String, Object> recuperacaoDisponivel(@RequestParam(value = "restaurante", required = false) String restaurante) {
+        return java.util.Map.of("disponivel", recuperacao.disponivel(restaurante));
+    }
+
+    /** Envia um código pelo WhatsApp. A resposta é igual com ou sem cadastro, para não revelar quais telefones têm conta. */
+    @PostMapping("/recuperar-senha")
+    public java.util.Map<String, Object> recuperarSenha(@RequestBody java.util.Map<String, String> corpo) {
+        recuperacao.solicitar(corpo.get("telefone"), corpo.get("restaurante"));
+        return java.util.Map.of("mensagem", "Se este telefone tiver cadastro, você vai receber um código no WhatsApp em instantes.");
+    }
+
+    /** Confere o código, troca a senha e já entra na conta. */
+    @PostMapping("/redefinir-senha")
+    public ResponseEntity<ClienteAuthResponse> redefinirSenha(@RequestBody java.util.Map<String, String> corpo) {
+        Cliente cliente = recuperacao.redefinir(corpo.get("telefone"), corpo.get("codigo"), corpo.get("password"));
+        String token = jwtUtil.generateClienteToken(cliente.getId(), cliente.getTelefone());
+        return ResponseEntity.ok(new ClienteAuthResponse(token, cliente.getId(), cliente.getTelefone()));
     }
 
     private String normalizarTelefone(String telefone) {

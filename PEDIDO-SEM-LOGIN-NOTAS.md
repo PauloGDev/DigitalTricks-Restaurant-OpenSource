@@ -1,6 +1,35 @@
 # Pedido sem login: notas para retomar (01/12/2026)
 
-## Ajustes do checkout (02/12/2026, não commitado)
+## WhatsApp no painel, recuperação de senha e pagamento por loja (02/12/2026, não commitado)
+
+- **Conexão do WhatsApp** (Painel → Perfil do restaurante → aba WhatsApp; `WhatsAppConexao.jsx`, `WhatsAppConexaoService`, `/api/empresas/{id}/whatsapp/{status|conectar|teste|desconectar}`):
+  - API oficial da Meta (Cloud API), com Phone Number ID, token permanente e modelo de código opcional;
+  - ao conectar, o número e o token são conferidos na Meta;
+  - o token fica cifrado (AES-GCM, `CifraSegredos`, chave `APP_SECRETS_KEY`) e nunca volta ao frontend;
+  - há mensagem de teste, desconexão (que apaga o token) e passo a passo na tela;
+  - o painel mostra o endereço do webhook (`BACKEND_URL`).
+  - **Pendências:** o recebimento (bot) exige o app da Meta da plataforma (`WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_APP_SECRET`). O cadastro guiado da Meta (Embedded Signup) é uma evolução possível.
+- **Recuperar senha do cliente** (`/recuperar-senha`, `RecuperacaoSenhaClienteService`):
+  - código de 6 dígitos pelo WhatsApp da loja em que o cliente está (ou pelo número da plataforma, `WHATSAPP_PLATAFORMA_*`);
+  - no banco fica só o HMAC; vale 10 min, com 5 tentativas e no máximo 3 códigos a cada 15 min;
+  - a resposta é a mesma com ou sem cadastro;
+  - ao trocar, encerra as sessões antigas e já entra na conta.
+  - Fora da janela de 24h, a Meta só entrega **modelo aprovado da categoria Autenticação**: crie-o e informe o nome no painel.
+  - Na demo (`whatsapp.enabled=false`) o código sai só no log do servidor.
+- **Formas de pagar na entrega por loja:**
+  - aba Pagamentos (dinheiro, crédito e débito na maquininha);
+  - o checkout mostra só as ligadas;
+  - o backend recusa as desligadas (prévia e criação).
+- **Correção do painel:** "Salvar" apagava e-mail, complemento, logo e categoria (campos não enviados viravam nulos). Agora o que não vem na requisição é mantido.
+- **Carrinho:** fica só no navegador para todos. O caminho do carrinho no servidor foi removido do frontend. O cupom resgatado na fidelidade vai preenchido no checkout.
+- **Seed:** a demo não cria mais o número de WhatsApp falso (`SEU_TOKEN`).
+- **Migração:** `restaurante/migrations/20261202_whatsapp_e_pagamento_na_entrega.sql` (aditiva, não executada).
+- **Testes:** backend 100/100 e frontend 27/27. No navegador:
+  - conectar o WhatsApp no painel;
+  - desligar dinheiro (some do checkout);
+  - recuperar a senha do cliente de demonstração com o código do log.
+
+## Ajustes do checkout (02/12/2026, commit 6e1cae1)
 
 - **Resumo do pedido** só na etapa 3. As etapas 1 e 2 ocupam uma coluna centralizada.
 - **Agendamento** só para o expediente do dia do pedido (`AgendaPedidoService.expedienteDoDia`):
