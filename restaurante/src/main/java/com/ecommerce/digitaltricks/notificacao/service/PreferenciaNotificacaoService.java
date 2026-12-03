@@ -19,7 +19,8 @@ public class PreferenciaNotificacaoService {
     public static final String TEXTO_MODELO_STATUS = "Olá, {{1}}! Atualização do seu pedido nº {{2}} no {{3}}: {{4}}";
 
     public record Dados(Boolean clienteWhatsapp, Boolean clienteEmail, Boolean avisarEmPreparo, Boolean avisarPronto,
-                        Boolean avisarSaiuEntrega, Boolean avisarEntregue, Boolean avisarCancelado, String modeloStatusWhatsapp) {}
+                        Boolean avisarSaiuEntrega, Boolean avisarEntregue, Boolean avisarCancelado, String modeloStatusWhatsapp,
+                        Integer minutosAlertaAceite) {}
 
     private final PreferenciaNotificacaoRepository repositorio;
     private final WhatsAppConexaoService whatsapp;
@@ -51,6 +52,11 @@ public class PreferenciaNotificacaoService {
                 throw new IllegalArgumentException("O nome do modelo usa só letras minúsculas, números e _ (como na Meta).");
             p.setModeloStatusWhatsapp(modelo.isEmpty() ? null : modelo);
         }
+        if (d.minutosAlertaAceite() != null) {
+            if (d.minutosAlertaAceite() < 0 || d.minutosAlertaAceite() > 240)
+                throw new IllegalArgumentException("O aviso de pedido parado aceita de 0 (desligado) a 240 minutos.");
+            p.setMinutosAlertaAceite(d.minutosAlertaAceite());
+        }
         p.setAtualizadoEm(Instant.now());
         repositorio.save(p);
         return paraTela(p);
@@ -71,6 +77,7 @@ public class PreferenciaNotificacaoService {
         m.put("avisarCancelado", p.isAvisarCancelado());
         m.put("modeloStatusWhatsapp", p.getModeloStatusWhatsapp() == null ? "" : p.getModeloStatusWhatsapp());
         m.put("textoModeloStatus", TEXTO_MODELO_STATUS);
+        m.put("minutosAlertaAceite", p.getMinutosAlertaAceite());
         m.put("whatsappConectado", numero != null);
         m.put("atualizadoEm", p.getAtualizadoEm());
         return m;

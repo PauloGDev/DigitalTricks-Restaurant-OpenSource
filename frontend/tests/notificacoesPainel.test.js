@@ -12,6 +12,9 @@ test('pedido novo e problemas de pagamento viram aviso; mudanças comuns não', 
   const estorno = avisoDePedido({ notificationId: 'n2', pedidoId: 8, tipo: 'PAGAMENTO_ESTORNADO' }, agora);
   assert.equal(estorno.categoria, 'pagamentos');
   assert.match(estorno.mensagem, /#8/);
+  const parado = avisoDePedido({ notificationId: 'n3', pedidoId: 10, tipo: 'ATRASO_ACEITE' }, agora);
+  assert.equal(parado.titulo, 'Pedido #10 esperando aceite');
+  assert.equal(parado.categoria, 'pedidos');
   assert.equal(avisoDePedido({ pedidoId: 9, tipo: 'STATUS' }, agora), null);
   assert.equal(avisoDePedido({ tipo: 'NOVO' }, agora), null);
 });

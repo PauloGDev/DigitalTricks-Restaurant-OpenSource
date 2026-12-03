@@ -14,3 +14,7 @@ CREATE TABLE IF NOT EXISTS preferencia_notificacao (
     atualizado_em TIMESTAMP(6) WITH TIME ZONE
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_preferencia_notificacao_empresa ON preferencia_notificacao(empresa_id);
+
+-- Aviso de pedido parado sem aceite (adicionado depois; também reexecutável).
+ALTER TABLE preferencia_notificacao ADD COLUMN IF NOT EXISTS minutos_alerta_aceite INTEGER DEFAULT 5;
+ALTER TABLE pedido ADD COLUMN IF NOT EXISTS alerta_aceite_em TIMESTAMP(6) WITH TIME ZONE;

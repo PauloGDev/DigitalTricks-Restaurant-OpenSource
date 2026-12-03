@@ -24,10 +24,11 @@ import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useAuth } from "../../context/AuthContext";
 import { buildPermissions, normalizeRoles } from "../../utils/acl";
 
-function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark }) {
+function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark, badge = 0, badgeLabel }) {
   return (
     <button
       onClick={onClick}
+      aria-label={badge > 0 ? `${label}, ${badgeLabel || badge}` : undefined}
       className={[
         "group w-full rounded-2xl border px-4 py-3 text-left transition-all duration-300",
         "flex items-center gap-3",
@@ -71,6 +72,12 @@ function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark }) {
           </span>
         ) : null}
       </span>
+
+      {badge > 0 && (
+        <span aria-hidden="true" className={["grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold", active ? "bg-white text-brand-700" : "bg-[#25D366] text-white"].join(" ")}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
 
       <ChevronRight
         className={[
@@ -160,6 +167,23 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
   const navigate = useNavigate();
 
   const isDark = theme === "dark";
+
+  // Conversas do WhatsApp com mensagens não lidas: contador no item Atendimento.
+  const [conversasNaoLidas, setConversasNaoLidas] = useState(0);
+  useEffect(() => {
+    const empresaId = user?.empresaId;
+    if (!empresaId) return undefined;
+    let ativo = true, espera = null;
+    const contar = () => apiFetch(`${API_BASE_URL}/empresas/${empresaId}/atendimento/conversas`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+      .then(res => (res.ok ? res.json() : null))
+      .then(lista => { if (ativo && Array.isArray(lista)) setConversasNaoLidas(lista.filter(c => Number(c.naoLidas) > 0).length); })
+      .catch(() => {});
+    const aoEvento = () => { clearTimeout(espera); espera = setTimeout(contar, 800); };
+    contar();
+    window.addEventListener("geste-atendimento", aoEvento);
+    const timer = setInterval(contar, 60000);
+    return () => { ativo = false; clearTimeout(espera); clearInterval(timer); window.removeEventListener("geste-atendimento", aoEvento); };
+  }, [user?.empresaId]);
 
   // Endereço público do cardápio deste restaurante (o link antigo ia para /produtos, rota inexistente).
   const [slugLoja, setSlugLoja] = useState(null);
@@ -374,6 +398,8 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     icon={MessageCircle}
                     label="Atendimento"
                     hint="Conversas do WhatsApp"
+                    badge={conversasNaoLidas}
+                    badgeLabel={`${conversasNaoLidas} ${conversasNaoLidas === 1 ? "conversa com mensagem não lida" : "conversas com mensagens não lidas"}`}
                     isDark={isDark}
                   />
 

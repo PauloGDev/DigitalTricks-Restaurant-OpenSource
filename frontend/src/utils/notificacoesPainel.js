@@ -13,7 +13,7 @@ export const PREFERENCIAS_PADRAO = Object.freeze({
 });
 
 export const CATEGORIAS = [
-  { chave: "pedidos", rotulo: "Novos pedidos", descricao: "Cada pedido que entra pelo cardápio, mesa ou balcão." },
+  { chave: "pedidos", rotulo: "Pedidos", descricao: "Pedido novo e pedido parado esperando aceite." },
   { chave: "pagamentos", rotulo: "Problemas de pagamento", descricao: "Estorno, pagamento duplicado ou pago depois de cancelado." },
   { chave: "atendimento", rotulo: "Atendimento no WhatsApp", descricao: "Cliente pede atendente ou responde numa conversa com a equipe." },
 ];
@@ -38,6 +38,8 @@ export function avisoDePedido(evento, agora = new Date()) {
   const base = { id, pedidoId: evento.pedidoId, secao: "pedidos", recebidaEm: agora.toISOString(), lida: false };
   const pagamento = ALERTAS_PAGAMENTO[evento.tipo];
   if (pagamento) return { ...base, categoria: "pagamentos", titulo: "Atenção ao pagamento", mensagem: pagamento(evento.pedidoId), fixo: true };
+  if (evento.tipo === "ATRASO_ACEITE")
+    return { ...base, categoria: "pedidos", titulo: `Pedido #${evento.pedidoId} esperando aceite`, mensagem: "O cliente está aguardando. Aceite ou recuse o pedido em Pedidos.", alerta: true };
   if (evento.tipo && evento.tipo !== "NOVO") return null;
   return { ...base, categoria: "pedidos", titulo: `Novo pedido #${evento.pedidoId}`, mensagem: "Abra Pedidos para aceitar e começar o preparo." };
 }

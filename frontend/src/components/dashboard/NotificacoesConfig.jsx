@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { AlertTriangle, BellRing, CheckCircle2, Copy, Loader2, Monitor, Send } from "lucide-react";
+import { AlertTriangle, BellRing, CheckCircle2, Copy, Loader2, Monitor, Send, Timer } from "lucide-react";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useNotification } from "../../context/NotificationContext";
@@ -65,10 +65,11 @@ export default function NotificacoesConfig({ empresaId }) {
   async function salvarCliente() {
     setSalvando(true); setErro("");
     try {
-      const corpo = Object.fromEntries(["clienteWhatsapp", "clienteEmail", "modeloStatusWhatsapp", ...STATUS_CLIENTE.map(([k]) => k)].map(k => [k, cliente[k]]));
+      const corpo = Object.fromEntries(["clienteWhatsapp", "clienteEmail", "modeloStatusWhatsapp", "minutosAlertaAceite", ...STATUS_CLIENTE.map(([k]) => k)].map(k => [k, cliente[k]]));
+      if (corpo.minutosAlertaAceite === "" || corpo.minutosAlertaAceite == null) corpo.minutosAlertaAceite = original.minutosAlertaAceite;
       const salvo = await fetch(url, { method: "PUT", headers: headers(), body: JSON.stringify(corpo) }).then(respostaJson);
       setCliente(salvo); setOriginal(salvo);
-      showNotification("Avisos para os clientes salvos.", "success");
+      showNotification("Preferências do restaurante salvas.", "success");
     } catch (e) { setErro(e.message); }
     finally { setSalvando(false); }
   }
@@ -88,11 +89,27 @@ export default function NotificacoesConfig({ empresaId }) {
         </div>
         {aparelho.navegador && permissao === "granted" && <button type="button" className="dw-button mt-3" onClick={testarAviso}><Send className="h-4 w-4" />Mostrar aviso de teste</button>}
         <p className="mt-5 text-sm font-bold text-[var(--dw-text)]">O que avisar</p>
-        <div className="mt-2 grid gap-3 md:grid-cols-3">
+        <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {CATEGORIAS.map(c => <Interruptor key={c.chave} label={c.rotulo} description={c.descricao} checked={aparelho[c.chave]} onChange={v => mudarAparelho(c.chave, v)} />)}
         </div>
         <p className="dw-muted mt-3">Salvo automaticamente. A lista do sino guarda os últimos 100 avisos neste navegador.</p>
       </section>
+
+      {/* Pedido parado (vale para toda a equipe) */}
+      {cliente && <section className="dw-panel">
+        <div className="flex items-start gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-500"><Timer className="h-5 w-5" aria-hidden="true" /></span>
+          <div><h3 className="dw-panel-title">Pedido parado</h3><p className="dw-muted">Avisa a equipe quando um pedido fica em “Recebido” sem ser aceito. Vale para todos os aparelhos do restaurante.</p></div>
+        </div>
+        <label className="mt-5 flex flex-wrap items-center gap-3 text-sm font-bold text-[var(--dw-text)]" htmlFor="minutos-aceite">
+          Avisar depois de
+          <input id="minutos-aceite" type="number" inputMode="numeric" min={0} max={240} className="dw-select w-24 text-center"
+            value={cliente.minutosAlertaAceite ?? 5}
+            onChange={e => setCliente({ ...cliente, minutosAlertaAceite: e.target.value === "" ? "" : Math.max(0, Math.min(240, Number(e.target.value))) })} />
+          minutos sem aceite
+        </label>
+        <p className="dw-muted mt-2">Use 0 para desligar. Cada pedido gera um aviso só, no sino e com som.</p>
+      </section>}
 
       {/* Para os clientes */}
       <section className="dw-panel">
@@ -120,12 +137,12 @@ export default function NotificacoesConfig({ empresaId }) {
             <input id="modelo-status" className="mt-3 w-full rounded-xl border border-[var(--dw-border)] bg-[var(--dw-bg)] px-4 py-3 text-[var(--dw-text)] outline-none placeholder:text-[var(--dw-muted)]" placeholder="Ex.: atualizacao_pedido"
               value={cliente.modeloStatusWhatsapp || ""} onChange={e => setCliente({ ...cliente, modeloStatusWhatsapp: e.target.value.toLowerCase() })} />
           </div>
-          <div className="dw-savebar mt-5">
-            <p role="status" className="dw-muted">{alterado ? "Você tem alterações para salvar." : "Avisos para os clientes salvos."}</p>
-            <button type="button" className="dw-button dw-button-primary" onClick={salvarCliente} disabled={salvando || !alterado}>{salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{salvando ? "Salvando…" : "Salvar avisos"}</button>
-          </div>
         </>}
       </section>
+      {cliente && <div className="dw-savebar">
+        <p role="status" className="dw-muted">{alterado ? "Você tem alterações para salvar." : "Preferências do restaurante salvas."}</p>
+        <button type="button" className="dw-button dw-button-primary" onClick={salvarCliente} disabled={salvando || !alterado}>{salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{salvando ? "Salvando…" : "Salvar preferências"}</button>
+      </div>}
     </div>
   );
 }

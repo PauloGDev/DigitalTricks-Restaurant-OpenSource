@@ -70,6 +70,10 @@ public class Pedido {
     private Boolean agendamentoNotificado = true;
     public Boolean getAgendamentoNotificado() { return agendamentoNotificado; }
     public void setAgendamentoNotificado(Boolean value) { agendamentoNotificado=value; }
+    /** Quando a equipe foi avisada de que o pedido está parado sem aceite (avisa uma vez só). */
+    private java.time.Instant alertaAceiteEm = null;
+    public java.time.Instant getAlertaAceiteEm() { return alertaAceiteEm; }
+    public void setAlertaAceiteEm(java.time.Instant value) { alertaAceiteEm=value; }
 
     private Integer pontosCreditados = 0;
     public Integer getPontosCreditados() { return pontosCreditados; }

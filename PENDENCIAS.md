@@ -20,13 +20,14 @@ Feito:
 
 Falta:
 
-- [ ] **Avisos que dependem de regra nova:** pedido atrasado (tempo limite por etapa) e estoque baixo (depende do estoque das Etapas 04/05).
+- [x] **Pedido parado sem aceite** (03/12/2026): job a cada minuto avisa a equipe no sino quando um pedido fica em "Recebido" além do limite (padrão 5 min, configurável em Perfil → Notificações; 0 desliga). Conta a partir da entrada em "Recebido" e, nos agendados, de quando aparecem para a equipe. Um aviso por pedido (coluna `pedido.alerta_aceite_em`).
+- [ ] **Outros atrasos e estoque:** atraso no preparo ou na entrega (limite por etapa) e estoque baixo (depende do estoque das Etapas 04/05).
 - [ ] **Histórico no servidor:** hoje o histórico do sino fica em cada navegador; outro computador da equipe não vê os mesmos avisos lidos/não lidos.
 - [ ] **Aviso com o painel fechado:** notificação push (service worker) para avisar mesmo sem nenhuma aba do painel aberta.
 - [ ] **Modelo de status na Meta:** o restaurante precisa criar e aprovar o modelo (texto mostrado na aba Notificações) para avisar clientes fora da janela de 24h.
 - [ ] **E-mail aos clientes:** depende do SMTP configurado na produção; sem ele, os envios falham em silêncio (só no log).
 - [ ] **Homologação real:** testar com WhatsApp conectado de verdade, aviso do navegador em celular (Android/iOS) e e-mail real.
-- [ ] **Badge de conversas não lidas** no item Atendimento do menu lateral.
+- [x] **Contador de conversas não lidas** no item Atendimento do menu lateral (03/12/2026), atualizado em tempo real e a cada minuto.
 
 ### 3. Para a produção receber clientes reais
 

@@ -138,7 +138,7 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
             if (Number(body.empresaId) !== Number(empresaId)) return;
             setUltimoPedido(body);
             const aviso = avisoDePedido(body);
-            if (aviso) avisarRef.current(aviso, { toastTipo: aviso.fixo ? "warning" : "info", fixo: aviso.fixo });
+            if (aviso) avisarRef.current(aviso, { toastTipo: aviso.fixo || aviso.alerta ? "warning" : "info", fixo: aviso.fixo });
           } catch (error) {
             console.error("Erro ao processar notificação:", error);
           }
