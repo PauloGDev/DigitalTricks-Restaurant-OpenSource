@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { avisoDePedido, avisoDeAtendimento, adicionarAoHistorico, tempoRelativo } from '../src/utils/notificacoesPainel.js';
+import { avisoDePedido, avisoDeAtendimento, avisoDeMesa, carregarHistorico, salvarHistorico, carregarPreferencias, salvarPreferencias, adicionarAoHistorico, tempoRelativo } from '../src/utils/notificacoesPainel.js';
 
 const agora = new Date('2026-12-03T12:00:00Z');
 
@@ -43,4 +43,33 @@ test('tempo relativo', () => {
   assert.equal(tempoRelativo('2026-12-03T11:59:50Z', agora), 'agora');
   assert.equal(tempoRelativo('2026-12-03T11:55:00Z', agora), 'há 5 min');
   assert.equal(tempoRelativo('2026-12-03T09:00:00Z', agora), 'há 3 h');
+});
+
+test('mesa avisa chamado do garçom e pedido de conta; outras mudanças só atualizam a tela', () => {
+  const garcom = avisoDeMesa({ tipo: 'MESA_GARCOM', numeroMesa: 4 }, agora);
+  assert.equal(garcom.titulo, 'Mesa 4 chamou o garçom');
+  assert.equal(garcom.secao, 'mesas');
+  assert.equal(garcom.categoria, 'mesas');
+  const conta = avisoDeMesa({ tipo: 'MESA_CONTA', numeroMesa: 4, formaPagamento: 'CARTAO' }, agora);
+  assert.equal(conta.titulo, 'Mesa 4 pediu a conta');
+  assert.match(conta.mensagem, /cartão/);
+  assert.equal(avisoDeMesa({ tipo: 'MESA_FECHADA', numeroMesa: 4 }, agora), null);
+  assert.equal(avisoDeMesa({ tipo: 'MESA_GARCOM' }, agora), null);
+});
+
+test('histórico e preferências são de cada usuário logado', () => {
+  const dados = new Map();
+  globalThis.localStorage = { getItem: k => (dados.has(k) ? dados.get(k) : null), setItem: (k, v) => dados.set(k, String(v)), removeItem: k => dados.delete(k) };
+  globalThis.window = globalThis.window || { dispatchEvent() {} };
+  globalThis.CustomEvent = globalThis.CustomEvent || class { constructor(t, o) { this.type = t; this.detail = o?.detail; } };
+
+  salvarHistorico(1, [{ id: 'a', titulo: 'Novo pedido #1' }], 10);
+  assert.equal(carregarHistorico(1, 10).length, 1);
+  assert.deepEqual(carregarHistorico(1, 11), [], 'outro usuário do mesmo restaurante não vê o histórico');
+  assert.deepEqual(carregarHistorico(1, null), [], 'sem usuário, sem histórico');
+
+  salvarPreferencias({ som: false }, 10);
+  assert.equal(carregarPreferencias(10).som, false);
+  assert.equal(carregarPreferencias(11).som, true, 'preferência de um usuário não muda a do outro');
+  delete globalThis.localStorage;
 });

@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import QRCode from "qrcode";
 import { Download, Copy, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { Workspace, PageHeading, SectionNav, EmptyState } from "./DashboardUI";
+import { respostaJson } from "../../utils/checkoutLocal.js";
 
 function MesaQRCard({ slug, mesa, onRemove }) {
   const canvasRef = useRef(null);
@@ -49,13 +50,34 @@ export default function GerenciarQRCode({ isDark=true, empresaId }) {
       .then(data=>{if(active)setRestaurante(data);}).catch(e=>{if(active)setErro(e.message);}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[empresaId]);
+  // Mesas ficam no servidor (valem para toda a equipe e para a tela Mesas).
+  const urlMesas=`${API_BASE_URL}/empresas/${empresaId}/mesas`;
+  const cabecalhos=()=>({"Content-Type":"application/json",Authorization:`Bearer ${localStorage.getItem("token")}`});
+  const numeros=lista=>(Array.isArray(lista)?lista.map(m=>m.numero):[]);
+  const enviar=(metodo,caminho="",corpo)=>fetch(`${urlMesas}${caminho}`,{method:metodo,headers:cabecalhos(),body:corpo?JSON.stringify(corpo):undefined}).then(respostaJson);
   useEffect(()=>{
-    if(!slug)return;
-    try{const saved=JSON.parse(localStorage.getItem(`qr_mesas_${slug}`)||"[]");setMesas(Array.isArray(saved)?[...new Set(saved.filter(n=>Number.isInteger(n)&&n>0))]:[]);}catch{setMesas([]);}
-  },[slug]);
-  const saveMesas = values => {setMesas(values);try{localStorage.setItem(`qr_mesas_${slug}`,JSON.stringify(values));}catch{setAviso("Mesas geradas. O navegador não permitiu guardar a lista para a próxima visita.");}};
-  const addMesa = e => {e.preventDefault();const n=Number(novaMesa);if(!Number.isInteger(n)||n<1||n>9999){setAviso("Informe uma mesa de 1 a 9999.");return;}if(mesas.includes(n)){setAviso(`A mesa ${n} já está na lista.`);return;}setAviso("");saveMesas([...mesas,n]);setNovaMesa("");};
-  const generate = e => {e.preventDefault();const n=Number(quantidade);if(!Number.isInteger(n)||n<1||n>200){setAviso("Gere de 1 a 200 mesas por vez.");return;}setAviso(`Códigos das mesas 1 a ${n} gerados.`);saveMesas([...new Set([...mesas,...Array.from({length:n},(_,i)=>i+1)])]);};
+    if(!slug||!empresaId)return;
+    let active=true;
+    (async()=>{
+      try{
+        let lista=numeros(await enviar("GET"));
+        // Lista antiga guardada só neste navegador: envia ao servidor uma vez.
+        const chave=`qr_mesas_${slug}`;let antigas=[];
+        try{antigas=JSON.parse(localStorage.getItem(chave)||"[]").filter(n=>Number.isInteger(n)&&n>0&&n<=9999);}catch{antigas=[];}
+        const faltam=antigas.filter(n=>!lista.includes(n));
+        for(const n of faltam){try{lista=numeros(await enviar("POST","",{numero:n}));}catch{break;}}
+        if(antigas.length && antigas.every(n=>lista.includes(n))){try{localStorage.removeItem(chave);}catch{/* sem armazenamento */}}
+        if(active)setMesas(lista);
+      }catch(e){if(active)setAviso(e.message);}
+    })();
+    return ()=>{active=false;};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[slug,empresaId]);
+  const addMesa = async e => {e.preventDefault();const n=Number(novaMesa);if(!Number.isInteger(n)||n<1||n>9999){setAviso("Informe uma mesa de 1 a 9999.");return;}if(mesas.includes(n)){setAviso(`A mesa ${n} já está na lista.`);return;}
+    try{setMesas(numeros(await enviar("POST","",{numero:n})));setAviso("");setNovaMesa("");}catch(err){setAviso(err.message);}};
+  const generate = async e => {e.preventDefault();const n=Number(quantidade);if(!Number.isInteger(n)||n<1||n>200){setAviso("Gere de 1 a 200 mesas por vez.");return;}
+    try{setMesas(numeros(await enviar("POST","",{quantidade:n})));setAviso(`Códigos das mesas 1 a ${n} gerados.`);}catch(err){setAviso(err.message);}};
+  const removeMesa = async n => {try{await enviar("DELETE",`/${n}`);setMesas(mesas.filter(v=>v!==n));setAviso("");}catch(err){setAviso(err.message);}};
   return <Workspace isDark={isDark}>
     <PageHeading title="QR Code do cardápio" description="Leve seu cardápio ao balcão e às mesas. Baixe, imprima e deixe o cliente pedir pelo celular." actions={slug && <a className="dw-button" href={`/menu/${slug}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4"/>Abrir cardápio</a>} />
     {loading ? <div role="status" className="dw-empty">Carregando cardápio…</div> : erro || !slug ? <EmptyState title="Cardápio indisponível" description={erro || "Preencha os dados do restaurante para gerar os códigos."} action={<a className="dw-button" href="#perfil">Ir ao perfil</a>} /> : <>
@@ -66,7 +88,7 @@ export default function GerenciarQRCode({ isDark=true, empresaId }) {
           <form className="dw-panel" onSubmit={generate}><h3 className="dw-panel-title">Gerar uma sequência</h3><p className="dw-muted mb-4">Da mesa 1 até o número informado, mantendo as existentes.</p><label className="dw-muted" htmlFor="qr-quantidade">Quantidade de mesas (até 200)</label><div className="flex gap-2 mt-2"><input id="qr-quantidade" className="dw-select w-full" type="number" min="1" max="200" step="1" required value={quantidade} onChange={e=>setQuantidade(e.target.value)}/><button type="submit" className="dw-button">Gerar mesas</button></div></form>
         </div>
         {aviso && <p role="status" className="dw-panel">{aviso}</p>}
-        {!mesas.length ? <EmptyState title="Prepare os códigos das suas mesas" description="Adicione uma mesa ou gere uma sequência para começar."/> : <><p className="dw-muted">{mesas.length} mesas · lista salva neste navegador</p><div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{[...mesas].sort((a,b)=>a-b).map(m=><MesaQRCard key={m} slug={slug} mesa={m} onRemove={n=>saveMesas(mesas.filter(v=>v!==n))}/>)}</div></>}
+        {!mesas.length ? <EmptyState title="Prepare os códigos das suas mesas" description="Adicione uma mesa ou gere uma sequência para começar."/> : <><p className="dw-muted">{mesas.length} mesas · cadastradas no restaurante, valem para toda a equipe</p><div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{[...mesas].sort((a,b)=>a-b).map(m=><MesaQRCard key={m} slug={slug} mesa={m} onRemove={removeMesa}/>)}</div></>}
       </>}
     </>}
   </Workspace>;

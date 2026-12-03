@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Bell, CheckCheck, MessageCircle, Settings2, ShoppingBag, X } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCheck, ConciergeBell, MessageCircle, Settings2, ShoppingBag, X } from 'lucide-react';
 import { useRestaurantNotifications } from '../../context/RestaurantNotificationContext';
 import { abrirPreferenciasDeNotificacao, tempoRelativo } from '../../utils/notificacoesPainel';
 
-const ICONES = { pedidos: ShoppingBag, pagamentos: AlertTriangle, atendimento: MessageCircle };
+const ICONES = { pedidos: ShoppingBag, pagamentos: AlertTriangle, atendimento: MessageCircle, mesas: ConciergeBell };
 
 export default function DashboardNotifications({ isDark }) {
   const { conectado, notificacoes, quantidadeNaoLidas, marcarTodasComoLidas, marcarComoLida, limparNotificacoes } = useRestaurantNotifications();
@@ -57,11 +57,11 @@ export default function DashboardNotifications({ isDark }) {
         {notificacoes.length > 0 && <div className="mt-3 flex gap-1" role="group" aria-label="Filtrar notificações">{aba('todas', 'Todas')}{aba('nao-lidas', `Não lidas${quantidadeNaoLidas ? ` (${quantidadeNaoLidas})` : ''}`)}</div>}
       </header>
       <ul className="min-h-0 overflow-y-auto">
-        {!visiveis.length ? <li className={`p-6 text-center text-sm leading-6 ${muted}`}>{notificacoes.length ? 'Nenhuma notificação não lida.' : 'Nenhuma notificação por enquanto. Novos pedidos, problemas de pagamento e pedidos de atendimento aparecem aqui.'}</li>
+        {!visiveis.length ? <li className={`p-6 text-center text-sm leading-6 ${muted}`}>{notificacoes.length ? 'Nenhuma notificação não lida.' : 'Nenhuma notificação por enquanto. Novos pedidos, chamados das mesas, problemas de pagamento e pedidos de atendimento aparecem aqui.'}</li>
           : visiveis.slice(0, 50).map(aviso => {
             const Icone = ICONES[aviso.categoria] || Bell;
             return <li key={aviso.id}><button type="button" onClick={() => abrir(aviso)} className={`flex w-full gap-3 border-b p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 ${linha} ${isDark ? 'hover:bg-white/5' : 'hover:bg-zinc-50'}`}>
-              <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${aviso.categoria === 'pagamentos' ? 'bg-amber-500/15 text-amber-500' : aviso.categoria === 'atendimento' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-brand-600/15 text-brand-500'}`}><Icone size={17} /></span>
+              <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${aviso.categoria === 'pagamentos' || aviso.categoria === 'mesas' ? 'bg-amber-500/15 text-amber-500' : aviso.categoria === 'atendimento' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-brand-600/15 text-brand-500'}`}><Icone size={17} /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-start justify-between gap-2"><strong className={`text-sm ${aviso.lida ? 'font-semibold' : 'font-bold'}`}>{aviso.titulo}</strong>{!aviso.lida && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500"><span className="sr-only">Não lida</span></span>}</span>
                 {aviso.mensagem && <span className={`mt-1 block text-sm leading-5 ${muted}`}>{aviso.mensagem}</span>}

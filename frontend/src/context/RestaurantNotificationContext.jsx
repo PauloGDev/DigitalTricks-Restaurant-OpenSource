@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Client } from "@stomp/stompjs";
 import { toast } from "react-toastify";
 import SockJS from "sockjs-client/dist/sockjs";
-import { avisoDeAtendimento, avisoDePedido, adicionarAoHistorico, carregarHistorico, carregarPreferencias, salvarHistorico, EVENTO_PREFERENCIAS } from "../utils/notificacoesPainel.js";
+import { avisoDeAtendimento, avisoDeMesa, avisoDePedido, adicionarAoHistorico, carregarHistorico, carregarPreferencias, limparHistoricoCompartilhado, salvarHistorico, EVENTO_PREFERENCIAS } from "../utils/notificacoesPainel.js";
 
 const RestaurantNotificationContext = createContext(null);
 
@@ -54,11 +54,15 @@ function avisoDoNavegador(aviso) {
   }
 }
 
-export function RestaurantNotificationProvider({ children, empresaId, alertarNovosPedidos = true }) {
-  const [notificacoes, setNotificacoes] = useState(() => (empresaId ? carregarHistorico(empresaId) : []));
+/**
+ * Avisos em tempo real do painel. Cada usuário logado tem a sua conexão, o seu histórico e as suas
+ * preferências; sem usuário (ou depois de sair) não há conexão, som nem aviso.
+ */
+export function RestaurantNotificationProvider({ children, empresaId, usuarioId = null, alertarNovosPedidos = true }) {
+  const [notificacoes, setNotificacoes] = useState(() => carregarHistorico(empresaId, usuarioId));
   const [ultimoPedido, setUltimoPedido] = useState(null);
   const [conectado, setConectado] = useState(false);
-  const [preferencias, setPreferencias] = useState(carregarPreferencias);
+  const [preferencias, setPreferencias] = useState(() => carregarPreferencias(usuarioId));
 
   const clientRef = useRef(null);
   const vistosRef = useRef(new Set());
@@ -66,24 +70,33 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
   preferenciasRef.current = preferencias;
 
   // Histórico por restaurante, guardado neste navegador (sobrevive a recarregar a página).
-  useEffect(() => { if (empresaId) setNotificacoes(carregarHistorico(empresaId)); }, [empresaId]);
-  useEffect(() => { if (empresaId) salvarHistorico(empresaId, notificacoes); }, [empresaId, notificacoes]);
+  // Troca de usuário ou de restaurante: carrega o histórico e as preferências de quem entrou.
   useEffect(() => {
-    const aoMudar = event => setPreferencias(event.detail || carregarPreferencias());
+    if (empresaId) limparHistoricoCompartilhado(empresaId);
+    setNotificacoes(carregarHistorico(empresaId, usuarioId));
+    setPreferencias(carregarPreferencias(usuarioId));
+    vistosRef.current = new Set();
+  }, [empresaId, usuarioId]);
+  useEffect(() => { salvarHistorico(empresaId, notificacoes, usuarioId); }, [empresaId, usuarioId, notificacoes]);
+  useEffect(() => {
+    const aoMudar = event => setPreferencias(event.detail || carregarPreferencias(usuarioId));
     window.addEventListener(EVENTO_PREFERENCIAS, aoMudar);
     return () => window.removeEventListener(EVENTO_PREFERENCIAS, aoMudar);
-  }, []);
+  }, [usuarioId]);
 
   /** Registra o aviso e alerta a equipe conforme as preferências deste aparelho. */
   const avisar = (aviso, { toastTipo = "info", fixo = false } = {}) => {
     const prefs = preferenciasRef.current;
     if (!aviso || prefs[aviso.categoria] === false) return;
+    // Sessão encerrada (saiu ou expirou): nenhum som nem aviso, mesmo que um evento atrasado chegue.
+    if (!localStorage.getItem("token")) return;
     if (vistosRef.current.has(aviso.id)) return;
     vistosRef.current.add(aviso.id);
     setNotificacoes(prev => adicionarAoHistorico(prev, aviso));
     if (!alertarNovosPedidos) return;
     if (prefs.som) playNotificationSound();
-    toast[toastTipo](aviso.mensagem && aviso.categoria !== "pedidos" ? aviso.mensagem : aviso.titulo, { autoClose: fixo ? false : 8000 });
+    // O título já diz o essencial (pedido, mesa, cliente); pagamento precisa da instrução completa.
+    toast[toastTipo](aviso.categoria === "pagamentos" ? aviso.mensagem : aviso.titulo, { autoClose: fixo ? false : 8000 });
     if (prefs.navegador) avisoDoNavegador(aviso);
   };
   const avisarRef = useRef(avisar);
@@ -96,7 +109,7 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
       sessionStorage.getItem("token") ||
       "";
 
-    if (!token || !empresaId) return;
+    if (!token || !empresaId || usuarioId == null) return;
 
     const wsUrl = resolveWsUrl();
     console.log("[WS] Conectando em:", wsUrl);
@@ -129,6 +142,19 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
             avisarRef.current(aviso, { toastTipo: "warning" });
           } catch (error) {
             console.error("Erro ao processar aviso de atendimento:", error);
+          }
+        });
+
+        // Mesas: cliente chama o garçom ou pede a conta pelo celular.
+        client.subscribe(`/topic/empresas/${empresaId}/mesas`, (message) => {
+          try {
+            const body = JSON.parse(message.body);
+            if (Number(body.empresaId) !== Number(empresaId)) return;
+            window.dispatchEvent(new CustomEvent("geste-mesas", { detail: body }));
+            const aviso = avisoDeMesa(body);
+            if (aviso) avisarRef.current(aviso, { toastTipo: "warning" });
+          } catch (error) {
+            console.error("Erro ao processar aviso de mesa:", error);
           }
         });
 
@@ -168,9 +194,10 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
     return () => {
       setConectado(false);
       client.deactivate();
+      toast.dismiss(); // avisos abertos não seguem para a tela de login nem para o próximo usuário
       clientRef.current = null;
     };
-  }, [empresaId, alertarNovosPedidos]);
+  }, [empresaId, usuarioId, alertarNovosPedidos]);
 
   const marcarTodasComoLidas = () => {
     setNotificacoes((prev) => prev.map((n) => ({ ...n, lida: true })));

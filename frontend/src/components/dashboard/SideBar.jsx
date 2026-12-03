@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Armchair,
   Package,
   Users,
   ShoppingCart,
@@ -167,6 +168,23 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
   const navigate = useNavigate();
 
   const isDark = theme === "dark";
+
+  // Mesas chamando o garçom ou pedindo a conta: contador no item Mesas.
+  const [mesasChamando, setMesasChamando] = useState(0);
+  useEffect(() => {
+    const empresaId = user?.empresaId;
+    if (!empresaId) return undefined;
+    let ativo = true, espera = null;
+    const contar = () => apiFetch(`${API_BASE_URL}/empresas/${empresaId}/mesas`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+      .then(res => (res.ok ? res.json() : null))
+      .then(lista => { if (ativo && Array.isArray(lista)) setMesasChamando(lista.filter(m => m.situacao === "CHAMANDO" || m.situacao === "CONTA").length); })
+      .catch(() => {});
+    const aoEvento = () => { clearTimeout(espera); espera = setTimeout(contar, 500); };
+    contar();
+    window.addEventListener("geste-mesas", aoEvento);
+    const timer = setInterval(contar, 60000);
+    return () => { ativo = false; clearTimeout(espera); clearInterval(timer); window.removeEventListener("geste-mesas", aoEvento); };
+  }, [user?.empresaId]);
 
   // Conversas do WhatsApp com mensagens não lidas: contador no item Atendimento.
   const [conversasNaoLidas, setConversasNaoLidas] = useState(0);
@@ -386,6 +404,20 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     icon={ShoppingCart}
                     label="Pedidos"
                     hint="Acompanhe pedidos em tempo real"
+                    isDark={isDark}
+                  />
+
+                  <NavItemButton
+                    active={section === "mesas"}
+                    onClick={() => {
+                      changeSection("mesas");
+                      closeMobile();
+                    }}
+                    icon={Armchair}
+                    label="Mesas"
+                    hint="Comandas, chamados e contas"
+                    badge={mesasChamando}
+                    badgeLabel={`${mesasChamando} ${mesasChamando === 1 ? "mesa chamando" : "mesas chamando"}`}
                     isDark={isDark}
                   />
 

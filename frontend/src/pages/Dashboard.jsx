@@ -15,6 +15,7 @@ const GerenciarPerfil = lazy(() => import("../components/dashboard/GerenciarPerf
 const GerenciarQRCode = lazy(() => import("../components/dashboard/GerenciarQRCode"));
 const GerenciarFidelidade = lazy(() => import("../components/dashboard/GerenciarFidelidade"));
 const AtendimentoWhatsApp = lazy(() => import("../components/dashboard/AtendimentoWhatsApp"));
+const GerenciarMesas = lazy(() => import("../components/dashboard/GerenciarMesas"));
 import { useRestaurantNotifications } from "../context/RestaurantNotificationContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -57,7 +58,7 @@ const Dashboard = () => {
       const hash = window.location.hash.replace("#", "");
 
       if (
-        ["produtos", "usuarios", "clientes", "pedidos", "cupons", "analytics", "perfil", "qrcode", "fidelidade", "atendimento"].includes(hash)
+        ["produtos", "usuarios", "clientes", "pedidos", "mesas", "cupons", "analytics", "perfil", "qrcode", "fidelidade", "atendimento"].includes(hash)
       ) {
         setSection(hash);
       }
@@ -93,6 +94,7 @@ const Dashboard = () => {
     qrcode: <GerenciarQRCode isDark={isDark} empresaId={empresaId} />,
     fidelidade: <GerenciarFidelidade isDark={isDark} empresaId={empresaId} />,
     atendimento: <AtendimentoWhatsApp isDark={isDark} empresaId={empresaId} />,
+    mesas: <GerenciarMesas isDark={isDark} empresaId={empresaId} />,
   }[section];
 
   const sectionLabel =
@@ -116,6 +118,8 @@ const Dashboard = () => {
       ? "Fidelidade"
       : section === "atendimento"
       ? "Atendimento WhatsApp"
+      : section === "mesas"
+      ? "Mesas"
       : "Dashboard";
 
   if (loadingAuth || !user) {

@@ -263,7 +263,9 @@ const App = () => {
               redirectToLoginIfDenied
             >
               <RestaurantNotificationProvider
+                key={user?.id || "sem-usuario"}
                 empresaId={Number(user?.empresaId || 0)}
+                usuarioId={user?.id ?? null}
               >
                 <Dashboard />
               </RestaurantNotificationProvider>
@@ -282,7 +284,8 @@ const App = () => {
               redirectToLoginIfDenied
             >
               <RestaurantNotificationProvider
-                empresaId={Number(user?.empresaId || 0)} alertarNovosPedidos={false}
+                key={user?.id || "sem-usuario"}
+                empresaId={Number(user?.empresaId || 0)} usuarioId={user?.id ?? null} alertarNovosPedidos={false}
               >
                 <DashboardTV key={user?.empresaId} />
               </RestaurantNotificationProvider>

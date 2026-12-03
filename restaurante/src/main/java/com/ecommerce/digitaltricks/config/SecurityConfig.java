@@ -69,6 +69,8 @@ public class SecurityConfig {
                         // PÚBLICO NOVO POR SLUG
                         // =========================
                         .requestMatchers("/api/public/restaurantes/*/carrinho/**").permitAll()
+                        // Cliente na mesa (QR Code): chamar o garçom e pedir a conta, sem login.
+                        .requestMatchers(HttpMethod.POST, "/api/public/restaurantes/*/mesas/*/chamar-garcom", "/api/public/restaurantes/*/mesas/*/pedir-conta").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/restaurantes/**").permitAll()
 
                         // =========================

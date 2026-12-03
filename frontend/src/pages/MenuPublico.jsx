@@ -510,6 +510,7 @@ const MenuPublico = () => {
         restaurante={restauranteView}
         endereco={null}
         numeroMesa={searchParams.get("mesa") || numeroMesa}
+        slug={slug}
       />
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">

@@ -22,6 +22,12 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long>, org.sprin
     Page<Pedido> findByEmpresaIdAndStatusInOrderByDataDesc(Long empresaId, java.util.Collection<StatusPedido> finais, Pageable pageable);
 
     List<Pedido> findByAgendamentoNotificadoFalseAndAgendadoParaLessThanEqualAndStatus(java.time.Instant limite, StatusPedido status);
+    /** Pedidos de uma mesa feitos a partir de um horário (comanda da mesa). */
+    List<Pedido> findByEmpresaIdAndNumeroMesaAndDataGreaterThanEqualOrderByDataAsc(Long empresaId, Integer numeroMesa, java.time.LocalDateTime desde);
+    /** Mesas com pedido recente (para abrir a comanda sozinha). */
+    @org.springframework.data.jpa.repository.Query("select distinct p.numeroMesa from Pedido p where p.empresa.id = :empresaId and p.numeroMesa is not null and p.data >= :desde")
+    List<Integer> mesasComPedidoDesde(@org.springframework.data.repository.query.Param("empresaId") Long empresaId,
+                                      @org.springframework.data.repository.query.Param("desde") java.time.LocalDateTime desde);
     /** Pedidos recebidos e ainda sem aceite, que já apareceram para a equipe e ainda não geraram aviso de atraso. */
     @org.springframework.data.jpa.repository.Query("""
         select p from Pedido p where p.status = :status and p.alertaAceiteEm is null

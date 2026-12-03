@@ -10,11 +10,13 @@ export const PREFERENCIAS_PADRAO = Object.freeze({
   pedidos: true,      // novos pedidos
   pagamentos: true,   // problemas de pagamento que pedem ação
   atendimento: true,  // cliente pede atendente ou escreve numa conversa com a equipe
+  mesas: true,        // mesa chama o garçom ou pede a conta
 });
 
 export const CATEGORIAS = [
   { chave: "pedidos", rotulo: "Pedidos", descricao: "Pedido novo e pedido parado esperando aceite." },
   { chave: "pagamentos", rotulo: "Problemas de pagamento", descricao: "Estorno, pagamento duplicado ou pago depois de cancelado." },
+  { chave: "mesas", rotulo: "Mesas", descricao: "Cliente chama o garçom ou pede a conta pelo celular." },
   { chave: "atendimento", rotulo: "Atendimento no WhatsApp", descricao: "Cliente pede atendente ou responde numa conversa com a equipe." },
 ];
 
@@ -24,8 +26,13 @@ const ALERTAS_PAGAMENTO = {
   PAGAMENTO_EM_PEDIDO_CANCELADO: id => `O pedido #${id} estava cancelado e foi pago. Reembolse no Mercado Pago.`,
 };
 
-const chaveHistorico = empresaId => `geste_notificacoes_${empresaId}`;
-const CHAVE_PREFERENCIAS = "geste_notificacoes_preferencias";
+/** Usuário do painel logado neste navegador (cada pessoa tem o seu histórico e as suas preferências). */
+export function usuarioAtualId() {
+  try { return JSON.parse(localStorage.getItem("user") || "null")?.id ?? null; } catch { return null; }
+}
+const chaveHistorico = (empresaId, usuarioId) => `geste_notificacoes_${empresaId}_u${usuarioId}`;
+const CHAVE_PREFERENCIAS_ANTIGA = "geste_notificacoes_preferencias";
+const chavePreferencias = usuarioId => `${CHAVE_PREFERENCIAS_ANTIGA}_u${usuarioId}`;
 
 function lerJson(chave) {
   try { return JSON.parse(localStorage.getItem(chave) || "null"); } catch { return null; }
@@ -56,29 +63,51 @@ export function avisoDeAtendimento(evento, agora = new Date()) {
   return null;
 }
 
+const FORMAS_MESA = { CARTAO: "cartão", DINHEIRO: "dinheiro", PIX: "PIX" };
+
+/** Aviso do canal de mesas, ou null quando o evento só atualiza a tela de Mesas. */
+export function avisoDeMesa(evento, agora = new Date()) {
+  const mesa = evento?.numeroMesa;
+  if (!mesa) return null;
+  const base = { secao: "mesas", categoria: "mesas", numeroMesa: mesa, recebidaEm: agora.toISOString(), lida: false };
+  if (evento.tipo === "MESA_GARCOM")
+    return { ...base, id: `mesa-${mesa}-garcom-${agora.getTime()}`, titulo: `Mesa ${mesa} chamou o garçom`, mensagem: "O cliente está esperando atendimento na mesa.", alerta: true };
+  if (evento.tipo === "MESA_CONTA")
+    return { ...base, id: `mesa-${mesa}-conta-${agora.getTime()}`, titulo: `Mesa ${mesa} pediu a conta`, mensagem: `Vai pagar com ${FORMAS_MESA[evento.formaPagamento] || "a forma escolhida no celular"}.`, alerta: true };
+  return null;
+}
+
 /** Junta um aviso novo ao histórico: mais recente primeiro, sem repetir e com limite. */
 export function adicionarAoHistorico(lista, aviso, limite = LIMITE_HISTORICO) {
   if (!aviso || lista.some(n => n.id === aviso.id)) return lista;
   return [aviso, ...lista].slice(0, limite);
 }
 
-export function carregarHistorico(empresaId) {
-  const lista = lerJson(chaveHistorico(empresaId));
+export function carregarHistorico(empresaId, usuarioId = usuarioAtualId()) {
+  if (!empresaId || usuarioId == null) return [];
+  const lista = lerJson(chaveHistorico(empresaId, usuarioId));
   return Array.isArray(lista) ? lista.slice(0, LIMITE_HISTORICO) : [];
 }
 
-export function salvarHistorico(empresaId, lista) {
-  try { localStorage.setItem(chaveHistorico(empresaId), JSON.stringify(lista.slice(0, LIMITE_HISTORICO))); } catch { /* armazenamento cheio ou bloqueado */ }
+/** Apaga o histórico antigo, que era um só por restaurante e misturava os usuários do navegador. */
+export function limparHistoricoCompartilhado(empresaId) {
+  try { localStorage.removeItem(`geste_notificacoes_${empresaId}`); } catch { /* sem armazenamento */ }
 }
 
-export function carregarPreferencias() {
-  const salvas = lerJson(CHAVE_PREFERENCIAS);
+export function salvarHistorico(empresaId, lista, usuarioId = usuarioAtualId()) {
+  if (!empresaId || usuarioId == null) return;
+  try { localStorage.setItem(chaveHistorico(empresaId, usuarioId), JSON.stringify(lista.slice(0, LIMITE_HISTORICO))); } catch { /* armazenamento cheio ou bloqueado */ }
+}
+
+export function carregarPreferencias(usuarioId = usuarioAtualId()) {
+  // Sem preferência própria, aproveita a antiga deste aparelho (não tem dado pessoal).
+  const salvas = (usuarioId != null && lerJson(chavePreferencias(usuarioId))) || lerJson(CHAVE_PREFERENCIAS_ANTIGA);
   return { ...PREFERENCIAS_PADRAO, ...(salvas && typeof salvas === "object" ? salvas : {}) };
 }
 
-export function salvarPreferencias(preferencias) {
+export function salvarPreferencias(preferencias, usuarioId = usuarioAtualId()) {
   const completas = { ...PREFERENCIAS_PADRAO, ...preferencias };
-  try { localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(completas)); } catch { /* sem armazenamento: vale só nesta sessão */ }
+  try { localStorage.setItem(usuarioId != null ? chavePreferencias(usuarioId) : CHAVE_PREFERENCIAS_ANTIGA, JSON.stringify(completas)); } catch { /* sem armazenamento: vale só nesta sessão */ }
   window.dispatchEvent(new CustomEvent(EVENTO_PREFERENCIAS, { detail: completas }));
   return completas;
 }

@@ -22,7 +22,8 @@ Falta:
 
 - [x] **Pedido parado sem aceite** (03/12/2026): job a cada minuto avisa a equipe no sino quando um pedido fica em "Recebido" além do limite (padrão 5 min, configurável em Perfil → Notificações; 0 desliga). Conta a partir da entrada em "Recebido" e, nos agendados, de quando aparecem para a equipe. Um aviso por pedido (coluna `pedido.alerta_aceite_em`).
 - [ ] **Outros atrasos e estoque:** atraso no preparo ou na entrega (limite por etapa) e estoque baixo (depende do estoque das Etapas 04/05).
-- [ ] **Histórico no servidor:** hoje o histórico do sino fica em cada navegador; outro computador da equipe não vê os mesmos avisos lidos/não lidos.
+- [x] **Notificações por usuário** (03/12/2026): conexão em tempo real só com usuário do painel logado; histórico do sino e preferências guardados por usuário (outro usuário no mesmo navegador não vê nem marca os avisos do anterior); ao sair, a conexão fecha, os avisos abertos somem e eventos atrasados não tocam som.
+- [ ] **Histórico no servidor:** o histórico de cada usuário ainda fica no navegador; em outro computador ele começa vazio.
 - [ ] **Aviso com o painel fechado:** notificação push (service worker) para avisar mesmo sem nenhuma aba do painel aberta.
 - [ ] **Modelo de status na Meta:** o restaurante precisa criar e aprovar o modelo (texto mostrado na aba Notificações) para avisar clientes fora da janela de 24h.
 - [ ] **E-mail aos clientes:** depende do SMTP configurado na produção; sem ele, os envios falham em silêncio (só no log).
@@ -52,7 +53,8 @@ Falta:
 
 - [ ] **Planos e cobrança:** não há cobrança implementada. O site mostra "plano anual com 20% de desconto" e limites de pedidos por mês que o sistema não aplica. Definir o canal e o horário do suporte prometido nos planos (Etapa 07).
 - [ ] **WhatsApp, próximos passos:** status de entrega das mensagens; aviso de loja fechada e conversa travada; avisos de status do pedido (ver item 2); mídia e botões; provedor de tecnologia da Meta.
-- [ ] **Pedido na mesa:** não existem fechar a conta, chamar o garçom nem comanda que junte vários pedidos da mesma mesa. A lista de mesas do QR Code fica só no navegador de quem gerou.
+- [x] **Pedido na mesa — conta e garçom** (03/12/2026): mesas cadastradas no servidor (tela Mesas e QR Code; lista antiga do navegador migra sozinha); comanda por mesa que junta os pedidos até a conta ser fechada; no cardápio da mesa o cliente chama o garçom, vê a conta (total, já pago pelo celular, a pagar) e pede a conta escolhendo cartão, dinheiro ou PIX; no painel, tela Mesas com situação de cada mesa, aviso no sino e contador no menu, atender chamado e fechar a conta (pedidos a pagar no local ficam pagos). Fechar conta: dono ou gerente. Migração `20261204_mesas_comandas.sql`.
+- [ ] **Mesa, próximos passos:** dividir a conta entre pessoas; transferir pedidos entre mesas; folha de QR Codes para imprimir todas as mesas de uma vez; no checkout pela mesa, deixar só "Na mesa" (hoje usa "Retirar no local" com a mesa preenchida); permitir que o atendente feche a conta, se o dono quiser.
 - [ ] **Qualidade do código:** o lint aponta regras antigas (prop-types ausentes e dependências de hooks); corrigir com cuidado, porque mexer nas dependências pode mudar o comportamento das telas.
 
 ---

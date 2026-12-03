@@ -9,12 +9,12 @@ import {
   Star,
   Clock,
   ChevronDown,
-  QrCode,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import DeliveryAddressCard from "./DeliveryAddressCard";
 import RestaurantHoursCard from "./RestaurantHoursCard";
 import FidelidadeCard from "./FidelidadeCard";
+import MesaAcoes from "./MesaAcoes";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("pt-BR", {
@@ -87,6 +87,7 @@ export default function RestaurantHero({
   restaurante,
   endereco,
   numeroMesa = null,
+  slug = null,
   fidelidadePontos = 0,
   onAbrirFidelidade,
   onTrocarEndereco,
@@ -275,17 +276,9 @@ export default function RestaurantHero({
               <FidelidadeCard pontos={fidelidadePontos} onAbrirFidelidade={onAbrirFidelidade} />
             )}
             <div className="flex-1 border-t border-zinc-100 pt-4">
-              {numeroMesa ? (
-                // Cliente chegou pelo QR Code da mesa: não há endereço para escolher.
-                <div className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white">
-                    <QrCode className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink">Você está na mesa {numeroMesa}</p>
-                    <p className="text-xs text-zinc-600">Escolha os itens e faça o pedido por aqui. Ele vai direto para a cozinha.</p>
-                  </div>
-                </div>
+              {numeroMesa && slug ? (
+                // Cliente chegou pelo QR Code da mesa: sem endereço; chama o garçom e pede a conta por aqui.
+                <MesaAcoes slug={slug} numero={numeroMesa} />
               ) : (
                 <DeliveryAddressCard
                   endereco={endereco}

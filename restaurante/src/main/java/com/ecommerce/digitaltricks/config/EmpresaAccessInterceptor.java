@@ -35,8 +35,9 @@ public class EmpresaAccessInterceptor implements HandlerInterceptor {
         String username = request.getUserPrincipal() == null ? null : request.getUserPrincipal().getName();
         Long empresaId = Long.valueOf(valor);
         boolean leitura = "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod());
-        // Atendimento (WhatsApp) é feito também por atendentes: o controller confere o papel.
-        if (leitura || resto.endsWith("/localizacao") || resto.endsWith("/concluir-entrega") || resto.startsWith("/atendimento/")) access.exigirVinculo(username, empresaId);
+        // Atendimento (WhatsApp) e chamados das mesas são feitos também por atendentes: o controller confere o papel.
+        if (leitura || resto.endsWith("/localizacao") || resto.endsWith("/concluir-entrega") || resto.startsWith("/atendimento/")
+                || (resto.startsWith("/mesas/") && resto.endsWith("/atender-chamado"))) access.exigirVinculo(username, empresaId);
         else access.exigirGestao(username, empresaId);
         return true;
     }

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.regex.Pattern;
 @Component
 public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
-    private static final Pattern TOPIC = Pattern.compile("^/topic/empresas/(\\d+)/(pedidos|atendimento)$");
+    private static final Pattern TOPIC = Pattern.compile("^/topic/empresas/(\\d+)/(pedidos|atendimento|mesas)$");
     private final JwtUtil jwtUtil;
     private final UserDetailsService users;
     private final EmpresaAccessService access;
