@@ -1,15 +1,11 @@
+import { Workspace, PageHeading, Metrics, SectionNav } from "./DashboardUI";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
-﻿import { useEffect, useMemo, useState, useCallback } from "react";
-import { motion } from "framer-motion";
-import { Star, Trophy, Target, Settings, RefreshCw, Save, Plus, Trash2, Award, Users, Gift, ToggleLeft, ToggleRight, Package, Percent, DollarSign, Calendar, Edit, Check, X } from "lucide-react";
+import { useEffect, useMemo, useState, useCallback } from "react";
+
+import { Star, Settings, RefreshCw, Save, Plus, Trash2, Award, Gift, ToggleLeft, ToggleRight, Package, Percent, DollarSign, Calendar, Edit, Check, X } from "lucide-react";
 
 const API_URL = API_BASE_URL || "";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
-};
 
 const initialLevels = [
   { id: 1, nome: "Bronze", minPontos: 0, cor: "#f97316", descricao: "Cliente inicial", recompensaId: null },
@@ -60,6 +56,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
     dataInicio: "",
     dataFim: ""
   });
+  const [formRecompensaAberto, setFormRecompensaAberto] = useState(false);
   const [abaAtiva, setAbaAtiva] = useState("config"); // "config" ou "recompensas"
   const [produtos, setProdutos] = useState([]);
   const [carregandoProdutos, setCarregandoProdutos] = useState(false);
@@ -155,10 +152,6 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       return;
     }
     setLevels(levels.filter(l => l.id !== id));
-  };
-
-  const atualizarLevel = (id, campo, valor) => {
-    setLevels(levels.map(l => l.id === id ? { ...l, [campo]: valor } : l));
   };
 
   const selecionarCorNovoNivel = (cor) => {
@@ -310,6 +303,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       });
       setEditingRecompensa(null);
       setMensagem(editingRecompensa ? "Recompensa atualizada!" : "Recompensa criada!");
+      setFormRecompensaAberto(false);
     } catch (err) {
       setErro("Erro ao salvar recompensa: " + err.message);
     } finally {
@@ -377,6 +371,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
   };
 
   const editarRecompensa = (recompensa) => {
+    setFormRecompensaAberto(true);
     setEditingRecompensa(recompensa);
     setNovaRecompensa({
       nome: recompensa.nome,
@@ -395,6 +390,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
   };
 
   const cancelarEdicao = () => {
+    setFormRecompensaAberto(false);
     setEditingRecompensa(null);
     setNovaRecompensa({
       nome: "",
@@ -569,57 +565,11 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
   }
 
   return (
-    <motion.div variants={fadeUp} initial="hidden" animate="show" className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className={`grid h-12 w-12 place-items-center rounded-2xl ${isDark ? "bg-amber-500/20" : "bg-amber-100"}`}>
-            <Trophy className={`h-6 w-6 ${isDark ? "text-amber-300" : "text-amber-600"}`} />
-          </div>
-          <div>
-            <h2 className={`text-xl font-black ${isDark ? "text-white" : "text-zinc-900"}`}>
-              Programa de Fidelidade
-            </h2>
-            <p className={`text-sm ${isDark ? "text-white/60" : "text-zinc-500"}`}>
-              Configure pontos, niveis e recompensas
-            </p>
-          </div>
-        </div>
-
-        {abaAtiva === "recompensas" && (
-          <button
-            onClick={salvarRecompensa}
-            disabled={salvandoRecompensa}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-brand-600 hover:bg-brand-500 px-4 py-3 font-bold text-white transition hover:shadow-[0_8px_25px_rgba(124,92,255,0.3)] disabled:opacity-50"
-          >
-            {salvandoRecompensa ? <RefreshCw className="h-4 w-4 animate-spin" /> : (editingRecompensa ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />)}
-            {salvandoRecompensa ? "Salvando..." : (editingRecompensa ? "Atualizar Recompensa" : "Nova Recompensa")}
-          </button>
-        )}
-      </div>
-
-      {/* Tabs */}
-      <div className={`flex gap-2 border-b ${isDark ? "border-white/10" : "border-zinc-200"}`}>
-        <button
-          onClick={() => setAbaAtiva("config")}
-          className={`px-4 py-2 text-sm font-bold transition ${abaAtiva === "config" ? (isDark ? "text-brand-300 border-b-2 border-brand-300" : "text-brand-700 border-b-2 border-brand-600") : (isDark ? "text-white/50 hover:text-white/80" : "text-zinc-500 hover:text-zinc-700")}`}
-        >
-          <div className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            Configuração
-          </div>
-        </button>
-        <button
-          onClick={() => setAbaAtiva("recompensas")}
-          className={`px-4 py-2 text-sm font-bold transition ${abaAtiva === "recompensas" ? (isDark ? "text-brand-300 border-b-2 border-brand-300" : "text-brand-700 border-b-2 border-brand-600") : (isDark ? "text-white/50 hover:text-white/80" : "text-zinc-500 hover:text-zinc-700")}`}
-        >
-          <div className="flex items-center gap-2">
-            <Gift className="h-4 w-4" />
-            Recompensas
-          </div>
-        </button>
-      </div>
-
+    <Workspace isDark={isDark} className="dw-loyalty">
+      <PageHeading title="Fidelidade" description="Dê motivos para o cliente voltar: pontos a cada compra e recompensas que fazem sentido."
+        actions={abaAtiva === "recompensas" ? <button className="dw-button dw-button-primary" onClick={()=>{cancelarEdicao();setFormRecompensaAberto(true);}}><Plus className="h-4 w-4"/>Nova recompensa</button> : <button className="dw-button dw-button-primary" onClick={salvarConfig} disabled={salvando}><Save className="h-4 w-4"/>{salvando ? "Salvando…" : "Salvar configuração"}</button>} />
+      <Metrics items={[{label:"Clientes no programa",value:stats.totalClientes},{label:"Pontos distribuídos",value:stats.pontosDistribuidos},{label:"Resgates",value:stats.recompensasResgatadas},{label:"Clientes ativos",value:stats.clientesAtivos}]} />
+      <SectionNav label="Configurações de fidelidade" value={abaAtiva} onChange={setAbaAtiva} items={[{value:"config",label:"Pontos e regras"},{value:"niveis",label:"Níveis",count:levels.length},{value:"recompensas",label:"Recompensas"}]} />
       {/* Mensagens */}
       {mensagem && (
         <div className={`rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 ${isDark ? "text-emerald-300" : "text-emerald-700"}`}>
@@ -632,74 +582,19 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
         </div>
       )}
 
-      {abaAtiva === "config" ? (
+      {abaAtiva !== "recompensas" ? (
         <>
           {/* Conteudo da aba Configuracao */}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div className={`rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
-          <div className="flex items-center gap-2">
-            <Users className={`h-4 w-4 ${isDark ? "text-blue-400" : "text-blue-500"}`} />
-            <span className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Clientes</span>
-          </div>
-          <p className={`mt-2 text-2xl font-black ${isDark ? "text-white" : "text-zinc-900"}`}>
-            {stats.totalClientes}
-          </p>
-          <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>Total no programa</p>
-        </div>
-
-        <div className={`rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
-          <div className="flex items-center gap-2">
-            <Star className={`h-4 w-4 ${isDark ? "text-amber-400" : "text-amber-500"}`} />
-            <span className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Pontos</span>
-          </div>
-          <p className={`mt-2 text-2xl font-black ${isDark ? "text-white" : "text-zinc-900"}`}>
-            {stats.pontosDistribuidos}
-          </p>
-          <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>Distribuidos</p>
-        </div>
-
-        <div className={`rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
-          <div className="flex items-center gap-2">
-            <Gift className={`h-4 w-4 ${isDark ? "text-brand-400" : "text-brand-500"}`} />
-            <span className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Recompensas</span>
-          </div>
-          <p className={`mt-2 text-2xl font-black ${isDark ? "text-white" : "text-zinc-900"}`}>
-            {stats.recompensasResgatadas}
-          </p>
-          <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>Resgatadas</p>
-        </div>
-
-        <div className={`rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
-          <div className="flex items-center gap-2">
-            <Target className={`h-4 w-4 ${isDark ? "text-green-400" : "text-green-500"}`} />
-            <span className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Ativos</span>
-          </div>
-          <p className={`mt-2 text-2xl font-black ${isDark ? "text-white" : "text-zinc-900"}`}>
-            {stats.clientesAtivos}
-          </p>
-          <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>Clientes ativos</p>
-        </div>
-      </div>
-
+      <div hidden={abaAtiva !== "config"}>
       {/* Configuracao Geral */}
-      <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
+      <div className={`rounded-2xl border p-4 sm:p-5 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
         <h3 className={`mb-4 flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
           <Settings className="h-5 w-5" />
           Configuração geral
         </h3>
 
-        <div className={`mb-5 rounded-2xl border p-4 ${isDark ? "border-amber-500/20 bg-amber-500/10" : "border-amber-200 bg-amber-50"}`}>
-          <p className={`text-sm font-semibold ${isDark ? "text-amber-200" : "text-amber-800"}`}>
-            Tutorial rápido
-          </p>
-          <p className={`mt-2 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
-            Ative o programa, defina quantos pontos o cliente ganha e personalize a mensagem inicial.
-            Depois ajuste os niveis logo abaixo e salve tudo nesta mesma tela.
-          </p>
-        </div>
-
+        <p className="dw-muted mb-5">Escolha como os pontos são acumulados. As mudanças entram em vigor ao salvar a configuração.</p>
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-4">
             <div>
@@ -707,7 +602,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 Programa ativo
               </label>
               <button
-                onClick={() => setConfig({...config, ativo: !config.ativo})}
+                role="switch" aria-checked={config.ativo} aria-label="Programa de fidelidade ativo" onClick={() => setConfig({...config, ativo: !config.ativo})}
                 className="flex items-center gap-3"
               >
                 {config.ativo ? (
@@ -729,11 +624,11 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 type="number"
                 min="0"
                 max="100"
-                value={config.pontosPorPedido}
+                aria-label="Pontos por pedido" value={config.pontosPorPedido}
                 onChange={(e) => setConfig({...config, pontosPorPedido: parseInt(e.target.value) || 0})}
                 className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
               />
-              <p className={`mt-1 text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+              <p className={`mt-1 text-sm ${isDark ? "text-white/50" : "text-zinc-500"}`}>
                 Pontos concedidos a cada pedido finalizado
               </p>
             </div>
@@ -752,7 +647,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 onChange={(e) => setConfig({...config, pontosPorValor: parseInt(e.target.value) || 0})}
                 className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
               />
-              <p className={`mt-1 text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+              <p className={`mt-1 text-sm ${isDark ? "text-white/50" : "text-zinc-500"}`}>
                 Pontos a cada R$1 gasto (0 = desativado)
               </p>
             </div>
@@ -762,7 +657,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 Mensagem de boas-vindas
               </label>
               <textarea
-                value={config.mensagemBoasVindas}
+                aria-label="Mensagem de boas-vindas" value={config.mensagemBoasVindas}
                 onChange={(e) => setConfig({...config, mensagemBoasVindas: e.target.value})}
                 rows="2"
                 className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
@@ -772,50 +667,25 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
         </div>
       </div>
 
+      </div>
+      <div hidden={abaAtiva !== "niveis"}>
       {/* Niveis de Fidelidade */}
-      <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
+      <div className={`rounded-2xl border p-4 sm:p-5 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h3 className={`flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
             <Award className="h-5 w-5" />
             Níveis de fidelidade
           </h3>
-          <button
-            onClick={salvarConfig}
-            disabled={salvando}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-brand-600 hover:bg-brand-500 px-4 py-3 font-bold text-white transition hover:shadow-[0_8px_25px_rgba(124,92,255,0.3)] disabled:opacity-50 md:self-start"
-          >
-            {salvando ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {salvando ? "Salvando..." : "Salvar configuração"}
-          </button>
+
         </div>
 
-        <div className="mb-5 grid gap-3 md:grid-cols-3">
-          <div className={`rounded-2xl border p-4 ${isDark ? "border-blue-500/20 bg-blue-500/10" : "border-blue-200 bg-blue-50"}`}>
-            <p className={`text-sm font-semibold ${isDark ? "text-blue-200" : "text-blue-800"}`}>1. Crie o nível</p>
-            <p className={`mt-1 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
-              Escolha nome, pontuacao minima, cor e uma descricao curta para identificar a faixa.
-            </p>
-          </div>
-          <div className={`rounded-2xl border p-4 ${isDark ? "border-brand-500/20 bg-brand-500/10" : "border-brand-200 bg-brand-50"}`}>
-            <p className={`text-sm font-semibold ${isDark ? "text-brand-200" : "text-brand-800"}`}>2. Ligue a recompensa</p>
-            <p className={`mt-1 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
-              Use o icone de presente para associar uma recompensa especifica a cada nivel.
-            </p>
-          </div>
-          <div className={`rounded-2xl border p-4 ${isDark ? "border-emerald-500/20 bg-emerald-500/10" : "border-emerald-200 bg-emerald-50"}`}>
-            <p className={`text-sm font-semibold ${isDark ? "text-emerald-200" : "text-emerald-800"}`}>3. Salve no final</p>
-            <p className={`mt-1 text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
-              Quando concluir as alteracoes, clique em salvar para persistir a configuracao dos niveis.
-            </p>
-          </div>
-        </div>
-
+        <p className="dw-muted mb-5">Defina a pontuação mínima de cada nível e associe uma recompensa. Salve a configuração após ajustar os níveis.</p>
         <div className="mb-6 space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <input
               type="text"
               placeholder="Nome do nível"
-              value={novoLevel.nome}
+              aria-label="Nome" value={novoLevel.nome}
               onChange={(e) => setNovoLevel({...novoLevel, nome: e.target.value})}
               className={`rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
             />
@@ -823,7 +693,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
               type="number"
               min="0"
               placeholder="Pontos minimos"
-              value={novoLevel.minPontos}
+              aria-label="Pontuação mínima" value={novoLevel.minPontos}
               onChange={(e) => setNovoLevel({...novoLevel, minPontos: parseInt(e.target.value) || 0})}
               className={`rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
             />
@@ -839,14 +709,14 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 />
                 <span>Selecionar cor</span>
               </span>
-              <span className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+              <span className={`text-sm ${isDark ? "text-white/50" : "text-zinc-500"}`}>
                 {levelColorOptions.find((option) => option.valor === novoLevel.cor)?.nome || "Padrao"}
               </span>
             </button>
             <input
               type="text"
               placeholder="Descrição"
-              value={novoLevel.descricao}
+              aria-label="Descrição" value={novoLevel.descricao}
               onChange={(e) => setNovoLevel({...novoLevel, descricao: e.target.value})}
               className={`rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
             />
@@ -884,7 +754,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                   <p className={`text-sm font-semibold ${isDark ? "text-white/80" : "text-zinc-700"}`}>
                     {level.descricao}
                   </p>
-                  <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+                  <p className={`text-sm ${isDark ? "text-white/50" : "text-zinc-500"}`}>
                     Recompensa: {(() => {
                       if (!level.recompensaId) return "Nenhuma";
                       const recompensaAssociada = recompensas.find((r) => r.id === level.recompensaId);
@@ -895,13 +765,13 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
 
                 <button
                   onClick={() => setLevelEditandoRecompensas(level)}
-                  className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                  className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
                 >
                   <Gift className="h-4 w-4 text-blue-500" />
                 </button>
                 <button
                   onClick={() => removerLevel(level.id)}
-                  className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                  className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
                 >
                   <Trash2 className="h-4 w-4 text-red-500" />
                 </button>
@@ -924,7 +794,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
               <button
                 type="button"
                 onClick={() => setColorPickerOpen(false)}
-                className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -960,7 +830,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
       {/* Modal para Associar Recompensas ao Nivel */}
       {levelEditandoRecompensas && (
         <div className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center ${isDark ? "" : ""}`}>
-          <div className={`relative rounded-2xl border p-6 max-w-lg w-full mx-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
+          <div className={`relative rounded-2xl border p-4 sm:p-5 max-w-lg w-full mx-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
             <div className="flex items-center justify-between mb-4">
               <h3 className={`text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
                 <Gift className="inline h-5 w-5 mr-2" />
@@ -968,7 +838,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
               </h3>
               <button
                 onClick={() => setLevelEditandoRecompensas(null)}
-                className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -993,8 +863,8 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 <p className={`text-sm ${isDark ? "text-white/70" : "text-zinc-700"}`}>
                   Nenhuma recompensa configurada
                 </p>
-                <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
-                  Crie recompensas primeiro na aba "Recompensas"
+                <p className={`text-sm ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+                  Crie recompensas primeiro na aba “Recompensas”
                 </p>
               </div>
             ) : (
@@ -1019,7 +889,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                         <p className={`text-sm font-semibold ${levelEditandoRecompensas.recompensaId === recompensa.id ? (isDark ? "text-blue-300" : "text-blue-700") : (isDark ? "text-white" : "text-zinc-900")}`}>
                           {recompensa.nome}
                         </p>
-                        <p className={`text-xs ${levelEditandoRecompensas.recompensaId === recompensa.id ? (isDark ? "text-blue-300/80" : "text-blue-600") : (isDark ? "text-white/50" : "text-zinc-500")}`}>
+                        <p className={`text-sm ${levelEditandoRecompensas.recompensaId === recompensa.id ? (isDark ? "text-blue-300/80" : "text-blue-600") : (isDark ? "text-white/50" : "text-zinc-500")}`}>
                           {recompensa.tipo === "DESCONTO_PERCENTUAL" && `${recompensa.descontoPercentual}% de desconto`}
                           {recompensa.tipo === "DESCONTO_VALOR_FIXO" && `R$ ${recompensa.descontoValorFixo} de desconto`}
                           {recompensa.tipo === "PRODUTO_GRATIS" && `Produto gratis`}
@@ -1027,7 +897,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs ${levelEditandoRecompensas.recompensaId === recompensa.id ? (isDark ? "text-blue-300" : "text-blue-600") : (isDark ? "text-white/60" : "text-zinc-500")}`}>
+                      <span className={`text-sm ${levelEditandoRecompensas.recompensaId === recompensa.id ? (isDark ? "text-blue-300" : "text-blue-600") : (isDark ? "text-white/60" : "text-zinc-500")}`}>
                         {recompensa.valorPontos} pontos
                       </span>
                     </div>
@@ -1063,77 +933,13 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
         </div>
       )}
 
-      {/* Visualizacao para Cliente */}
-      <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
-        <h3 className={`mb-4 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
-          Visualizacao do Cliente
-        </h3>
-        <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-zinc-50"}`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Exemplo: Cliente Joao</p>
-              <p className={`text-sm ${isDark ? "text-white/60" : "text-zinc-500"}`}>
-                8 pontos acumulados • Nivel: Prata
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-24 rounded-full bg-zinc-700">
-                <div className="h-full w-3/4 rounded-full bg-brand-500"></div>
-              </div>
-              <span className={`text-xs ${isDark ? "text-white/60" : "text-zinc-500"}`}>75%</span>
-            </div>
-          </div>
-          <p className={`mt-4 text-sm ${isDark ? "text-white/70" : "text-zinc-600"}`}>
-            Os clientes verao seus pontos e progresso no modal de fidelidade.
-            Use as configuracoes acima para personalizar a experiencia.
-          </p>
-
-          {/* Recompensas do nivel Prata */}
-          <div className={`mt-4 ${isDark ? "" : ""}`}>
-            <p className={`text-sm font-semibold mb-2 ${isDark ? "text-white/80" : "text-zinc-700"}`}>
-              Recompensas disponiveis no nivel Prata:
-            </p>
-            {(() => {
-              const nivelPrata = levels.find(l => l.nome === "Prata");
-              if (!nivelPrata || !nivelPrata.recompensaId) {
-                return (
-                  <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
-                    Nenhuma recompensa associada a este nivel ainda.
-                  </p>
-                );
-              }
-
-              const recompensaPrata = recompensas.find(r => r.id === nivelPrata.recompensaId);
-              if (!recompensaPrata) {
-                return (
-                  <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
-                    Recompensa associada nao encontrada.
-                  </p>
-                );
-              }
-
-              return (
-                <div className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${isDark ? "border-white/10" : "border-zinc-200"}`}>
-                  <Gift className={`h-4 w-4 ${isDark ? "text-blue-400" : "text-blue-500"}`} />
-                  <div className="flex-1">
-                    <p className={`text-xs font-semibold ${isDark ? "text-white" : "text-zinc-900"}`}>{recompensaPrata.nome}</p>
-                    <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
-                      {recompensaPrata.valorPontos} pontos • {recompensaPrata.tipo === "DESCONTO_PERCENTUAL" && `${recompensaPrata.descontoPercentual}%`}
-                      {recompensaPrata.tipo === "DESCONTO_VALOR_FIXO" && `R$ ${recompensaPrata.descontoValorFixo}`}
-                      {recompensaPrata.tipo === "PRODUTO_GRATIS" && "Produto gratis"}
-                    </p>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
       </div>
         </>
       ) : (
         <>
           {/* Conteudo da aba Recompensas */}
-          <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
+          {formRecompensaAberto && (
+          <div className={`rounded-2xl border p-4 sm:p-5 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
             <h3 className={`mb-4 flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
               {editingRecompensa ? <Edit className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
               {editingRecompensa ? "Editar Recompensa" : "Nova Recompensa"}
@@ -1158,7 +964,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 <input
                   type="text"
                   placeholder="Ex: 10% de desconto"
-                  value={novaRecompensa.nome}
+                  aria-label="Nome" value={novaRecompensa.nome}
                   onChange={(e) => setNovaRecompensa({...novaRecompensa, nome: e.target.value})}
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
                 />
@@ -1169,7 +975,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                   Tipo *
                 </label>
                 <select
-                  value={novaRecompensa.tipo}
+                  aria-label="Tipo de recompensa" value={novaRecompensa.tipo}
                   onChange={(e) => setNovaRecompensa({...novaRecompensa, tipo: e.target.value})}
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
                 >
@@ -1186,7 +992,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 <input
                   type="number"
                   min="1"
-                  value={novaRecompensa.valorPontos}
+                  aria-label="Pontos para resgate" value={novaRecompensa.valorPontos}
                   onChange={(e) => setNovaRecompensa({...novaRecompensa, valorPontos: parseInt(e.target.value) || 1})}
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
                 />
@@ -1256,7 +1062,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                           onChange={(e) => setNovaRecompensa({...novaRecompensa, produtoId: e.target.value ? parseInt(e.target.value) : null})}
                           className={`w-full bg-transparent ${isDark ? "text-white placeholder-white/30" : "text-zinc-900 placeholder-zinc-400"}`}
                         />
-                        <p className={`text-xs ${isDark ? "text-amber-300/70" : "text-amber-600"}`}>
+                        <p className={`text-sm ${isDark ? "text-amber-300/70" : "text-amber-600"}`}>
                           Nenhum produto encontrado. Insira o ID manualmente.
                         </p>
                       </div>
@@ -1275,7 +1081,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                       ))}
                     </select>
                   )}
-                  <p className={`mt-1 text-xs ${isDark ? "text-white/50" : "text-zinc-500"}`}>
+                  <p className={`mt-1 text-sm ${isDark ? "text-white/50" : "text-zinc-500"}`}>
                     Produto que sera dado como brinde ao cliente
                   </p>
                 </div>
@@ -1287,7 +1093,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 </label>
                 <textarea
                   placeholder="Descrição da recompensa"
-                  value={novaRecompensa.descricao}
+                  aria-label="Descrição" value={novaRecompensa.descricao}
                   onChange={(e) => setNovaRecompensa({...novaRecompensa, descricao: e.target.value})}
                   rows="2"
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
@@ -1301,7 +1107,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 <input
                   type="number"
                   min="0"
-                  value={novaRecompensa.estoque}
+                  aria-label="Estoque da recompensa" value={novaRecompensa.estoque}
                   onChange={(e) => setNovaRecompensa({...novaRecompensa, estoque: parseInt(e.target.value) || 0})}
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
                 />
@@ -1313,7 +1119,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 </label>
                 <input
                   type="datetime-local"
-                  value={novaRecompensa.dataInicio}
+                  aria-label="Início da validade" value={novaRecompensa.dataInicio}
                   onChange={(e) => handleDataChange("dataInicio", e.target.value)}
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
                 />
@@ -1325,7 +1131,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 </label>
                 <input
                   type="datetime-local"
-                  value={novaRecompensa.dataFim}
+                  aria-label="Fim da validade" value={novaRecompensa.dataFim}
                   onChange={(e) => handleDataChange("dataFim", e.target.value)}
                   className={`w-full rounded-xl border px-4 py-3 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white text-zinc-900"}`}
                 />
@@ -1354,10 +1160,12 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                 )}
               </div>
             </div>
+            <div className="flex flex-wrap gap-2 mt-5"><button className="dw-button dw-button-primary" onClick={salvarRecompensa} disabled={salvandoRecompensa}>{salvandoRecompensa ? "Salvando…" : editingRecompensa ? "Salvar recompensa" : "Criar recompensa"}</button><button className="dw-button" onClick={cancelarEdicao}>Voltar às recompensas</button></div>
           </div>
 
+          )}
           {/* Lista de Recompensas */}
-          <div className={`rounded-2xl border p-6 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
+          <div className={`rounded-2xl border p-4 sm:p-5 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
             <h3 className={`mb-4 flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
               <Gift className="h-5 w-5" />
               Recompensas Configuradas
@@ -1389,7 +1197,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                           <div>
                             <div className="flex items-center gap-2">
                               <p className={`font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>{recompensa.nome}</p>
-                              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${recompensa.ativo ? (isDark ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-700") : (isDark ? "bg-red-500/20 text-red-300" : "bg-red-100 text-red-700")}`}>
+                              <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${recompensa.ativo ? (isDark ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-700") : (isDark ? "bg-red-500/20 text-red-300" : "bg-red-100 text-red-700")}`}>
                                 {recompensa.ativo ? "Ativa" : "Inativa"}
                               </span>
                             </div>
@@ -1398,7 +1206,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                               {recompensa.tipo === "DESCONTO_VALOR_FIXO" && `R$ ${recompensa.descontoValorFixo} de desconto`}
                               {recompensa.tipo === "PRODUTO_GRATIS" && `Produto gratis (ID: ${recompensa.produtoId})`}
                             </p>
-                            <p className={`text-xs ${isDark ? "text-white/50" : "text-zinc-400"}`}>
+                            <p className={`text-sm ${isDark ? "text-white/50" : "text-zinc-400"}`}>
                               {recompensa.descricao}
                             </p>
                           </div>
@@ -1428,20 +1236,20 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => editarRecompensa(recompensa)}
-                          className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                          aria-label={`Editar ${recompensa.nome}`} onClick={() => editarRecompensa(recompensa)}
+                          className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
                         >
                           <Edit className="h-4 w-4 text-blue-500" />
                         </button>
                         <button
-                          onClick={() => toggleStatusRecompensa(recompensa.id, recompensa.ativo)}
-                          className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                          aria-label={`${recompensa.ativo ? "Pausar" : "Ativar"} ${recompensa.nome}`} onClick={() => toggleStatusRecompensa(recompensa.id, recompensa.ativo)}
+                          className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
                         >
                           {recompensa.ativo ? <X className="h-4 w-4 text-red-500" /> : <Check className="h-4 w-4 text-emerald-500" />}
                         </button>
                         <button
-                          onClick={() => excluirRecompensa(recompensa.id)}
-                          className={`rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
+                          aria-label={`Excluir ${recompensa.nome}`} onClick={() => excluirRecompensa(recompensa.id)}
+                          className={`min-h-11 min-w-11 grid place-items-center rounded-xl p-2 ${isDark ? "hover:bg-white/10" : "hover:bg-zinc-100"}`}
                         >
                           <Trash2 className="h-4 w-4 text-red-500" />
                         </button>
@@ -1454,7 +1262,7 @@ const GerenciarFidelidade = ({ empresaId, isDark = true }) => {
           </div>
         </>
       )}
-    </motion.div>
+    </Workspace>
   );
 };
 

@@ -1,3 +1,4 @@
+import { Workspace, PageHeading, Metrics } from "../DashboardUI";
 import { apiFetch as fetch } from "../../../context/http.js";
 import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
@@ -96,7 +97,7 @@ function Campo({ label, children, isDark = true, className = "" }) {
     <label className={cx("flex flex-col gap-2", className)}>
       <span
         className={cx(
-          "text-xs font-bold",
+          "text-sm font-bold",
           isDark ? "text-white/70" : "text-zinc-700"
         )}
       >
@@ -179,36 +180,6 @@ function Checkbox({ label, checked, onChange, isDark = true }) {
         {label}
       </span>
     </label>
-  );
-}
-
-function StatCard({ label, value, isDark = true }) {
-  return (
-    <div
-      className={cx(
-        "rounded-2xl border p-4",
-        isDark
-          ? "border-white/10 bg-white/5"
-          : "border-zinc-200 bg-zinc-50"
-      )}
-    >
-      <p
-        className={cx(
-          "text-[11px] font-extrabold uppercase tracking-[0.08em]",
-          isDark ? "text-white/45" : "text-zinc-500"
-        )}
-      >
-        {label}
-      </p>
-      <p
-        className={cx(
-          "mt-2 text-lg font-extrabold",
-          isDark ? "text-white" : "text-zinc-900"
-        )}
-      >
-        {value}
-      </p>
-    </div>
   );
 }
 
@@ -806,235 +777,19 @@ function CupomCard({
   const situacao = getCupomSituacao(cupom, isDark);
   const badges = getBadgesCupom(cupom);
 
-  return (
-    <div
-      className={cx(
-        "rounded-[26px] border p-5 transition-all",
-        isDark
-          ? "border-white/10 bg-white/5 hover:bg-white/[0.07]"
-          : "border-zinc-200 bg-white hover:shadow-md"
-      )}
-    >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-red-700">
-              {cupom.codigo}
-            </span>
-
-            <span
-              className={cx(
-                "inline-flex items-center rounded-full border px-3 py-1 text-xs font-extrabold",
-                situacao.tone
-              )}
-            >
-              {situacao.label}
-            </span>
-          </div>
-
-          <div className="mt-3">
-            <h3
-              className={cx(
-                "text-lg font-extrabold",
-                isDark ? "text-white" : "text-zinc-900"
-              )}
-            >
-              {cupom.nome || "Cupom sem nome"}
-            </h3>
-            <p
-              className={cx(
-                "mt-1 text-sm font-semibold",
-                isDark ? "text-white/80" : "text-zinc-700"
-              )}
-            >
-              {getResumoDesconto(cupom)}
-            </p>
-            <p
-              className={cx(
-                "mt-2 text-sm",
-                isDark ? "text-white/50" : "text-zinc-500"
-              )}
-            >
-              {cupom.descricao || "Sem descrição informada."}
-            </p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div
-              className={cx(
-                "rounded-2xl border px-4 py-3",
-                isDark
-                  ? "border-white/10 bg-white/5"
-                  : "border-zinc-200 bg-white/80"
-              )}
-            >
-              <p
-                className={cx(
-                  "text-[11px] font-extrabold uppercase tracking-wide",
-                  isDark ? "text-white/45" : "text-zinc-500"
-                )}
-              >
-                Vigência
-              </p>
-              <p
-                className={cx(
-                  "mt-1 text-sm font-semibold",
-                  isDark ? "text-white/85" : "text-zinc-800"
-                )}
-              >
-                {getResumoVigencia(cupom)}
-              </p>
-            </div>
-
-            <div
-              className={cx(
-                "rounded-2xl border px-4 py-3",
-                isDark
-                  ? "border-white/10 bg-white/5"
-                  : "border-zinc-200 bg-white/80"
-              )}
-            >
-              <p
-                className={cx(
-                  "text-[11px] font-extrabold uppercase tracking-wide",
-                  isDark ? "text-white/45" : "text-zinc-500"
-                )}
-              >
-                Uso total
-              </p>
-              <p
-                className={cx(
-                  "mt-1 text-sm font-semibold",
-                  isDark ? "text-white/85" : "text-zinc-800"
-                )}
-              >
-                {cupom.totalUsado ?? 0}
-                {cupom.limiteUsoTotal ? ` / ${cupom.limiteUsoTotal}` : ""}
-              </p>
-            </div>
-
-            <div
-              className={cx(
-                "rounded-2xl border px-4 py-3",
-                isDark
-                  ? "border-white/10 bg-white/5"
-                  : "border-zinc-200 bg-white/80"
-              )}
-            >
-              <p
-                className={cx(
-                  "text-[11px] font-extrabold uppercase tracking-wide",
-                  isDark ? "text-white/45" : "text-zinc-500"
-                )}
-              >
-                Limite por usuário
-              </p>
-              <p
-                className={cx(
-                  "mt-1 text-sm font-semibold",
-                  isDark ? "text-white/85" : "text-zinc-800"
-                )}
-              >
-                {cupom.limiteUsoPorUsuario ?? "Sem limite"}
-              </p>
-            </div>
-
-            <div
-              className={cx(
-                "rounded-2xl border px-4 py-3",
-                isDark
-                  ? "border-white/10 bg-white/5"
-                  : "border-zinc-200 bg-white/80"
-              )}
-            >
-              <p
-                className={cx(
-                  "text-[11px] font-extrabold uppercase tracking-wide",
-                  isDark ? "text-white/45" : "text-zinc-500"
-                )}
-              >
-                Pedido mínimo
-              </p>
-              <p
-                className={cx(
-                  "mt-1 text-sm font-semibold",
-                  isDark ? "text-white/85" : "text-zinc-800"
-                )}
-              >
-                {cupom.valorMinimoPedido
-                  ? brl(cupom.valorMinimoPedido)
-                  : "Não exige"}
-              </p>
-            </div>
-          </div>
-
-          {badges.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {badges.map((badge, index) => (
-                <span
-                  key={`${badge}-${index}`}
-                  className={cx(
-                    "inline-flex rounded-full border px-3 py-1 text-xs font-bold",
-                    isDark
-                      ? "border-white/10 bg-white/5 text-white/70"
-                      : "border-zinc-200 bg-zinc-50 text-zinc-700"
-                  )}
-                >
-                  {badge}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 lg:flex-col">
-          <button
-            type="button"
-            onClick={() => onToggleAtivo(cupom)}
-            className={cx(
-              "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-extrabold transition",
-              cupom.ativo
-                ? isDark
-                  ? "bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                  : "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                : isDark
-                ? "bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-            )}
-            title={cupom.ativo ? "Desativar" : "Ativar"}
-          >
-            {cupom.ativo ? <PowerOff size={17} /> : <Power size={17} />}
-            <span className="hidden sm:inline">
-              {cupom.ativo ? "Desativar" : "Ativar"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onEdit(cupom)}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 py-3 text-sm font-extrabold text-white transition hover:opacity-90"
-          >
-            <Pencil size={17} />
-            <span className="hidden sm:inline">Editar</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onDelete(cupom)}
-            className={cx(
-              "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-extrabold transition",
-              isDark
-                ? "bg-red-500/10 text-red-300 hover:bg-red-500/20"
-                : "bg-red-50 text-red-700 hover:bg-red-100"
-            )}
-          >
-            <Trash2 size={17} />
-            <span className="hidden sm:inline">Excluir</span>
-          </button>
-        </div>
+  return <article className="dw-panel">
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap gap-2 items-center"><code className="font-bold text-base tracking-wide" style={{color:"var(--dw-brand)"}}>{cupom.codigo}</code><span className={`dw-tag ${situacao.tone}`}>{situacao.label}</span></div>
+        <h3 className="mt-2 text-xl font-extrabold">{getResumoDesconto(cupom)}</h3>
+        <p className="mt-1 font-semibold">{cupom.nome || "Cupom sem nome"}</p>
+        <p className="dw-muted mt-1">{getResumoVigencia(cupom)}</p>
       </div>
+      <div className="flex flex-wrap gap-2"><button className="dw-button" onClick={()=>onToggleAtivo(cupom)}>{cupom.ativo ? <PowerOff size={16}/> : <Power size={16}/>}{cupom.ativo ? "Pausar" : "Ativar"}</button><button className="dw-button dw-button-primary" onClick={()=>onEdit(cupom)}><Pencil size={16}/>Editar</button><button className="dw-button" aria-label={`Excluir cupom ${cupom.codigo}`} onClick={()=>onDelete(cupom)}><Trash2 size={16} className="text-red-500"/></button></div>
     </div>
-  );
+    <div className="flex flex-wrap gap-x-6 gap-y-2 mt-4 pt-3 border-t" style={{borderColor:"var(--dw-border)"}}><p className="dw-muted"><strong style={{color:"var(--dw-text)"}}>{cupom.totalUsado ?? 0}{cupom.limiteUsoTotal ? ` / ${cupom.limiteUsoTotal}` : ""}</strong> usos</p><p className="dw-muted">Pedido mínimo: <strong style={{color:"var(--dw-text)"}}>{cupom.valorMinimoPedido ? brl(cupom.valorMinimoPedido) : "Não exige"}</strong></p></div>
+    <details className="mt-3"><summary className="text-sm font-semibold cursor-pointer py-2">Regras e condições</summary><p className="dw-muted">{cupom.descricao || "Sem descrição adicional."}</p><p className="dw-muted mt-2">Limite por cliente: {cupom.limiteUsoPorUsuario ?? "Sem limite"}</p><div className="flex flex-wrap gap-2 mt-3">{badges.map(b=><span className="dw-tag" key={b}>{b}</span>)}</div></details>
+  </article>;
 }
 
 const GerenciarCupons = ({ isDark = true, user }) => {
@@ -1043,7 +798,7 @@ const GerenciarCupons = ({ isDark = true, user }) => {
   const [saving, setSaving] = useState(false);
 
   const [search, setSearch] = useState("");
-  const [somenteAtivos, setSomenteAtivos] = useState(false);
+  const [situacaoFiltro, setSituacaoFiltro] = useState("");
 
   const [page, setPage] = useState(1);
   const pageSize = 8;
@@ -1295,11 +1050,11 @@ const GerenciarCupons = ({ isDark = true, user }) => {
           .toLowerCase()
           .includes(termo);
 
-      const matchAtivo = !somenteAtivos || !!cupom.ativo;
+      const matchAtivo = !situacaoFiltro || getCupomSituacao(cupom).key === situacaoFiltro;
 
       return matchBusca && matchAtivo;
     });
-  }, [cupons, search, somenteAtivos]);
+  }, [cupons, search, situacaoFiltro]);
 
   const totalPages = Math.max(1, Math.ceil(cuponsFiltrados.length / pageSize));
 
@@ -1334,109 +1089,10 @@ const GerenciarCupons = ({ isDark = true, user }) => {
   }
 
   return (
-    <div
-      className={cx(
-        "p-6",
-        isDark ? "text-white" : "text-zinc-900"
-      )}
-    >
-      <div
-        className={cx(
-          "mb-5 rounded-3xl border p-5 backdrop-blur-xl",
-          isDark
-            ? "border-white/10 bg-[#121212]/95"
-            : "border-zinc-200 bg-white"
-        )}
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-lg">
-              <TicketPercent className="h-5 w-5" />
-            </span>
-
-            <div>
-              <h2
-                className={cx(
-                  "text-xl font-extrabold",
-                  isDark ? "text-white" : "text-zinc-900"
-                )}
-              >
-                Cupons e promoções
-              </h2>
-              <p
-                className={cx(
-                  "text-sm",
-                  isDark ? "text-white/50" : "text-zinc-600"
-                )}
-              >
-                Crie e gerencie campanhas de desconto.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={abrirNovo}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 text-sm font-extrabold text-white transition hover:opacity-90 shadow-[0_12px_30px_rgba(124,92,255,0.25)]"
-          >
-            <Plus size={18} />
-            Novo cupom
-          </button>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Total de cupons" value={resumo.total} isDark={isDark} />
-          <StatCard label="Ativos" value={resumo.ativos} isDark={isDark} />
-          <StatCard label="Inativos" value={resumo.inativos} isDark={isDark} />
-          <StatCard label="Com uso" value={resumo.comUso} isDark={isDark} />
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <div
-            className={cx(
-              "flex flex-1 items-center gap-2 rounded-xl border px-3 py-2",
-              isDark
-                ? "border-white/10 bg-white/5"
-                : "border-zinc-200 bg-white"
-            )}
-          >
-            <Search className="w-4 h-4 text-zinc-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Buscar por código, nome ou descrição..."
-              className={cx(
-                "flex-1 bg-transparent text-sm outline-none",
-                isDark ? "text-white placeholder:text-white/25" : "text-zinc-900 placeholder:text-zinc-400"
-              )}
-            />
-          </div>
-
-          <label
-            className={cx(
-              "flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold",
-              isDark
-                ? "border-white/10 bg-white/5 text-white"
-                : "border-zinc-200 bg-white text-zinc-700"
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={somenteAtivos}
-              onChange={(e) => {
-                setSomenteAtivos(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Ativos
-          </label>
-        </div>
-      </div>
-
+    <Workspace isDark={isDark}>
+      <PageHeading title="Cupons" description="Crie incentivos para a próxima compra e acompanhe o uso de cada campanha." actions={<button className="dw-button dw-button-primary" onClick={abrirNovo}><Plus size={18}/>Novo cupom</button>} />
+      <Metrics items={[{label:"Campanhas",value:resumo.total},{label:"Ativos no período",value:cupons.filter(c=>getCupomSituacao(c).key==="ATIVO").length},{label:"Cupons já usados",value:resumo.comUso}]} />
+      <div className="dw-toolbar"><label className="dw-search"><Search/><input aria-label="Buscar cupom" value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}} placeholder="Buscar código ou campanha…" /></label><select className="dw-select" aria-label="Situação do cupom" value={situacaoFiltro} onChange={e=>{setSituacaoFiltro(e.target.value);setPage(1);}}><option value="">Todas as situações</option><option value="ATIVO">Ativos no período</option><option value="AGENDADO">Agendados</option><option value="EXPIRADO">Expirados</option><option value="INATIVO">Inativos</option></select></div>
       <div
         className={cx(
           "rounded-3xl border p-4 backdrop-blur-xl",
@@ -1575,7 +1231,7 @@ const GerenciarCupons = ({ isDark = true, user }) => {
         editing={!!cupomEdit}
         isDark={isDark}
       />
-    </div>
+    </Workspace>
   );
 };
 

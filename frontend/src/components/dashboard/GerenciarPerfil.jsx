@@ -1,12 +1,12 @@
+import { Workspace, PageHeading } from "./DashboardUI";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Store,
   CreditCard,
   MapPin,
   Clock,
-  Upload,
   Copy,
   CheckCircle2,
   AlertCircle,
@@ -14,13 +14,13 @@ import {
   Trash2,
   ExternalLink,
   ShieldCheck,
-  ToggleLeft,
-  ToggleRight,
   MessageCircle,
+  Bell,
   Banknote,
 } from "lucide-react";
 import { useNotification } from "../../context/NotificationContext";
 import WhatsAppConexao from "./WhatsAppConexao";
+import NotificacoesConfig from "./NotificacoesConfig";
 
 const API_URL = API_BASE_URL;
 
@@ -30,9 +30,18 @@ function getToken() {
 
 export default function GerenciarPerfil({ isDark = true, empresaId }) {
   const { showNotification } = useNotification();
-  const [tab, setTab] = useState("geral");
+  // A aba pode vir pedida de fora (ex.: preferências pelo sino de notificações).
+  const [tab, setTab] = useState(() => {
+    try { const pedida = sessionStorage.getItem("geste_perfil_aba"); sessionStorage.removeItem("geste_perfil_aba"); return pedida || "geral"; } catch { return "geral"; }
+  });
+  useEffect(() => {
+    const aoPedir = event => { if (event.detail) setTab(event.detail); try { sessionStorage.removeItem("geste_perfil_aba"); } catch { /* sem sessionStorage */ } };
+    window.addEventListener("geste-perfil-aba", aoPedir);
+    return () => window.removeEventListener("geste-perfil-aba", aoPedir);
+  }, []);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
 
   const [form, setForm] = useState({
     nomeFantasia: "",
@@ -93,11 +102,11 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
             aceitaDinheiro: data.aceitaDinheiro !== false,
             aceitaCreditoEntrega: data.aceitaCreditoEntrega !== false,
             aceitaDebitoEntrega: data.aceitaDebitoEntrega !== false,
-            raioEntregaKm: data.raioEntregaKm || 10,
-            taxaEntregaFixa: data.taxaEntregaFixa || 5.99,
-            valorPorKm: data.valorPorKm || 1.5,
-            pedidoMinimoDelivery: data.pedidoMinimoDelivery || 20,
-            valorFreteGratis: data.valorFreteGratis || 80,
+            raioEntregaKm: data.raioEntregaKm ?? 10,
+            taxaEntregaFixa: data.taxaEntregaFixa ?? 5.99,
+            valorPorKm: data.valorPorKm ?? 1.5,
+            pedidoMinimoDelivery: data.pedidoMinimoDelivery ?? 20,
+            valorFreteGratis: data.valorFreteGratis ?? 80,
           });
         }
       })
@@ -121,6 +130,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
 
   const updateForm = useCallback((key, val) => {
     setForm((prev) => ({ ...prev, [key]: val }));
+    setDirty(true);
   }, []);
 
   const handleSalvar = async () => {
@@ -142,6 +152,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
         throw new Error(text || "Erro ao atualizar empresa.");
       }
       showNotification("Dados atualizados com sucesso!", "success");
+      setDirty(false);
     } catch (e) {
       showNotification(e.message || "Erro ao salvar.", "error");
     } finally {
@@ -227,6 +238,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
     { id: "entrega", label: "Entrega / Retirada", icon: Clock },
     { id: "pagamento", label: "Pagamentos", icon: CreditCard },
     { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+    { id: "notificacoes", label: "Notificações", icon: Bell },
   ];
 
   if (loading) {
@@ -238,34 +250,19 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const isActive = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold whitespace-nowrap transition ${
-                isActive
-                  ? "border-brand-600/30 bg-gradient-to-r from-brand-600 to-brand-700 text-white"
-                  : isDark
-                  ? "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
-                  : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
+    <Workspace isDark={isDark} className="dw-profile">
+      <PageHeading title="Perfil do restaurante" description="Mantenha os dados da loja, a entrega e os recebimentos organizados." />
+      <div className="dw-settings-layout">
+        <aside className="dw-settings-nav">
+          <label className="lg:hidden dw-muted" htmlFor="perfil-secao">O que você quer configurar?</label>
+          <select id="perfil-secao" className="dw-select w-full lg:hidden mt-2" value={tab} onChange={e=>setTab(e.target.value)}>{tabs.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
+          <nav className="hidden lg:flex flex-col gap-1" aria-label="Configurações do restaurante">{tabs.map(t=><button key={t.id} className="dw-settings-link" aria-current={tab===t.id ? "page":undefined} onClick={()=>setTab(t.id)}>{t.label}</button>)}</nav>
+          <p className="dw-muted mt-4 hidden lg:block">As alterações nos dados e nas formas de atendimento precisam ser salvas. Conexões são gerenciadas separadamente.</p>
+        </aside>
+        <div className="min-w-0 space-y-4">
       {/* Geral */}
       {tab === "geral" && (
-        <div className={`rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
+        <div className={`rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
           <h3 className={`text-lg font-extrabold ${isDark ? "text-white" : "text-zinc-900"}`}>
             Informações do restaurante
           </h3>
@@ -280,7 +277,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               </label>
               <input
                 type="text"
-                value={form.nomeFantasia}
+                aria-label="Nome fantasia" value={form.nomeFantasia}
                 onChange={(e) => updateForm("nomeFantasia", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
@@ -293,7 +290,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               </label>
               <input
                 type="text"
-                value={form.razaoSocial}
+                aria-label="Razão social" value={form.razaoSocial}
                 onChange={(e) => updateForm("razaoSocial", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
@@ -306,7 +303,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               </label>
               <input
                 type="text"
-                value={form.cnpj}
+                aria-label="CNPJ" value={form.cnpj}
                 onChange={(e) => updateForm("cnpj", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
@@ -319,7 +316,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               </label>
               <input
                 type="text"
-                value={form.telefone}
+                aria-label="Telefone" value={form.telefone}
                 onChange={(e) => updateForm("telefone", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${
                   isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"
@@ -328,20 +325,13 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
             </div>
           </div>
 
-          <button
-            onClick={handleSalvar}
-            disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            Salvar alterações
-          </button>
+
         </div>
       )}
 
       {/* Endereço */}
       {tab === "endereco" && (
-        <div className={`rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
+        <div className={`rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
           <h3 className={`text-lg font-extrabold ${isDark ? "text-white" : "text-zinc-900"}`}>
             Endereço
           </h3>
@@ -354,7 +344,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <label className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>CEP</label>
               <input
                 type="text"
-                value={form.cep}
+                aria-label="CEP" value={form.cep}
                 onChange={(e) => updateForm("cep", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -363,7 +353,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <label className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Número</label>
               <input
                 type="text"
-                value={form.numero}
+                aria-label="Número" value={form.numero}
                 onChange={(e) => updateForm("numero", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -372,7 +362,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <label className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Logradouro</label>
               <input
                 type="text"
-                value={form.logradouro}
+                aria-label="Logradouro" value={form.logradouro}
                 onChange={(e) => updateForm("logradouro", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -381,7 +371,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <label className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Bairro</label>
               <input
                 type="text"
-                value={form.bairro}
+                aria-label="Bairro" value={form.bairro}
                 onChange={(e) => updateForm("bairro", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -390,7 +380,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <label className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>Cidade</label>
               <input
                 type="text"
-                value={form.cidade}
+                aria-label="Cidade" value={form.cidade}
                 onChange={(e) => updateForm("cidade", e.target.value)}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -399,7 +389,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <label className={`text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`}>UF</label>
               <input
                 type="text"
-                value={form.uf}
+                aria-label="UF" value={form.uf}
                 onChange={(e) => updateForm("uf", e.target.value)}
                 maxLength={2}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
@@ -407,20 +397,13 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
             </div>
           </div>
 
-          <button
-            onClick={handleSalvar}
-            disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            Salvar endereço
-          </button>
+
         </div>
       )}
 
       {/* Entrega / Retirada */}
       {tab === "entrega" && (
-        <div className={`rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
+        <div className={`rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
           <h3 className={`text-lg font-extrabold ${isDark ? "text-white" : "text-zinc-900"}`}>
             Configurações de entrega
           </h3>
@@ -450,7 +433,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               </label>
               <input
                 type="number"
-                value={form.raioEntregaKm}
+                aria-label="Raio de entrega em km" value={form.raioEntregaKm}
                 onChange={(e) => updateForm("raioEntregaKm", Number(e.target.value))}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -462,7 +445,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <input
                 type="number"
                 step="0.01"
-                value={form.taxaEntregaFixa}
+                aria-label="Taxa fixa de entrega em reais" value={form.taxaEntregaFixa}
                 onChange={(e) => updateForm("taxaEntregaFixa", Number(e.target.value))}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -474,7 +457,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <input
                 type="number"
                 step="0.1"
-                value={form.valorPorKm}
+                aria-label="Valor por km em reais" value={form.valorPorKm}
                 onChange={(e) => updateForm("valorPorKm", Number(e.target.value))}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -486,27 +469,20 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               <input
                 type="number"
                 step="1"
-                value={form.pedidoMinimoDelivery}
+                aria-label="Pedido mínimo delivery em reais" value={form.pedidoMinimoDelivery}
                 onChange={(e) => updateForm("pedidoMinimoDelivery", Number(e.target.value))}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
             </div>
           </div>
 
-          <button
-            onClick={handleSalvar}
-            disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            Salvar configurações
-          </button>
+
         </div>
       )}
 
       {/* Formas de pagar na entrega/retirada */}
       {tab === "pagamento" && (
-        <div className={`rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
+        <div className={`rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
           <div className="flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-500">
               <Banknote className="h-6 w-6" />
@@ -531,23 +507,17 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               Com tudo desligado e sem Mercado Pago conectado, os clientes não terão como pagar.
             </p>
           )}
-          <button
-            onClick={handleSalvar}
-            disabled={saving}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-6 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            Salvar formas de pagamento
-          </button>
+
         </div>
       )}
 
       {/* WhatsApp */}
       {tab === "whatsapp" && <WhatsAppConexao empresaId={empresaId} isDark={isDark} />}
+      {tab === "notificacoes" && <NotificacoesConfig empresaId={empresaId} />}
 
       {/* Mercado Pago */}
       {tab === "pagamento" && (
-        <div className={`rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
+        <div className={`rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
           <div className="flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-500/10 text-blue-500">
               <CreditCard className="h-6 w-6" />
@@ -641,21 +611,24 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           )}
         </div>
       )}
-    </div>
+        </div>
+      </div>
+      {tab !== "whatsapp" && tab !== "notificacoes" && <div className="dw-savebar"><p role="status" className="dw-muted">{dirty ? "Você tem alterações para salvar." : "Dados do restaurante carregados."}</p><button className="dw-button dw-button-primary" onClick={handleSalvar} disabled={saving || !dirty}>{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4"/>}{saving ? "Salvando…" : "Salvar alterações"}</button></div>}
+    </Workspace>
   );
 }
 
 function ToggleField({ label, description, value, onChange, isDark }) {
-  const ToggleIcon = value ? ToggleRight : ToggleLeft;
   return (
-    <div className={`flex items-center justify-between rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
+    <div className={`flex items-center justify-between gap-4 rounded-2xl border p-4 ${isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white"}`}>
       <div>
         <p className={`text-sm font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>{label}</p>
         <p className={`text-xs ${isDark ? "text-white/45" : "text-zinc-500"}`}>{description}</p>
       </div>
       <button
+        type="button" role="switch" aria-checked={!!value} aria-label={label}
         onClick={() => onChange(!value)}
-        className={`h-8 w-14 rounded-full border transition ${
+        className={`shrink-0 h-11 w-14 rounded-full border transition ${
           value
             ? "bg-emerald-500 border-emerald-500/50"
             : isDark

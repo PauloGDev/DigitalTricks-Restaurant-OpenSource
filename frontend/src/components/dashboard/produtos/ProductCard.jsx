@@ -3,7 +3,6 @@ import { API_BASE_URL } from "../../../config/apiConfig.js";
 // src/components/dashboard/produtos/ProductCard.jsx
 import { useEffect, useMemo, useState } from "react";
 import {
-  Trash2,
   ChevronDown,
   ChevronUp,
   PackageX,
@@ -15,10 +14,6 @@ import {
   Check,
   Pencil,
   Percent,
-  Package2,
-  Boxes,
-  Clock3,
-  BadgeDollarSign,
 } from "lucide-react";
 import { useNotification } from "../../../context/NotificationContext";
 import DeleteConfirmModal from "./DeleteConfirmModal";
@@ -655,7 +650,6 @@ const ProductCard = ({ produto, onChange, onProdutoAtualizado }) => {
     estoqueTotal,
     precoBaseExibido,
     precoFinalExibido,
-    esgotadas,
     temVariacoes,
     ofertaVigente,
   } = useMemo(() => {
@@ -768,228 +762,29 @@ const ProductCard = ({ produto, onChange, onProdutoAtualizado }) => {
 
   return (
     <>
-      <div
-        onClick={() => setOpenDetalhes(true)}
-        className={[
-          "group relative cursor-pointer overflow-hidden rounded-3xl border transition-all duration-300",
-          isDark
-            ? "border-white/10 bg-white/[0.04] shadow-[0_18px_50px_rgba(0,0,0,0.24)] hover:bg-white/[0.05] hover:shadow-[0_22px_60px_rgba(0,0,0,0.32)]"
-            : "border-zinc-200 bg-white shadow-sm hover:shadow-md",
-        ].join(" ")}
-      >
-        {!produto?.ativo ? (
-          <div className="absolute left-3 top-3 z-10">
-            <Badge tone="danger" isDark={isDark}>
-              <EyeOff className="h-4 w-4" /> Inativo
-            </Badge>
-          </div>
-        ) : null}
-
-        <div
-          className={[
-            "relative h-44 w-full overflow-hidden border-b",
-            isDark
-              ? "border-white/10 bg-white/[0.03]"
-              : "border-zinc-100 bg-zinc-50",
-          ].join(" ")}
-        >
-          {produto?.imagemUrl ? (
-            <img
-              src={produto.imagemUrl}
-              alt={produto.nome}
-              className="h-full w-full object-cover transition group-hover:scale-[1.02]"
-              loading="lazy"
-            />
-          ) : (
-            <div
-              className={[
-                "grid h-full w-full place-items-center",
-                isDark ? "text-white/30" : "text-zinc-400",
-              ].join(" ")}
-            >
-              <PackageX className="h-10 w-10" />
-            </div>
-          )}
-
-          <div className="absolute right-3 top-3 flex flex-col items-end gap-2">
-            {temVariacoes ? (
-              <Badge tone="info" isDark={isDark}>
-                <Layers3 className="h-4 w-4" />
-                {produto?.variacoes?.length || 0}
-              </Badge>
-            ) : (
-              <Badge isDark={isDark}>Simples</Badge>
-            )}
-
-            <Badge tone={estoqueTone} isDark={isDark}>
-              {estoqueTotal > 0 ? `Estoque: ${estoqueTotal}` : "Esgotado"}
-            </Badge>
-
-            {ofertaVigente ? (
-              <Badge tone="danger" isDark={isDark}>
-                <Percent className="h-4 w-4" />
-                Oferta
-              </Badge>
-            ) : null}
+      <article className="dw-product">
+        <div className="dw-product-main">
+          {produto?.imagemUrl ? <img className="dw-product-image" src={produto.imagemUrl} alt="" loading="lazy" /> : <div className="dw-product-image grid place-items-center"><PackageX className="h-6 w-6 opacity-40" /></div>}
+          <div className="min-w-0 flex-1">
+            <button type="button" className="text-left" onClick={() => setOpenDetalhes(true)} aria-label={`Ver detalhes de ${produto?.nome}`}><h3>{produto?.nome}</h3></button>
+            <p className="dw-muted line-clamp-2 mt-1">{produto?.descricao || "Sem descrição"}</p>
+            <p className="dw-product-price">{temVariacoes && <span className="dw-muted font-normal">A partir de </span>}{brl(precoFinalExibido)} {temDescontoVisivel && <del className="dw-muted font-normal ml-1">{brl(precoBaseExibido)}</del>}</p>
           </div>
         </div>
-
-        <div className="p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3
-                className={[
-                  "truncate text-base font-extrabold",
-                  isDark ? "text-white" : "text-zinc-900",
-                ].join(" ")}
-              >
-                {produto?.nome}
-              </h3>
-              <p
-                className={[
-                  "mt-1 line-clamp-2 text-sm",
-                  isDark ? "text-white/50" : "text-zinc-600",
-                ].join(" ")}
-              >
-                {produto?.descricao || "Sem descrição"}
-              </p>
-            </div>
-
-            <div className="shrink-0 text-right">
-              <p
-                className={[
-                  "text-xs font-extrabold uppercase tracking-wide",
-                  isDark ? "text-white/35" : "text-zinc-500",
-                ].join(" ")}
-              >
-                {temVariacoes ? "A partir de" : "Preço"}
-              </p>
-
-              {temDescontoVisivel ? (
-                <>
-                  <p className="text-lg font-extrabold text-red-500">
-                    {brl(precoFinalExibido)}
-                  </p>
-                  <p
-                    className={[
-                      "text-xs line-through",
-                      isDark ? "text-white/30" : "text-zinc-400",
-                    ].join(" ")}
-                  >
-                    {brl(precoBaseExibido)}
-                  </p>
-                </>
-              ) : (
-                <p className="text-lg font-extrabold text-red-500">
-                  {brl(precoFinalExibido)}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {nomeCats.length ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {nomeCats.map((cat, i) => (
-                <span
-                  key={i}
-                  className={[
-                    "rounded-full border px-3 py-1 text-xs font-extrabold",
-                    isDark
-                      ? "border-red-500/20 bg-red-500/10 text-red-300"
-                      : "border-red-200 bg-red-50 text-red-700",
-                  ].join(" ")}
-                >
-                  {cat}
-                </span>
-              ))}
-
-              {categorias.length > 3 ? (
-                <span
-                  className={[
-                    "rounded-full border px-3 py-1 text-xs font-extrabold",
-                    isDark
-                      ? "border-white/10 bg-white/5 text-white/75"
-                      : "border-zinc-200 bg-zinc-50 text-zinc-700",
-                  ].join(" ")}
-                >
-                  +{categorias.length - 3}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-
-          {temVariacoes && esgotadas > 0 ? (
-            <p
-              className={[
-                "mt-3 text-xs",
-                isDark ? "text-white/55" : "text-zinc-600",
-              ].join(" ")}
-            >
-              <span className="font-extrabold text-red-500">{esgotadas}</span>{" "}
-              variação(ões) esgotada(s).
-            </p>
-          ) : null}
-
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpenEditar(true);
-              }}
-              className={[
-                "inline-flex h-11 items-center justify-center gap-2 rounded-2xl border text-sm font-extrabold transition",
-                isDark
-                  ? "border-white/10 bg-white/5 text-white hover:bg-white/10"
-                  : "border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50",
-              ].join(" ")}
-              title="Editar produto"
-            >
-              <Pencil
-                className={[
-                  "h-4 w-4",
-                  isDark ? "text-red-300" : "text-red-600",
-                ].join(" ")}
-              />
-              Editar
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setConfirmToggle(true);
-              }}
-              className={[
-                "inline-flex h-11 items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition",
-                produto?.ativo
-                  ? "bg-brand-600 shadow-[0_12px_26px_rgba(124,92,255,0.18)] hover:bg-brand-500"
-                  : "bg-emerald-600 shadow-[0_12px_26px_rgba(16,185,129,0.18)] hover:bg-emerald-500",
-              ].join(" ")}
-              title={produto?.ativo ? "Desativar produto" : "Reativar produto"}
-            >
-              {produto?.ativo ? (
-                <>
-                  <Trash2 className="h-4 w-4" /> Desativar
-                </>
-              ) : (
-                <>
-                  <RefreshCcw className="h-4 w-4" /> Reativar
-                </>
-              )}
-            </button>
-          </div>
-
-          <p
-            className={[
-              "mt-3 text-xs",
-              isDark ? "text-white/40" : "text-zinc-500",
-            ].join(" ")}
-          >
-            Clique no card para ver detalhes completos.
-          </p>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone={!produto?.ativo ? "danger" : estoqueTone} isDark={isDark}>{!produto?.ativo ? "Inativo" : estoqueTotal > 0 ? `${estoqueTotal} em estoque` : "Esgotado"}</Badge>
+          {temVariacoes && <span className="dw-tag">{produto.variacoes.length} variações</span>}
+          {ofertaVigente && <span className="dw-tag">Em oferta</span>}
+          {nomeCats.map(cat => <span className="dw-tag" key={cat}>{cat}</span>)}
         </div>
-      </div>
+        <div className="dw-product-footer">
+          <button type="button" className="dw-button" onClick={() => setOpenDetalhes(true)}>Detalhes</button>
+          <div className="flex gap-2">
+            <button type="button" className="dw-button" onClick={() => setConfirmToggle(true)}>{produto?.ativo ? <EyeOff className="h-4 w-4" /> : <RefreshCcw className="h-4 w-4" />}{produto?.ativo ? "Pausar" : "Reativar"}</button>
+            <button type="button" className="dw-button dw-button-primary" onClick={() => setOpenEditar(true)}><Pencil className="h-4 w-4" />Editar</button>
+          </div>
+        </div>
+      </article>
 
       <ProdutoDetalhesModal
         produto={produto}

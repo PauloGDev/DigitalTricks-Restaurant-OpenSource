@@ -1,3 +1,4 @@
+import { Metrics } from "../DashboardUI";
 import {
   TrendingUp,
   TrendingDown,
@@ -10,52 +11,6 @@ import {
   Clock3,
 } from "lucide-react";
 import { formatCurrency, formatNumber, formatPercent } from "./AnalyticsUtils";
-
-function SummaryCard({ title, value, hint, icon: Icon, loading, isDark = true }) {
-  return (
-    <div
-      className={[
-        "rounded-3xl border p-5 transition",
-        isDark
-          ? "border-white/10 bg-[#121212]/95 hover:bg-[#171717]"
-          : "border-zinc-200 bg-white shadow-sm hover:-translate-y-0.5 hover:shadow-md",
-      ].join(" ")}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className={`text-sm font-semibold ${isDark ? "text-white/45" : "text-zinc-500"}`}>
-            {title}
-          </p>
-
-          {loading ? (
-            <div
-              className={`mt-3 h-8 w-28 animate-pulse rounded-xl ${
-                isDark ? "bg-white/10" : "bg-zinc-200"
-              }`}
-            />
-          ) : (
-            <p className={`mt-2 text-2xl font-extrabold ${isDark ? "text-white" : "text-zinc-900"}`}>
-              {value}
-            </p>
-          )}
-
-          <p className={`mt-2 text-xs ${isDark ? "text-white/35" : "text-zinc-500"}`}>
-            {hint}
-          </p>
-        </div>
-
-        <span
-          className={[
-            "grid h-11 w-11 place-items-center rounded-2xl",
-            isDark ? "bg-white/5 text-brand-300" : "bg-zinc-100 text-brand-600",
-          ].join(" ")}
-        >
-          <Icon className="h-5 w-5" />
-        </span>
-      </div>
-    </div>
-  );
-}
 
 // Helper para crescimento com sinal e cor
 function GrowthIndicator({ valor, percentual, loading, isDark = true }) {
@@ -73,14 +28,14 @@ function GrowthIndicator({ valor, percentual, loading, isDark = true }) {
   return (
     <div
       className={[
-        "rounded-3xl border p-5 col-span-full 2xl:col-span-2 transition",
+        "rounded-2xl border p-4 col-span-full transition",
         isDark ? "border-white/10 bg-[#121212]/95" : "border-zinc-200 bg-white shadow-sm",
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={`text-sm font-semibold ${isDark ? "text-white/45" : "text-zinc-500"}`}>
-            Comparação com período anterior
+            Últimos 7 dias × 7 dias anteriores
           </p>
           {loading ? (
             <div className={`mt-2 h-7 w-36 animate-pulse rounded-xl ${isDark ? "bg-white/10" : "bg-zinc-200"}`} />
@@ -176,20 +131,9 @@ export default function AnalyticsSummaryGrid({ dados, loading, isDark = true }) 
     },
   ];
 
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {cards.map((card) => (
-        <SummaryCard key={card.title} loading={loading} isDark={isDark} {...card} />
-      ))}
-
-      <div className="col-span-full">
-        <GrowthIndicator
-          valor={comparacao?.crescimentoValor || 0}
-          percentual={comparacao?.crescimentoPercentual || 0}
-          loading={loading}
-          isDark={isDark}
-        />
-      </div>
-    </div>
-  );
+  return <div className="space-y-4">
+    <Metrics items={cards.slice(0,4).map(c=>({label:c.title,value:loading ? "…" : c.value,detail:c.hint}))} />
+    <details className="dw-panel py-3"><summary className="cursor-pointer text-sm font-semibold">Retenção, descontos e operação</summary><div className="mt-4"><Metrics items={cards.slice(4).map(c=>({label:c.title,value:loading ? "…" : c.value,detail:c.hint}))} /></div></details>
+    <GrowthIndicator valor={comparacao?.crescimentoValor || 0} percentual={comparacao?.crescimentoPercentual || 0} loading={loading} isDark={isDark} />
+  </div>;
 }

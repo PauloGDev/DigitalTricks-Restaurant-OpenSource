@@ -159,7 +159,7 @@ public class AtendimentoService {
         c.setUltimaPrevia(previa(texto));
         c.setNaoLidas(c.getNaoLidas() + 1);
         conversas.save(c);
-        publicar(c, "MENSAGEM");
+        publicar(c, "MENSAGEM_CLIENTE"); // o painel avisa a equipe quando a conversa está com uma pessoa
         return c;
     }
 
@@ -366,6 +366,7 @@ public class AtendimentoService {
         evento.put("nome", c.getNomeContato());
         evento.put("telefone", formatarTelefone(c.getTelefone()));
         evento.put("previa", c.getUltimaPrevia());
+        evento.put("estado", estadoPainel(c.getEstado()));
         String destino = "/topic/empresas/" + empresaId + "/atendimento";
         Runnable enviar = () -> {
             try { messaging.convertAndSend(destino, evento); } catch (Exception e) { log.warn("Falha ao avisar o painel: {}", e.getMessage()); }

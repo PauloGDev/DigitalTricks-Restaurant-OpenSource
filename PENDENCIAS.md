@@ -1,5 +1,61 @@
 # Plano de execução — Geste
 
+## Pendências atuais — levantamento de 03/12/2026
+
+Lista mais recente do que falta. Seções mais abaixo preservam o histórico. Estados: `[ ]` pendente; `[/]` em andamento.
+
+### 1. Dashboard no padrão novo — concluído em 03/12/2026
+
+- [x] Todas as telas do dashboard no padrão (`DashboardUI.jsx` e `dashboard-ui.css`), incluindo o quadro de Pedidos e a janela de pedido presencial. Conferido na demo no desktop, nos dois temas, e no celular. Detalhes em [UX-REDESIGN-NOTAS.md](UX-REDESIGN-NOTAS.md).
+- [ ] Não conferido na tela: janelas de confirmação de etapa, cancelamento, entregador e saída para entrega no tema novo (abrir muda dados da demo); TV da cozinha não foi alterada.
+
+### 2. Sistema de notificação — primeira versão feita em 03/12/2026
+
+Feito:
+
+- [x] **Para o restaurante (sino do painel):** histórico salvo no navegador por restaurante (últimos 100), lida/não lida por aviso, filtro Todas/Não lidas, ícone por tipo, horário relativo e clique que leva à seção certa (Pedidos ou Atendimento). Tipos: novo pedido, problemas de pagamento, cliente pedindo atendente e nova mensagem do cliente numa conversa com a equipe. Som, aviso do sistema (aba em segundo plano) e toast conforme as preferências. Código em `frontend/src/utils/notificacoesPainel.js`, `context/RestaurantNotificationContext.jsx` e `components/dashboard/DashboardNotifications.jsx`.
+- [x] **Para o cliente:** aviso pelo WhatsApp (e e-mail, se ligado) quando o pedido é aceito, fica pronto para retirada ou mesa, sai para entrega, é entregue/retirado ou cancelado. Sem modelo aprovado na Meta, só envia a quem escreveu nas últimas 24h; com o modelo de status cadastrado, envia sempre. Os avisos aparecem no histórico do Atendimento. Backend em `restaurante/.../notificacao/` (evento publicado em `PedidoStatusService`).
+- [x] **Atendimento:** o backend passou a marcar a mensagem do cliente (`MENSAGEM_CLIENTE`) e a situação da conversa no evento em tempo real.
+- [x] **Preferências:** aba Perfil → Notificações. "Neste aparelho": som, aviso do navegador (com pedido de permissão e aviso de teste) e tipos de aviso, salvos no navegador. "Avisos para os clientes": canais, situações e nome do modelo da Meta, salvos no servidor (`GET/PUT /api/empresas/{id}/notificacoes/preferencias`, tabela `preferencia_notificacao`, migração `20261203_preferencias_notificacao.sql`).
+
+Falta:
+
+- [ ] **Avisos que dependem de regra nova:** pedido atrasado (tempo limite por etapa) e estoque baixo (depende do estoque das Etapas 04/05).
+- [ ] **Histórico no servidor:** hoje o histórico do sino fica em cada navegador; outro computador da equipe não vê os mesmos avisos lidos/não lidos.
+- [ ] **Aviso com o painel fechado:** notificação push (service worker) para avisar mesmo sem nenhuma aba do painel aberta.
+- [ ] **Modelo de status na Meta:** o restaurante precisa criar e aprovar o modelo (texto mostrado na aba Notificações) para avisar clientes fora da janela de 24h.
+- [ ] **E-mail aos clientes:** depende do SMTP configurado na produção; sem ele, os envios falham em silêncio (só no log).
+- [ ] **Homologação real:** testar com WhatsApp conectado de verdade, aviso do navegador em celular (Android/iOS) e e-mail real.
+- [ ] **Badge de conversas não lidas** no item Atendimento do menu lateral.
+
+### 3. Para a produção receber clientes reais
+
+- [ ] **Primeiro restaurante:** a produção ainda não tem restaurante cadastrado (cadastro em "Quero ser parceiro").
+- [ ] **Credenciais no servidor** (arquivo de segredos da VPS, fora do repositório):
+  - Mercado Pago: PIX e cartão online, webhook e `MP_WEBHOOK_SECRET`;
+  - Cloudinary: envio de fotos dos produtos;
+  - SMTP: e-mails;
+  - WhatsApp: segredo do app e token de verificação do webhook, para o bot receber mensagens.
+- [ ] **Homologação com contas reais:** PIX, cartão, cancelamento e estorno no Mercado Pago (P05); bot e confirmação no WhatsApp; SMTP (W03); frete por distância com geocodificação real.
+- [ ] **Revisão logada em produção:** fluxos do painel só foram testados na demo local.
+
+### 4. Segurança e operação
+
+- [ ] **Backup fora da VPS:** o backup diário existe e foi restaurado com sucesso num banco de teste, mas fica no mesmo servidor.
+- [ ] **Monitoramento:** aviso quando o site ou a API caírem.
+- [ ] **HSTS:** obrigar o navegador a usar sempre HTTPS.
+- [ ] **Sessão do painel e papéis da equipe:** revisar (S06, A02).
+- [ ] **LGPD:** tratar as pendências levantadas na análise de produção de 02/12/2026.
+
+### 5. Produto e comercial (dependem de decisão do dono)
+
+- [ ] **Planos e cobrança:** não há cobrança implementada. O site mostra "plano anual com 20% de desconto" e limites de pedidos por mês que o sistema não aplica. Definir o canal e o horário do suporte prometido nos planos (Etapa 07).
+- [ ] **WhatsApp, próximos passos:** status de entrega das mensagens; aviso de loja fechada e conversa travada; avisos de status do pedido (ver item 2); mídia e botões; provedor de tecnologia da Meta.
+- [ ] **Pedido na mesa:** não existem fechar a conta, chamar o garçom nem comanda que junte vários pedidos da mesma mesa. A lista de mesas do QR Code fica só no navegador de quem gerou.
+- [ ] **Qualidade do código:** o lint aponta regras antigas (prop-types ausentes e dependências de hooks); corrigir com cuidado, porque mexer nas dependências pode mudar o comportamento das telas.
+
+---
+
 > Atualização de contexto em 27/11/2026: este arquivo preserva o levantamento original. O estado recente das etapas 01/02, os testes atuais (50 backend e 9 frontend) e as pendências de continuidade estão em [HANDOFF-PROJETO.md](HANDOFF-PROJETO.md) e [ROADMAP.md](ROADMAP.md). Os números de 15/11 abaixo são históricos; itens antigos não foram automaticamente considerados concluídos.
 
 Autorizado em 14/11/2026. Estados: `[ ]` pendente; `[/]` em execução; `[x]` implementado e verificado. Integrações reais e infraestrutura externa serão identificadas separadamente.

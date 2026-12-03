@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ClipboardList, History, LayoutGrid, Plus, RefreshCw, Search, SlidersHorizontal, Tv, X } from 'lucide-react';
+import { History, LayoutGrid, Plus, RefreshCw, Search, SlidersHorizontal, Tv, X } from 'lucide-react';
 import HistoricoPedidos from './pedidos/HistoricoPedidos';
 import SaidaEntrega from './pedidos/SaidaEntrega';
 import PedidoDetalhes from './pedidos/PedidoDetalhes';
+import { Workspace, PageHeading, SectionNav } from './DashboardUI';
 import './pedidos/orders.css';
 import { toast } from 'react-toastify';
 import GestaoPedidosBoard from './pedidos/GestaoPedidosBoard';
@@ -95,29 +96,35 @@ export default function GerenciarPedidos({ refreshKey = 0, isDark = false }) {
     if(dialog.kind==='receive') return mutate(() => pedidosApi(`/${dialog.order.id}/recebimento`,{method:'POST'}),'Recebimento registrado');
     return mutate(() => pedidosApi(`/${dialog.order.id}/status`,{method:'PATCH',body:JSON.stringify({novoStatus:dialog.status,statusEsperado:dialog.order.status,motivo:reason.trim() || null})}),'Pedido atualizado');
   };
-  const button = 'orders-button';
   const filteredOrders = filterOrders(pedidos, search, modality);
   const filtered = Boolean(search.trim() || modality || (mode === 'historico' && (statusFilter || start || end)));
   function clearFilters() { setSearch(''); setAppliedSearch(''); setModality(''); setStatusFilter(''); setStart(''); setEnd(''); setPage(0); }
   function changeFilter(setter, value) { setter(value); setPage(0); }
-  return <div className={`orders-workspace ${isDark ? 'orders-dark' : ''}`}>
-    <header className="orders-header">
-      <div className="orders-title"><span className="orders-title-icon"><ClipboardList size={24} aria-hidden="true" /></span><div><h2>Pedidos</h2><p>Acompanhe cada etapa, do aceite à entrega.</p></div></div>
-      <div className="orders-header-actions"><a className="orders-button orders-tv" href="/dashboard/tv" target="_blank" rel="noreferrer"><Tv size={17} aria-hidden="true" />TV da cozinha</a><button className="orders-button orders-refresh" disabled={loading} aria-label="Atualizar pedidos" title="Atualizar pedidos" onClick={()=>load()}><RefreshCw size={17} aria-hidden="true" className={loading ? 'animate-spin' : ''} /></button>{financial && <button className="orders-button orders-primary" onClick={()=>setNewOrder(true)}><Plus size={18} aria-hidden="true" />Novo pedido<span className="orders-desktop-text"> presencial</span></button>}</div>
-    </header>
-    <div className="orders-view-bar"><div className="orders-view-tabs" aria-label="Visualização de pedidos">{[['operacao','Em andamento',LayoutGrid],['historico','Histórico',History]].map(([key,label,Icon])=><button key={key} className={mode===key?'is-active':''} aria-pressed={mode===key} onClick={()=>{setMode(key);setPage(0);}}><Icon size={17} aria-hidden="true" />{label}{key==='operacao' && mode==='operacao' && <span>{pedidos.length}</span>}</button>)}</div><p className="orders-updated"><span aria-hidden="true" />{updatedAt ? `Atualizado às ${updatedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : 'Sincronizando pedidos'}<small>Atualização a cada 30 segundos</small></p></div>
-    <div className="orders-filter-panel">
-      <div className="orders-filters"><label className="orders-search"><span className="sr-only">Buscar por número, cliente ou telefone</span><Search size={18} aria-hidden="true" /><input maxLength={100} placeholder="Buscar nº, cliente ou telefone" value={search} onChange={e=>setSearch(e.target.value)} />{search && <button aria-label="Limpar busca" onClick={()=>setSearch('')}><X size={16} aria-hidden="true" /></button>}</label>
-        <label className="orders-field"><span>Modalidade</span><select value={modality} onChange={e=>changeFilter(setModality,e.target.value)}><option value="">Todas as modalidades</option><option value="DELIVERY">Delivery</option><option value="RETIRADA">Retirada</option><option value="MESA">Mesa / presencial</option></select></label>
-        {mode==='historico' && <><label className="orders-field"><span>Situação</span><select value={statusFilter} onChange={e=>changeFilter(setStatusFilter,e.target.value)}><option value="">Todas as situações</option>{['ENTREGUE','RETIRADO','CANCELADO'].map(status=><option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select></label><label className="orders-field orders-date"><span>Criado de</span><input type="date" value={start} max={end || undefined} onChange={e=>changeFilter(setStart,e.target.value)} /></label><label className="orders-field orders-date"><span>Até</span><input type="date" value={end} min={start || undefined} onChange={e=>changeFilter(setEnd,e.target.value)} /></label></>}
-        {filtered && <button className="orders-clear" onClick={clearFilters}><X size={14} aria-hidden="true" />Limpar filtros</button>}
-      </div>
-      {mode==='operacao' && <p className="orders-filter-summary"><SlidersHorizontal size={14} aria-hidden="true" />{filtered ? `${filteredOrders.length} de ${pedidos.length} pedidos em andamento` : 'Organizados por etapa de atendimento'}<span>Valores disponíveis nos detalhes, conforme seu acesso.</span></p>}
+  return <Workspace isDark={isDark} className="orders-workspace">
+    <PageHeading title="Pedidos" description="Acompanhe cada etapa, do aceite à entrega."
+      actions={<>
+        <a className="dw-button" href="/dashboard/tv" target="_blank" rel="noreferrer"><Tv size={17} aria-hidden="true" />TV da cozinha</a>
+        <button className="dw-button" disabled={loading} title="Atualizar pedidos" onClick={()=>load()}><RefreshCw size={17} aria-hidden="true" className={loading ? 'animate-spin' : ''} />Atualizar</button>
+        {financial && <button className="dw-button dw-button-primary" onClick={()=>setNewOrder(true)}><Plus size={18} aria-hidden="true" /><span>Novo pedido<span className="orders-desktop-text"> presencial</span></span></button>}
+      </>} />
+    <div className="orders-view-bar">
+      <SectionNav label="Visualização de pedidos" value={mode} onChange={value=>{setMode(value);setPage(0);}} items={[
+        { value: 'operacao', label: <><LayoutGrid size={17} aria-hidden="true" />Em andamento</>, count: mode==='operacao' ? pedidos.length : undefined },
+        { value: 'historico', label: <><History size={17} aria-hidden="true" />Histórico</> },
+      ]} />
+      <p className="orders-updated"><span aria-hidden="true" />{updatedAt ? `Atualizado às ${updatedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : 'Sincronizando pedidos'}<small>Atualização a cada 30 segundos</small></p>
     </div>
+    <div className="dw-toolbar orders-toolbar">
+      <div className="dw-search"><Search aria-hidden="true" /><input aria-label="Buscar por número, cliente ou telefone" maxLength={100} placeholder="Buscar nº, cliente ou telefone" value={search} onChange={e=>setSearch(e.target.value)} />{search && <button type="button" className="orders-search-clear" aria-label="Limpar busca" onClick={()=>setSearch('')}><X size={16} aria-hidden="true" /></button>}</div>
+      <select aria-label="Modalidade" className="dw-select" value={modality} onChange={e=>changeFilter(setModality,e.target.value)}><option value="">Todas as modalidades</option><option value="DELIVERY">Delivery</option><option value="RETIRADA">Retirada</option><option value="MESA">Mesa / presencial</option></select>
+      {mode==='historico' && <><select aria-label="Situação" className="dw-select" value={statusFilter} onChange={e=>changeFilter(setStatusFilter,e.target.value)}><option value="">Todas as situações</option>{['ENTREGUE','RETIRADO','CANCELADO'].map(status=><option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select><div className="orders-period" role="group" aria-label="Período de criação"><label className="orders-date-field"><span>Criado de</span><input type="date" className="dw-select" value={start} max={end || undefined} onChange={e=>changeFilter(setStart,e.target.value)} /></label><label className="orders-date-field"><span>Até</span><input type="date" className="dw-select" value={end} min={start || undefined} onChange={e=>changeFilter(setEnd,e.target.value)} /></label></div></>}
+      {filtered && <button type="button" className="orders-clear" onClick={clearFilters}><X size={14} aria-hidden="true" />Limpar filtros</button>}
+    </div>
+    {mode==='operacao' && <p className="orders-filter-summary"><SlidersHorizontal size={14} aria-hidden="true" />{filtered ? `${filteredOrders.length} de ${pedidos.length} pedidos em andamento` : 'Organizados por etapa de atendimento'}<span>Valores disponíveis nos detalhes, conforme seu acesso.</span></p>}
     {error && <div role="alert" className="orders-alert">{error} Os dados exibidos podem estar desatualizados. <button onClick={()=>load()}>Tentar novamente</button></div>}
     {invalidPeriod ? <div role="alert" className="orders-alert">A data final deve ser igual ou posterior à data inicial.</div> : loading ? <div className="orders-loading" role="status"><RefreshCw className="animate-spin" size={22} aria-hidden="true" /><span>Carregando pedidos…</span><div aria-hidden="true">{[1,2,3,4].map(n=><i key={n} />)}</div></div> : mode==='operacao' ? <GestaoPedidosBoard pedidos={filteredOrders} onAction={(order,status)=>open(order,'status',status)} onDetails={order=>open(order,'details')} onAssign={assign} onStartDelivery={startDelivery} busy={busy}/> : <HistoricoPedidos history={history} page={page} loading={loading} onPage={setPage} onDetails={order=>open(order,'details')} filtered={filtered} onClear={clearFilters} />}
     {dialog && <PedidoDialog title={`Pedido #${dialog.order.id} · ${dialog.kind==='details'?'Detalhes':dialog.kind==='dispatch'?'Iniciar entrega':dialog.kind==='assign'?'Entregador':dialog.kind==='receive'?'Recebimento':STATUS_LABELS[dialog.status]}`} onClose={close} busy={busy} isDark={isDark} drawer={dialog.kind==='details'}>
-      {modalError && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{modalError}</p>}
+      {modalError && <p role="alert" className="orders-alert orders-alert-spaced">{modalError}</p>}
       {dialog.kind==='details' ? detailLoading ? <p role="status">Carregando detalhes…</p> : detail && <PedidoDetalhes detail={detail} onReceive={()=>open(detail,'receive')} /> : dialog.kind==='dispatch' ? detailLoading ? <p role="status">Carregando entregador e dados da entrega…</p> : detail && <SaidaEntrega order={detail} couriers={couriers} courier={courier} onCourierChange={setCourier} /> : dialog.kind==='assign' ? <>
         <p className="mb-3 text-sm">Selecione um entregador ativo deste restaurante. A atribuição não inicia a entrega.</p>
         {detailLoading ? <p role="status">Carregando entregadores…</p> : <label className="block text-sm font-semibold">Entregador<select value={courier} onChange={e=>setCourier(e.target.value)} className="orders-dialog-input mt-2 w-full rounded-lg border p-3"><option value="">Sem entregador</option>{couriers.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
@@ -126,8 +133,8 @@ export default function GerenciarPedidos({ refreshKey = 0, isDark = false }) {
         <p>Confirma mover o pedido de <strong>{STATUS_LABELS[dialog.order.status]}</strong> para <strong>{STATUS_LABELS[dialog.status]}</strong>?</p>
         {dialog.status==='CANCELADO' && <label className="mt-4 block text-sm font-semibold">Motivo do cancelamento (obrigatório)<textarea autoFocus maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} className="orders-dialog-input mt-2 min-h-24 w-full rounded-lg border p-3"/><span className="font-normal">O cancelamento operacional não executa estorno financeiro automaticamente.</span></label>}
       </>}
-      {dialog.kind!=='details' && <div className="mt-5 flex justify-end gap-2"><button className={button} disabled={busy} onClick={close}>Voltar</button><button className="min-h-11 rounded-xl bg-brand-600 px-5 py-2 font-bold text-white disabled:opacity-50" disabled={busy||detailLoading||(dialog.kind==='dispatch'&&(!detail||!courier||!couriers.some(person=>String(person.id)===courier)||Boolean(modalError)))||(dialog.status==='CANCELADO'&&!reason.trim())||(dialog.kind==='assign'&&courier===(dialog.order.entregadorUsuarioId?String(dialog.order.entregadorUsuarioId):''))} onClick={confirm}>{busy?'Salvando…':dialog.kind==='dispatch'?'Confirmar e iniciar entrega':'Confirmar'}</button></div>}
+      {dialog.kind!=='details' && <div className="mt-5 flex flex-wrap justify-end gap-2"><button className="dw-button" disabled={busy} onClick={close}>Voltar</button><button className="dw-button dw-button-primary" disabled={busy||detailLoading||(dialog.kind==='dispatch'&&(!detail||!courier||!couriers.some(person=>String(person.id)===courier)||Boolean(modalError)))||(dialog.status==='CANCELADO'&&!reason.trim())||(dialog.kind==='assign'&&courier===(dialog.order.entregadorUsuarioId?String(dialog.order.entregadorUsuarioId):''))} onClick={confirm}>{busy?'Salvando…':dialog.kind==='dispatch'?'Confirmar e iniciar entrega':'Confirmar'}</button></div>}
     </PedidoDialog>}
     {newOrder && <NovoPedidoPresencial onClose={()=>setNewOrder(false)} onCreated={()=>{setNewOrder(false);setMode('operacao');load(true);}}/>}
-  </div>;
+  </Workspace>;
 }

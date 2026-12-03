@@ -3,14 +3,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Client } from "@stomp/stompjs";
 import { toast } from "react-toastify";
 import SockJS from "sockjs-client/dist/sockjs";
+import { avisoDeAtendimento, avisoDePedido, adicionarAoHistorico, carregarHistorico, carregarPreferencias, salvarHistorico, EVENTO_PREFERENCIAS } from "../utils/notificacoesPainel.js";
 
 const RestaurantNotificationContext = createContext(null);
-
-const formatCurrency = (value) =>
-  new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(Number(value || 0));
 
 function resolveWsUrl() {
   const API_URL_RAW = API_BASE_URL || "";
@@ -48,13 +43,51 @@ function playNotificationSound() {
   }
 }
 
+/* Aviso do sistema (fora da aba): só com permissão e com a aba em segundo plano. */
+function avisoDoNavegador(aviso) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted" || !document.hidden) return;
+    const n = new Notification(aviso.titulo, { body: aviso.mensagem, tag: aviso.id, icon: "/logo1.svg" });
+    n.onclick = () => { window.focus(); window.location.hash = aviso.secao; n.close(); };
+  } catch (e) {
+    console.warn("Aviso do navegador indisponível:", e.message);
+  }
+}
+
 export function RestaurantNotificationProvider({ children, empresaId, alertarNovosPedidos = true }) {
-  const [notificacoes, setNotificacoes] = useState([]);
+  const [notificacoes, setNotificacoes] = useState(() => (empresaId ? carregarHistorico(empresaId) : []));
   const [ultimoPedido, setUltimoPedido] = useState(null);
   const [conectado, setConectado] = useState(false);
+  const [preferencias, setPreferencias] = useState(carregarPreferencias);
 
   const clientRef = useRef(null);
   const vistosRef = useRef(new Set());
+  const preferenciasRef = useRef(preferencias);
+  preferenciasRef.current = preferencias;
+
+  // Histórico por restaurante, guardado neste navegador (sobrevive a recarregar a página).
+  useEffect(() => { if (empresaId) setNotificacoes(carregarHistorico(empresaId)); }, [empresaId]);
+  useEffect(() => { if (empresaId) salvarHistorico(empresaId, notificacoes); }, [empresaId, notificacoes]);
+  useEffect(() => {
+    const aoMudar = event => setPreferencias(event.detail || carregarPreferencias());
+    window.addEventListener(EVENTO_PREFERENCIAS, aoMudar);
+    return () => window.removeEventListener(EVENTO_PREFERENCIAS, aoMudar);
+  }, []);
+
+  /** Registra o aviso e alerta a equipe conforme as preferências deste aparelho. */
+  const avisar = (aviso, { toastTipo = "info", fixo = false } = {}) => {
+    const prefs = preferenciasRef.current;
+    if (!aviso || prefs[aviso.categoria] === false) return;
+    if (vistosRef.current.has(aviso.id)) return;
+    vistosRef.current.add(aviso.id);
+    setNotificacoes(prev => adicionarAoHistorico(prev, aviso));
+    if (!alertarNovosPedidos) return;
+    if (prefs.som) playNotificationSound();
+    toast[toastTipo](aviso.mensagem && aviso.categoria !== "pedidos" ? aviso.mensagem : aviso.titulo, { autoClose: fixo ? false : 8000 });
+    if (prefs.navegador) avisoDoNavegador(aviso);
+  };
+  const avisarRef = useRef(avisar);
+  avisarRef.current = avisar;
 
   useEffect(() => {
     const token =
@@ -88,9 +121,12 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
             const body = JSON.parse(message.body);
             if (Number(body.empresaId) !== Number(empresaId)) return;
             window.dispatchEvent(new CustomEvent("geste-atendimento", { detail: body }));
-            if (body.tipo !== "ATENDENTE_SOLICITADO") return;
-            if (alertarNovosPedidos) playNotificationSound();
-            toast.warning(`${body.nome || body.telefone} pediu um atendente no WhatsApp. Abra Atendimento para responder.`, { autoClose: 12000 });
+            const aviso = avisoDeAtendimento(body);
+            if (!aviso) return;
+            // Mensagem nova numa conversa que a equipe já está vendo não precisa de alerta.
+            const vendoAtendimento = window.location.hash === "#atendimento" && !document.hidden;
+            if (body.tipo === "MENSAGEM_CLIENTE" && vendoAtendimento) return;
+            avisarRef.current(aviso, { toastTipo: "warning" });
           } catch (error) {
             console.error("Erro ao processar aviso de atendimento:", error);
           }
@@ -100,43 +136,9 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
           try {
             const body = JSON.parse(message.body);
             if (Number(body.empresaId) !== Number(empresaId)) return;
-            console.log("[WS] Novo pedido recebido via WS:", body);
-            const id = body.notificationId || body.id || `${body.pedidoId}-${body.criadaEm || Date.now()}`;
-
-            if (vistosRef.current.has(id)) return;
-            vistosRef.current.add(id);
-
-            const notificacao = {
-              ...body,
-              notificationId: id,
-              lida: false,
-              recebidaEm: new Date().toISOString(),
-            };
-
             setUltimoPedido(body);
-            // Problemas de pagamento que exigem ação da loja (reembolso ou decisão sobre o pedido).
-            const alertaPagamento = {
-              PAGAMENTO_ESTORNADO: `Pedido #${body.pedidoId}: pagamento estornado/reembolsado. Decida se o pedido segue ou deve ser cancelado.`,
-              PAGAMENTO_DUPLICADO: `Pedido #${body.pedidoId}: recebeu dois pagamentos aprovados. Reembolse um deles no Mercado Pago.`,
-              PAGAMENTO_EM_PEDIDO_CANCELADO: `Pedido #${body.pedidoId} estava cancelado e foi pago. Reembolse no Mercado Pago.`,
-            }[body.tipo];
-            if (alertaPagamento) {
-              setNotificacoes((prev) => [{ ...notificacao, mensagem: alertaPagamento }, ...prev]);
-              toast.warning(alertaPagamento, { autoClose: false });
-              return;
-            }
-            // Demais mudanças só sincronizam as telas; pedidos novos geram alerta.
-            if (body.tipo && body.tipo !== "NOVO") return;
-            setNotificacoes((prev) => [notificacao, ...prev]);
-
-            // Toca o som antes do toast
-            if (!alertarNovosPedidos) return;
-            playNotificationSound();
-
-            toast.info(
-              `Novo pedido #${body.pedidoId}`,
-              { autoClose: 8000 }
-            );
+            const aviso = avisoDePedido(body);
+            if (aviso) avisarRef.current(aviso, { toastTipo: aviso.fixo ? "warning" : "info", fixo: aviso.fixo });
           } catch (error) {
             console.error("Erro ao processar notificação:", error);
           }
@@ -174,6 +176,10 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
     setNotificacoes((prev) => prev.map((n) => ({ ...n, lida: true })));
   };
 
+  const marcarComoLida = (id) => {
+    setNotificacoes((prev) => prev.map((n) => (n.id === id ? { ...n, lida: true } : n)));
+  };
+
   const limparNotificacoes = () => {
     setNotificacoes([]);
   };
@@ -190,9 +196,11 @@ export function RestaurantNotificationProvider({ children, empresaId, alertarNov
       ultimoPedido,
       quantidadeNaoLidas,
       marcarTodasComoLidas,
+      marcarComoLida,
       limparNotificacoes,
+      preferencias,
     }),
-    [conectado, notificacoes, ultimoPedido, quantidadeNaoLidas]
+    [conectado, notificacoes, ultimoPedido, quantidadeNaoLidas, preferencias]
   );
 
   return (

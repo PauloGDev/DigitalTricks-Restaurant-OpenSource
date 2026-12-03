@@ -76,18 +76,19 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
     finally { setSalvando(false); }
   }
 
-  const card = `rounded-3xl border p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`;
+  // Mesmo painel das outras abas do Perfil e botões do padrão do dashboard (dashboard-ui.css).
+  const card = `rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`;
   const titulo = isDark ? "text-white" : "text-zinc-900";
   const suave = isDark ? "text-white/55" : "text-zinc-500";
   const campo = `w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white placeholder:text-white/30" : "border-zinc-200 bg-white"}`;
   const rotulo = `text-sm font-bold ${isDark ? "text-white/80" : "text-zinc-700"}`;
-  const botaoPrimario = "inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#25D366] to-[#128C7E] px-5 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50";
-  const botaoSecundario = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold disabled:opacity-50 ${isDark ? "border-white/10 bg-white/5 text-white hover:bg-white/10" : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"}`;
+  const botaoPrimario = "dw-button dw-button-primary";
+  const botaoSecundario = "dw-button";
 
   if (carregando) return <div className={card}><div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /><span className={`text-sm ${suave}`}>Verificando conexão…</span></div></div>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className={card}>
         <div className="flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#25D366]/15 text-[#25D366]"><MessageCircle className="h-6 w-6" /></div>
@@ -101,7 +102,7 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
         {erro && <p role="alert" className={`mt-5 rounded-2xl border p-4 text-sm ${isDark ? "border-red-500/30 bg-red-500/10 text-red-200" : "border-red-200 bg-red-50 text-red-700"}`}>{erro}</p>}
 
         {status?.conectado && !editando ? (
-          <div className={`mt-6 rounded-2xl border p-5 ${isDark ? "border-emerald-500/20 bg-emerald-500/10" : "border-emerald-200 bg-emerald-50"}`}>
+          <div className={`mt-6 rounded-xl border p-4 sm:p-5 ${isDark ? "border-emerald-500/20 bg-emerald-500/10" : "border-emerald-200 bg-emerald-50"}`}>
             <div className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-emerald-500" /><span className={`font-bold ${isDark ? "text-emerald-300" : "text-emerald-700"}`}>Conectado</span></div>
             <dl className={`mt-3 grid gap-2 text-sm sm:grid-cols-2 ${isDark ? "text-emerald-100/80" : "text-emerald-800"}`}>
               <div><dt className="text-xs opacity-70">Número</dt><dd className="font-semibold">{status.numero || "— (confirmado ao enviar)"}</dd></div>
@@ -122,11 +123,11 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
             </div>
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" onClick={abrirFormulario} className={botaoSecundario}><KeyRound className="h-4 w-4" />Atualizar conexão</button>
-              <button type="button" onClick={desconectar} disabled={salvando} className="inline-flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-red-400 hover:bg-red-500/15 disabled:opacity-50"><Trash2 className="h-4 w-4" />Desconectar</button>
+              <button type="button" onClick={desconectar} disabled={salvando} className="dw-button border-red-500/30 text-red-500 hover:bg-red-500/10"><Trash2 className="h-4 w-4" />Desconectar</button>
             </div>
           </div>
         ) : !editando ? (
-          <div className={`mt-6 rounded-2xl border p-5 ${isDark ? "border-white/10 bg-white/[0.03]" : "border-zinc-200 bg-zinc-50"}`}>
+          <div className={`mt-6 rounded-xl border p-4 sm:p-5 ${isDark ? "border-white/10 bg-white/[0.03]" : "border-zinc-200 bg-zinc-50"}`}>
             <div className="flex items-center gap-3"><Unplug className={`h-6 w-6 ${isDark ? "text-white/40" : "text-zinc-400"}`} /><div><p className={`font-bold ${titulo}`}>Nenhum número conectado</p><p className={`text-sm ${suave}`}>Sem WhatsApp, os clientes desta loja não conseguem recuperar a senha por código.</p></div></div>
             <button type="button" onClick={abrirFormulario} className={`${botaoPrimario} mt-4`}><MessageCircle className="h-4 w-4" />Conectar WhatsApp</button>
           </div>
@@ -167,9 +168,9 @@ export default function WhatsAppConexao({ empresaId, isDark = true }) {
       <div className={card}>
         <h4 className={`font-extrabold ${titulo}`}>Como conseguir os dados na Meta</h4>
         <ol className="mt-4 space-y-3">
-          {PASSOS.map(([t, d], i) => <li key={t} className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">{i + 1}</span><div><p className={`text-sm font-bold ${titulo}`}>{t}</p><p className={`text-sm ${suave}`}>{d}</p></div></li>)}
+          {PASSOS.map(([t, d], i) => <li key={t} className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[rgba(124,92,255,.15)] text-xs font-bold text-[var(--dw-brand)]">{i + 1}</span><div><p className={`text-sm font-bold ${titulo}`}>{t}</p><p className={`text-sm ${suave}`}>{d}</p></div></li>)}
         </ol>
-        <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-500 hover:underline">Guia oficial da Meta <ExternalLink className="h-3.5 w-3.5" /></a>
+        <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--dw-brand)] hover:underline">Guia oficial da Meta <ExternalLink className="h-3.5 w-3.5" /></a>
       </div>
 
       {status?.webhookUrl && <div className={card}>

@@ -25,7 +25,7 @@ import {
   mapPedidosHora,
 } from "./AnalyticsUtils";
 
-const PIE_COLORS = ["#dc2626", "#f97316", "#2563eb", "#16a34a", "#7c3aed", "#0891b2"];
+const PIE_COLORS = ["#7c5cff", "#f97316", "#2563eb", "#16a34a", "#7c3aed", "#0891b2"];
 
 function StatBox({ label, value, isDark = true }) {
   return (
@@ -49,7 +49,7 @@ function StatBox({ label, value, isDark = true }) {
   );
 }
 
-export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) {
+export default function AnalyticsSectionGrid({ dados, loading, isDark = true, group = "vendas" }) {
   const pagamentosChart = mapPagamentosAnalytics(dados?.pagamentos);
   const entregasChart = mapEntregasAnalytics(dados?.entregas);
   const horariosChart = mapPedidosHora(dados?.pedidosPorHora);
@@ -101,7 +101,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
       <AnalyticsChartCard
-        title="Faturamento por dia"
+        visible={group === "vendas"} title="Faturamento por dia"
         subtitle="Visualize a evolução do faturamento diário."
         loading={loading}
         isDark={isDark}
@@ -121,7 +121,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
               type="monotone"
               dataKey="valor"
               name="Faturamento"
-              stroke="#dc2626"
+              stroke="#7c5cff"
               strokeWidth={3}
               dot={{ r: 4 }}
               activeDot={{ r: 6 }}
@@ -131,7 +131,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Pedidos por dia"
+        visible={group === "vendas"} title="Pedidos por dia"
         subtitle="Acompanhe o volume de pedidos ao longo do tempo."
         loading={loading}
         isDark={isDark}
@@ -147,13 +147,13 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
               labelFormatter={(label) => `Data: ${formatDateLabel(label)}`}
             />
             <Legend />
-            <Bar dataKey="quantidade" name="Pedidos" fill="#dc2626" radius={[10, 10, 0, 0]} />
+            <Bar dataKey="quantidade" name="Pedidos" fill="#7c5cff" radius={[10, 10, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Pedidos por hora"
+        visible={group === "operacao"} title="Pedidos por hora"
         subtitle="Descubra os horários de maior movimento."
         loading={loading}
         isDark={isDark}
@@ -171,7 +171,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Top produtos"
+        visible={group === "vendas"} title="Top produtos"
         subtitle="Produtos com maior volume e faturamento."
         loading={loading}
         isDark={isDark}
@@ -184,7 +184,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
               type="category"
               dataKey="nome"
               tick={{ fontSize: 12, fill: tickColor }}
-              width={220}
+              width={95}
             />
             <Tooltip
               contentStyle={tooltipStyle}
@@ -203,7 +203,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Métodos de pagamento"
+        visible={group === "vendas"} title="Métodos de pagamento"
         subtitle="Distribuição por tipo de pagamento."
         loading={loading}
         isDark={isDark}
@@ -230,7 +230,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Tipo de entrega"
+        visible={group === "operacao"} title="Tipo de entrega"
         subtitle="Compare delivery e retirada."
         loading={loading}
         isDark={isDark}
@@ -257,12 +257,12 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Cupons"
+        visible={group === "clientes"} title="Cupons"
         subtitle="Impacto de descontos e uso de cupons."
         loading={loading}
         isDark={isDark}
       >
-        <div className="grid h-[300px] grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid min-h-[180px] grid-cols-1 gap-4 sm:grid-cols-3">
           <StatBox label="Pedidos com cupom" value={formatNumber(dados?.cupons?.pedidosComCupom || 0)} isDark={isDark} />
           <StatBox label="Faturamento com cupom" value={formatCurrency(dados?.cupons?.faturamentoComCupom || 0)} isDark={isDark} />
           <StatBox label="Desconto total" value={formatCurrency(dados?.cupons?.descontoTotal || 0)} isDark={isDark} />
@@ -270,12 +270,12 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Retenção"
+        visible={group === "clientes"} title="Retenção"
         subtitle="Clientes recorrentes e taxa de recompra."
         loading={loading}
         isDark={isDark}
       >
-        <div className="grid h-[300px] grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid min-h-[180px] grid-cols-1 gap-4 sm:grid-cols-3">
           <StatBox label="Clientes únicos" value={formatNumber(totalClientes)} isDark={isDark} />
           <StatBox label="Recorrentes" value={formatNumber(clientesRecorrentes)} isDark={isDark} />
           <StatBox label="Taxa de retenção" value={formatPercent(taxaRetencao)} isDark={isDark} />
@@ -283,12 +283,12 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
       </AnalyticsChartCard>
 
       <AnalyticsChartCard
-        title="Comparação de períodos"
+        visible={group === "vendas"} title="Comparação de períodos"
         subtitle="Desempenho atual versus período anterior."
         loading={loading}
         isDark={isDark}
       >
-        <div className="grid h-[300px] grid-cols-1 gap-4 sm:grid-cols-4">
+        <div className="grid min-h-[180px] grid-cols-1 gap-4 sm:grid-cols-4">
           <StatBox label="Atual" value={formatCurrency(dados?.comparacao?.faturamentoAtual || 0)} isDark={isDark} />
           <StatBox label="Anterior" value={formatCurrency(dados?.comparacao?.faturamentoAnterior || 0)} isDark={isDark} />
           <StatBox label="Crescimento" value={formatCurrency(dados?.comparacao?.crescimentoValor || 0)} isDark={isDark} />
@@ -298,7 +298,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
 
       {topFaturamentoChart.length > 0 && (
         <AnalyticsChartCard
-          title="Top faturamento"
+          visible={group === "vendas"} title="Top faturamento"
           subtitle="Produtos que mais geram receita."
           loading={loading}
           isDark={isDark}
@@ -307,7 +307,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
             <BarChart data={topFaturamentoChart} layout="vertical" margin={{ top: 8, right: 16, left: 16, bottom: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={axisStroke} />
               <XAxis type="number" tick={{ fontSize: 12, fill: tickColor }} />
-              <YAxis type="category" dataKey="nome" tick={{ fontSize: 12, fill: tickColor }} width={220} />
+              <YAxis type="category" dataKey="nome" tick={{ fontSize: 12, fill: tickColor }} width={95} />
               <Tooltip
                 contentStyle={tooltipStyle}
                 formatter={(value, key) => key === "Faturamento" ? [formatCurrency(value), "Receita"] : [formatNumber(value), "Qtd"]}
@@ -322,7 +322,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
 
       {motivosCancelamento.length > 0 && (
         <AnalyticsChartCard
-          title="Motivos de cancelamento"
+          visible={group === "operacao"} title="Motivos de cancelamento"
           subtitle="Distribuição de cancelamentos por motivo."
           loading={loading}
           isDark={isDark}
@@ -342,7 +342,7 @@ export default function AnalyticsSectionGrid({ dados, loading, isDark = true }) 
 
       {receitaPorEntrega.length > 0 && (
         <AnalyticsChartCard
-          title="Receita por tipo de entrega"
+          visible={group === "vendas"} title="Receita por tipo de entrega"
           subtitle="Volume e receita de delivery vs retirada."
           loading={loading}
           isDark={isDark}

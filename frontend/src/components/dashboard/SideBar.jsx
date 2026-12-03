@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Package,
   Users,
@@ -18,7 +18,7 @@ import {
   Trophy,
   MessageCircle,
 } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useAuth } from "../../context/AuthContext";
@@ -144,13 +144,19 @@ function SectionTitle({ children, isDark }) {
   );
 }
 
-const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
+const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notificationControl }) => {
   const { user, logout: authLogout } = useAuth();
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const update = () => setMobile(query.matches);
+    update(); query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("navbar-theme-override") || "dark";
   });
 
-  const location = useLocation();
   const navigate = useNavigate();
 
   const isDark = theme === "dark";
@@ -198,104 +204,6 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
 
   const themeLabel = isDark ? "Modo Escuro" : "Modo Claro";
 
-  const statusInfo = useMemo(() => {
-    if (section === "pedidos") {
-      return {
-        label: "Monitorando pedidos",
-        tone: isDark
-          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-          : "border-emerald-200 bg-emerald-50 text-emerald-700",
-      };
-    }
-
-    if (section === "produtos") {
-      return {
-        label: "Gerenciando cardápio",
-        tone: isDark
-          ? "border-sky-500/20 bg-sky-500/10 text-sky-300"
-          : "border-blue-200 bg-blue-50 text-blue-700",
-      };
-    }
-
-    if (section === "cupons") {
-      return {
-        label: "Gerenciando cupons",
-        tone: isDark
-          ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
-          : "border-amber-200 bg-amber-50 text-amber-700",
-      };
-    }
-
-    if (section === "usuarios") {
-      return {
-        label: "Gerenciando equipe",
-        tone: isDark
-          ? "border-violet-500/20 bg-violet-500/10 text-violet-300"
-          : "border-violet-200 bg-violet-50 text-violet-700",
-      };
-    }
-
-    if (section === "clientes") {
-      return {
-        label: "Gerenciando clientes",
-        tone: isDark
-          ? "border-cyan-500/20 bg-cyan-500/10 text-cyan-300"
-          : "border-cyan-200 bg-cyan-50 text-cyan-700",
-      };
-    }
-
-    if (section === "analytics") {
-      return {
-        label: "Analisando desempenho",
-        tone: isDark
-          ? "border-fuchsia-500/20 bg-fuchsia-500/10 text-fuchsia-300"
-          : "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700",
-      };
-    }
-
-    if (section === "perfil") {
-      return {
-        label: "Perfil do restaurante",
-        tone: isDark
-          ? "border-gray-500/20 bg-gray-500/10 text-gray-300"
-          : "border-gray-200 bg-gray-50 text-gray-700",
-      };
-    }
-
-    if (section === "qrcode") {
-      return {
-        label: "QR Code Cardápio",
-        tone: isDark
-          ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
-          : "border-amber-200 bg-amber-50 text-amber-700",
-      };
-    }
-
-    if (section === "atendimento") {
-      return {
-        label: "Atendendo no WhatsApp",
-        tone: isDark
-          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-          : "border-emerald-200 bg-emerald-50 text-emerald-700",
-      };
-    }
-
-    if (section === "fidelidade") {
-      return {
-        label: "Programa de Fidelidade",
-        tone: isDark
-          ? "border-purple-500/20 bg-purple-500/10 text-purple-300"
-          : "border-purple-200 bg-purple-50 text-purple-700",
-      };
-    }
-
-    return {
-      label: "Painel ativo",
-      tone: isDark
-        ? "border-white/10 bg-white/5 text-white/75"
-        : "border-zinc-200 bg-zinc-50 text-zinc-700",
-    };
-  }, [section, isDark]);
 
   return (
     <>
@@ -311,6 +219,8 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
       />
 
       <aside
+        inert={mobile && !sidebarOpen ? "" : undefined}
+        aria-hidden={mobile && !sidebarOpen ? true : undefined}
         className={[
           // md:sticky + h-screen: a barra fica na altura da tela com rolagem própria. Antes esticava até o fim
           // da página (5 mil px) com backdrop-blur, o que deixava a rolagem pesada.
@@ -374,29 +284,11 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
               </button>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <span
-                className={[
-                  "inline-flex min-w-0 items-center rounded-full border px-3 py-1.5 text-xs font-extrabold",
-                  statusInfo.tone,
-                ].join(" ")}
-              >
-                <span className="truncate">{statusInfo.label}</span>
-              </span>
-
-              <span
-                className={`shrink-0 text-[11px] font-semibold ${
-                  isDark ? "text-white/35" : "text-zinc-500"
-                }`}
-              >
-                {new Date().toLocaleDateString("pt-BR")}
-              </span>
-            </div>
-
+            <div className="mt-4 flex items-center gap-2">
             <button
               onClick={toggleTheme}
               className={[
-                "mt-4 w-full flex items-center justify-between rounded-2xl border px-4 py-3 transition-all duration-300",
+                "min-h-11 min-w-0 flex-1 flex items-center justify-between rounded-xl border px-3 py-2 transition-colors",
                 isDark
                   ? "border-white/10 bg-white/5 text-white hover:bg-white/10"
                   : "border-zinc-200 bg-zinc-50 text-ink hover:bg-zinc-100",
@@ -415,6 +307,8 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen }) => {
 
               </span>
             </button>
+              <div className="hidden md:block">{notificationControl}</div>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-4">

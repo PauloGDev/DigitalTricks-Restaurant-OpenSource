@@ -2,9 +2,43 @@
 
 Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as demais pendências, com estilo e cores baseados em `H:\Arquivos_Tricks\Servicos\Digital Tricks\public_html` (site da Digital Tricks).
 
-## Próximo ajuste solicitado — cabeçalho do dashboard
+## Padrão único do dashboard — 03/12/2026
 
-Pedido do usuário em 02/12/2026, para depois da publicação: readaptar os layouts e remover redundâncias do cabeçalho. O título da seção, os ícones repetidos e o texto **Operação ao vivo** são desnecessários. Reorganizar também as notificações para manter a função sem repetir informações do conteúdo. Esta solicitação fica registrada; não faz parte da publicação atual.
+Atualização: o quadro de Pedidos e a janela de pedido presencial também passaram para o padrão (variáveis `--dw-*` em `pedidos/orders.css`), e o Perfil ganhou a aba Notificações. Publicado junto com o sistema de notificação (ver `PENDENCIAS.md`).
+
+Este é o estado mais recente; registros abaixo preservam o histórico e podem mencionar pendências já concluídas.
+
+- Base comum em `frontend/src/components/dashboard/DashboardUI.jsx` (`Workspace`, `PageHeading`, `Metrics`, `EmptyState`, `SectionNav`) e `dashboard-ui.css` (variáveis `--dw-*` para tema claro e escuro, tabelas, listas no celular, botões `dw-button`).
+- No padrão: Cardápio, Equipe, Clientes, Pedidos, Atendimento, Cupons, Analytics, QR Code, Fidelidade e Perfil (com a conexão do WhatsApp e a aba Notificações).
+- Clientes passou a ler o nome de `nomeCompleto` (a tela mostrava "Cliente" para todos).
+- Sobras do redesign removidas (imports, animações e componentes sem uso). Filtros das barras de busca ocupam a largura toda no celular.
+- Conferido na demo: desktop 1440 px nos temas escuro e claro, celular 375 px sem rolagem lateral em todas as seções, conversas do Atendimento com dados simulados no navegador. 37 testes e build aprovados.
+
+## Atualização publicada em 03/12/2026 — dashboard simplificado
+
+- Cabeçalho redundante removido: sem cartão de título, ícones repetidos ou “Operação ao vivo”. Cada seção mantém seu próprio título.
+- Notificações junto ao tema na lateral desktop e no topo compacto do mobile. O painel mostra a conexão, permite abrir pedidos, limpar avisos e fechar por Escape ou clique fora.
+- Menu fechado no mobile deixa de receber foco/interações de acessibilidade; busca dos pedidos ganhou nome acessível explícito.
+- Carregamento do contexto de notificações separado das páginas públicas. JavaScript inicial caiu de 547,27 kB para 456,24 kB (aproximadamente 17%); gzip de 172,67 kB para 145,23 kB. Build sem aviso de chunk acima de 500 kB.
+- Validação: 37 testes de frontend aprovados e build de produção concluído. Conferidos localmente com dados fictícios: dashboard desktop, notificações, histórico/busca/detalhes, conferência de entrega e mobile em 360 px. A confirmação de entrega ficou corretamente desabilitada sem entregador ativo no ambiente de demonstração.
+- Checkout local completo de retirada agendada e pagamento em dinheiro: pedido #41, total R$ 9,90, mantido após recarga. Nenhum pedido de teste foi criado em produção.
+- Frontend publicado na VPS, arquivos conferidos por SHA-256 e HTML público igual ao novo build. Home e login abriram no navegador sem erros de console; Nginx e backend ativos. Backend e banco não foram alterados nesta publicação.
+- Restam: homologação externa de Mercado Pago (PIX/cartão/webhooks), WhatsApp integrado e geocodificação real, dependentes dos ambientes ainda não configurados. A revisão autenticada dos fluxos em produção continua distinta da validação local concluída.
+
+## Estado verificado em 03/12/2026 — publicação concluída
+
+Este registro substitui as pendências antigas de publicação abaixo. As alterações foram reunidas no commit `81842a4` e houve publicação posterior à preparação deste chat. A conferência SSH confirmou o serviço iniciado em 02/12/2026 às 18:49:39 (Fortaleza), ativo e sem reinícios automáticos.
+
+- Home, login do dashboard e API pública responderam HTTP 200 por HTTPS.
+- JAR ativo contém confirmação idempotente, início de entrega e filtros de histórico; frontend ativo contém contato pelo WhatsApp, confirmação da saída, troco e chave de confirmação do checkout.
+- Coluna `conteudo_confirmacao_hash` e índice único válido `ux_pedido_chave_lancamento` confirmados no PostgreSQL de produção.
+- Backup diário com `pipefail` ativo. Arquivo `geste-20261203-033001-y3CvoD.sql.gz` restaurado com sucesso em banco separado: 32 tabelas, índice de confirmação válido e nenhum endereço órfão de pedido. Banco de verificação mantido na VPS: `geste_validacao_backup_20261203_0136`.
+- Não foi necessário reenviar o pacote anterior nem reiniciar a produção nesta conferência.
+- Pendências daquela conferência: cabeçalho, revisão local e bundle foram tratados na atualização acima. Homologação externa e revisão autenticada em produção continuam pendentes.
+
+## Solicitação concluída — cabeçalho do dashboard
+
+Pedido do usuário em 02/12/2026, para depois da publicação: readaptar os layouts e remover redundâncias do cabeçalho. O título da seção, os ícones repetidos e o texto **Operação ao vivo** são desnecessários. Reorganizar também as notificações para manter a função sem repetir informações do conteúdo. Solicitação implementada e publicada em 03/12/2026, conforme a atualização mais recente acima.
 
 ## Contato com cliente pelo pedido — 02/12/2026
 

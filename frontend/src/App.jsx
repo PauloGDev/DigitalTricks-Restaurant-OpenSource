@@ -30,7 +30,7 @@ const PedidosLocal = lazy(() => import("./pages/PedidosLocal"));
 const CarrinhoPage = lazy(() => import("./components/CarrinhoPage"));
 const PedidoFeitoPage = lazy(() => import("./pages/PedidoFeitoPage"));
 const AguardandoPagamentoPage = lazy(() => import("./pages/AguardandoPagamentoPage"));
-import { RestaurantNotificationProvider } from "./context/RestaurantNotificationContext";
+const RestaurantNotificationProvider = lazy(() => import("./context/RestaurantNotificationContext").then(module => ({ default: module.RestaurantNotificationProvider })));
 const DashboardTV = lazy(() => import("./components/dashboard/pedidos/DashboardTV"));
 import { useAuth } from "./context/AuthContext";
 const LoginAdmin = lazy(() => import("./pages/login-admin/LoginAdmin"));

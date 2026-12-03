@@ -13,6 +13,23 @@ A VPS (Ubuntu 24.04) já hospeda outros sites pelo **Nginx**, cada um com backen
 
 Os arquivos-modelo estão em `deploy/`.
 
+## Publicação do frontend — 03/12/2026
+
+Dashboard simplificado e divisão do bundle publicados a partir de `.publicar/dashboard-20261203/dist`, com API `https://www.digitaltricks.com.br/api`. Não houve alteração do JAR, banco, configuração do Nginx ou reinício do backend.
+
+- Novo `index.html`: SHA-256 `79b6419039acedc2ba7814e8ba595f4ce27db2adbf60dbedc5f26133d89ec233`.
+- Manifesto validado: `/opt/app/geste/frontend/release-header-20261203/SHA256SUMS`, relativo a `/opt/app/geste/frontend`.
+- Versão anterior preservada em `/opt/app/geste/frontend/dist.antes-header-20261203` para eventual reversão. Assets anteriores também preservados no novo `dist/assets` para abas já abertas.
+- Ativação verificou `nginx -t`, igualdade do HTML público com o build e resposta da API; o script restaura o diretório anterior se a verificação de ativação falhar.
+- Conferência posterior: todos os hashes do manifesto válidos, frontend servido igual ao build, serviços `geste-backend` e `nginx` ativos. Home e login carregaram no navegador sem erros de console.
+- Backend preservado com SHA-256 `562b388ed88cdedfe2b58dc1d6509bc5898251f9ce1092ef1eb06e875db86713`.
+
+## Última conferência — 03/12/2026
+
+Publicação posterior à preparação do pacote `20261202-1841` confirmada na VPS, com serviço ativo desde 02/12 às 18:49:39 (Fortaleza). Funcionalidades do commit `81842a4` presentes no JAR e frontend ativos. Migração de confirmação idempotente aplicada e índice único válido. HTTPS e API responderam HTTP 200.
+
+Backup diário de 03/12 restaurado com sucesso no banco separado `geste_validacao_backup_20261203_0136` (mantido para conferência): 32 tabelas e integridade referencial dos endereços verificada. A produção não foi modificada durante esse ensaio.
+
 ## DNS (feito no provedor do domínio)
 
 | Tipo | Nome | Valor |

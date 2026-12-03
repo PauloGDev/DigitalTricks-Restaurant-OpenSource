@@ -1,17 +1,18 @@
+import { Workspace, PageHeading, Metrics, EmptyState } from "./DashboardUI";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { Users, Mail, ShoppingBag, Wallet } from "lucide-react";
+
+import { Search, RefreshCw } from "lucide-react";
 
 const API_URL = API_BASE_URL || "";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
-};
+// A API devolve o nome em nomeCompleto; nome fica como reserva.
+const nomeDe = c => c.nomeCompleto || c.nome || "";
 
 const GerenciarClientes = ({ empresaId, isDark = true }) => {
+  const [busca, setBusca] = useState("");
+  const [ordem, setOrdem] = useState("nome");
+  const [pagina, setPagina] = useState(1);
   const [clientes, setClientes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState("");
@@ -101,327 +102,25 @@ const GerenciarClientes = ({ empresaId, isDark = true }) => {
     }
   };
 
-  return (
-    <section className="space-y-4">
-      {/* HEADER */}
-      <motion.div
-        initial="hidden"
-        animate="show"
-        variants={fadeUp}
-        className={[
-          "rounded-3xl border p-4 sm:p-5 backdrop-blur-xl",
-          isDark
-            ? "border-white/10 bg-[#121212]/95"
-            : "border-zinc-200 bg-white shadow-sm",
-        ].join(" ")}
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="h-11 w-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white grid place-items-center shadow-[0_12px_28px_rgba(124,92,255,0.22)]">
-              <Users className="w-5 h-5" />
-            </span>
-
-            <div>
-              <h2
-                className={`text-xl sm:text-2xl font-extrabold ${
-                  isDark ? "text-white" : "text-zinc-900"
-                }`}
-              >
-                Gerenciar clientes
-              </h2>
-              <p
-                className={`text-sm ${
-                  isDark ? "text-white/50" : "text-zinc-600"
-                }`}
-              >
-                Visualize os clientes que já compraram no restaurante.
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={[
-              "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-extrabold",
-              isDark
-                ? "border-cyan-500/20 bg-cyan-500/10 text-cyan-300"
-                : "border-cyan-200 bg-cyan-50 text-cyan-700",
-            ].join(" ")}
-          >
-            Relacionamento ativo
-          </div>
-        </div>
-
-        {msgInfo && (
-          <div
-            className={[
-              "mt-4 rounded-2xl border p-3 text-sm font-bold",
-              isDark
-                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-                : "border-emerald-200 bg-emerald-50 text-emerald-700",
-            ].join(" ")}
-          >
-            {msgInfo}
-          </div>
-        )}
-
-        {clientes.length === 0 && !loading && (
-          <div className="mt-4 flex items-center gap-3">
-            <button
-              onClick={migrarClientes}
-              disabled={migrando}
-              className={[
-                "rounded-2xl border px-4 py-2.5 text-sm font-bold transition",
-                isDark
-                  ? "border-amber-500/20 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                  : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
-              ].join(" ")}
-            >
-              {migrando ? "Migrando..." : "Importar clientes dos pedidos"}
-            </button>
-          </div>
-        )}
-
-        {/* RESUMO */}
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
-            label="Clientes"
-            value={resumo.totalClientes}
-            icon={<Users className="w-4 h-4" />}
-            isDark={isDark}
-          />
-          <StatCard
-            label="Pedidos"
-            value={resumo.totalPedidos}
-            icon={<ShoppingBag className="w-4 h-4" />}
-            isDark={isDark}
-          />
-          <StatCard
-            label="Total movimentado"
-            value={formatCurrency(resumo.totalGasto)}
-            icon={<Wallet className="w-4 h-4" />}
-            isDark={isDark}
-          />
-        </div>
-      </motion.div>
-
-      {/* LISTAGEM */}
-      <div
-        className={[
-          "rounded-3xl border p-4 backdrop-blur-xl",
-          isDark
-            ? "border-white/10 bg-[#121212]/95"
-            : "border-zinc-200 bg-white shadow-sm",
-        ].join(" ")}
-      >
-        {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <SkeletonClienteCard key={index} isDark={isDark} />
-            ))}
-          </div>
-        ) : erro ? (
-          <div
-            className={[
-              "rounded-2xl border p-8 text-center",
-              isDark
-                ? "border-red-500/20 bg-red-500/10 text-red-200"
-                : "border-red-200 bg-red-50 text-red-600",
-            ].join(" ")}
-          >
-            <p className="text-base font-bold">{erro}</p>
-            <button
-              onClick={fetchClientes}
-              className={`mt-4 text-sm font-semibold underline ${
-                isDark ? "text-red-300" : "text-red-700"
-              }`}
-            >
-              Tentar novamente
-            </button>
-          </div>
-        ) : clientes.length === 0 ? (
-          <div
-            className={[
-              "rounded-2xl border p-8 text-center",
-              isDark
-                ? "border-white/10 bg-white/5 text-white/50"
-                : "border-zinc-200 bg-zinc-50 text-zinc-500",
-            ].join(" ")}
-          >
-            Nenhum cliente encontrado.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {clientes.map((cliente, index) => (
-              <motion.div
-                key={cliente.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  delay: index * 0.04,
-                  duration: 0.25,
-                  ease: "easeOut",
-                }}
-                className={[
-                  "rounded-2xl border p-4 transition-all",
-                  isDark
-                    ? "border-white/10 bg-white/5 hover:bg-white/[0.07]"
-                    : "border-zinc-200 bg-white hover:bg-zinc-50",
-                ].join(" ")}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3
-                      className={`truncate text-sm font-extrabold ${
-                        isDark ? "text-white" : "text-zinc-900"
-                      }`}
-                    >
-                      {cliente.nome}
-                    </h3>
-
-                    <div
-                      className={`mt-1 flex items-center gap-2 text-sm ${
-                        isDark ? "text-white/55" : "text-zinc-600"
-                      }`}
-                    >
-                      <Mail className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{cliente.email}</span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={[
-                      "shrink-0 rounded-full border px-3 py-1 text-[11px] font-extrabold",
-                      isDark
-                        ? "border-white/10 bg-white/5 text-white/70"
-                        : "border-zinc-200 bg-zinc-50 text-zinc-700",
-                    ].join(" ")}
-                  >
-                    ID #{cliente.id}
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <MiniInfoCard
-                    label="Pedidos"
-                    value={cliente.totalPedidos ?? 0}
-                    isDark={isDark}
-                  />
-                  <MiniInfoCard
-                    label="Total gasto"
-                    value={formatCurrency(cliente.totalGasto)}
-                    isDark={isDark}
-                    highlight
-                  />
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
+  const filtrados = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR");
+    return clientes.filter(c => [nomeDe(c), c.email, c.telefone].some(v => String(v || "").toLocaleLowerCase("pt-BR").includes(termo))).sort((a,b) => ordem === "gasto" ? Number(b.totalGasto || 0)-Number(a.totalGasto || 0) : ordem === "pedidos" ? Number(b.totalPedidos || 0)-Number(a.totalPedidos || 0) : nomeDe(a).localeCompare(nomeDe(b),"pt-BR"));
+  }, [clientes, busca, ordem]);
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / 12));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+  const visiveis = filtrados.slice((paginaSegura-1)*12, paginaSegura*12);
+  const identidade = c => <div className="dw-person"><span className="dw-avatar" aria-hidden="true">{(nomeDe(c) || "?").slice(0,1).toUpperCase()}</span><div className="min-w-0"><h3 className="font-bold">{nomeDe(c) || "Cliente"}</h3><p className="dw-muted break-all">{c.email || c.telefone || "Sem contato cadastrado"}</p></div></div>;
+  return <Workspace isDark={isDark}>
+    <PageHeading title="Clientes" description="Conheça quem compra com você e acompanhe o relacionamento com a loja."
+      actions={<button className="dw-button" onClick={fetchClientes} disabled={loading}><RefreshCw className="h-4 w-4" />Atualizar</button>} />
+    <Metrics items={[{label:"Clientes",value:resumo.totalClientes},{label:"Pedidos realizados",value:resumo.totalPedidos},{label:"Total comprado",value:formatCurrency(resumo.totalGasto)}]} />
+    <div className="dw-toolbar"><label className="dw-search"><Search /><input aria-label="Buscar cliente" placeholder="Buscar por nome, e-mail ou telefone…" value={busca} onChange={e=>{setBusca(e.target.value);setPagina(1);}} /></label><select aria-label="Ordenar clientes" className="dw-select" value={ordem} onChange={e=>{setOrdem(e.target.value);setPagina(1);}}><option value="nome">Nome</option><option value="pedidos">Mais pedidos</option><option value="gasto">Maior total comprado</option></select></div>
+    {msgInfo && <p role="status" className="dw-panel">{msgInfo}</p>}
+    {loading ? <div className="dw-empty" role="status">Carregando clientes…</div> : erro ? <div className="dw-panel" role="alert"><p>{erro}</p><button className="dw-button mt-3" onClick={fetchClientes}>Tentar novamente</button></div> : !filtrados.length ? <EmptyState title={busca ? "Nenhum cliente com essa busca" : "Seu relacionamento começa no primeiro pedido"} description={busca ? "Tente buscar por outro nome, e-mail ou telefone." : "Os clientes que compram na loja aparecem aqui. Se já existem pedidos anteriores, importe seus clientes."} action={!clientes.length && <button className="dw-button" onClick={migrarClientes} disabled={migrando}>{migrando ? "Importando…" : "Importar clientes dos pedidos"}</button>} /> : <>
+      <div className="dw-table-wrap dw-desktop-table"><table className="dw-table"><thead><tr><th>Cliente</th><th>Pedidos</th><th>Total comprado</th><th>Média por pedido</th></tr></thead><tbody>{visiveis.map(c=><tr key={c.id}><td>{identidade(c)}</td><td className="tabular-nums">{c.totalPedidos || 0}</td><td className="font-semibold tabular-nums">{formatCurrency(c.totalGasto)}</td><td className="dw-muted">{c.totalPedidos ? formatCurrency(c.totalGasto/c.totalPedidos) : "—"}</td></tr>)}</tbody></table></div>
+      <div className="dw-mobile-list">{visiveis.map(c=><article key={c.id} className="dw-panel">{identidade(c)}<div className="mt-4 flex justify-between gap-3 border-t pt-3" style={{borderColor:"var(--dw-border)"}}><span className="dw-muted">{c.totalPedidos || 0} pedidos</span><strong>{formatCurrency(c.totalGasto)}</strong></div></article>)}</div>
+      <div className="dw-pagination"><span>{filtrados.length} clientes · página {paginaSegura} de {totalPaginas}</span><div><button className="dw-button" disabled={paginaSegura===1} onClick={()=>setPagina(paginaSegura-1)}>Anterior</button><button className="dw-button" disabled={paginaSegura>=totalPaginas} onClick={()=>setPagina(paginaSegura+1)}>Próxima</button></div></div>
+    </>}
+  </Workspace>;
 };
-
-const StatCard = ({ label, value, icon, isDark }) => (
-  <div
-    className={[
-      "rounded-2xl border p-4",
-      isDark
-        ? "border-white/10 bg-white/5"
-        : "border-zinc-200 bg-zinc-50",
-    ].join(" ")}
-  >
-    <div
-      className={`flex items-center gap-2 text-xs font-bold ${
-        isDark ? "text-white/45" : "text-zinc-500"
-      }`}
-    >
-      <span className="text-brand-600">{icon}</span>
-      {label}
-    </div>
-
-    <div
-      className={`mt-2 text-lg font-extrabold ${
-        isDark ? "text-white" : "text-zinc-900"
-      }`}
-    >
-      {value}
-    </div>
-  </div>
-);
-
-const MiniInfoCard = ({ label, value, isDark, highlight = false }) => (
-  <div
-    className={[
-      "rounded-2xl border px-3 py-3",
-      highlight
-        ? isDark
-          ? "border-brand-600/20 bg-brand-600/10"
-          : "border-brand-200 bg-brand-50"
-        : isDark
-        ? "border-white/10 bg-white/5"
-        : "border-zinc-200 bg-zinc-50",
-    ].join(" ")}
-  >
-    <p
-      className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${
-        highlight
-          ? isDark
-            ? "text-brand-300"
-            : "text-brand-700"
-          : isDark
-          ? "text-white/45"
-          : "text-zinc-500"
-      }`}
-    >
-      {label}
-    </p>
-    <p
-      className={`mt-1 text-sm font-extrabold ${
-        highlight
-          ? isDark
-            ? "text-white"
-            : "text-zinc-900"
-          : isDark
-          ? "text-white"
-          : "text-zinc-900"
-      }`}
-    >
-      {value}
-    </p>
-  </div>
-);
-
-const SkeletonClienteCard = ({ isDark }) => (
-  <div
-    className={[
-      "rounded-2xl border p-4",
-      isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-white",
-    ].join(" ")}
-  >
-    <div
-      className={`h-4 w-40 rounded animate-pulse ${
-        isDark ? "bg-white/10" : "bg-zinc-200"
-      }`}
-    />
-    <div
-      className={`mt-3 h-3 w-56 rounded animate-pulse ${
-        isDark ? "bg-white/10" : "bg-zinc-200"
-      }`}
-    />
-    <div className="mt-4 grid grid-cols-2 gap-3">
-      <div
-        className={`h-16 rounded-2xl animate-pulse ${
-          isDark ? "bg-white/10" : "bg-zinc-200"
-        }`}
-      />
-      <div
-        className={`h-16 rounded-2xl animate-pulse ${
-          isDark ? "bg-white/10" : "bg-zinc-200"
-        }`}
-      />
-    </div>
-  </div>
-);
-
 export default GerenciarClientes;

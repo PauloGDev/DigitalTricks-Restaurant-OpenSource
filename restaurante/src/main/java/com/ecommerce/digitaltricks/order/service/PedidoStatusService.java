@@ -4,6 +4,8 @@ import com.ecommerce.digitaltricks.customer.service.ClienteEmpresaService;
 import com.ecommerce.digitaltricks.order.enums.*;
 import com.ecommerce.digitaltricks.order.model.*;
 import com.ecommerce.digitaltricks.order.repository.*;
+import com.ecommerce.digitaltricks.notificacao.service.AvisoStatusPedidoCliente;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,8 +19,9 @@ public class PedidoStatusService {
     private final PedidoStatusLogRepository logs;
     private final ClienteEmpresaService fidelidade;
     private final NotificacaoPedidoService notificacoes;
-    public PedidoStatusService(PedidoRepository pedidos, PedidoStatusLogRepository logs, ClienteEmpresaService fidelidade, NotificacaoPedidoService notificacoes) {
-        this.pedidos=pedidos; this.logs=logs; this.fidelidade=fidelidade; this.notificacoes=notificacoes;
+    private final ApplicationEventPublisher eventos;
+    public PedidoStatusService(PedidoRepository pedidos, PedidoStatusLogRepository logs, ClienteEmpresaService fidelidade, NotificacaoPedidoService notificacoes, ApplicationEventPublisher eventos) {
+        this.pedidos=pedidos; this.logs=logs; this.fidelidade=fidelidade; this.notificacoes=notificacoes; this.eventos=eventos;
     }
     private String autor() {
         var auth=SecurityContextHolder.getContext().getAuthentication();
@@ -41,6 +44,10 @@ public class PedidoStatusService {
         if(novo==StatusPedido.CANCELADO) fidelidade.estornarFidelidadeSeNecessario(pedido);
         else fidelidade.processarFidelidadeSeElegivel(pedido);
         notificacoes.notificarAtualizacao(pedido,"STATUS");
+        // Aviso ao cliente (WhatsApp/e-mail) só depois de gravar, conforme as preferências da loja.
+        var empresa=pedido.getEmpresa();
+        eventos.publishEvent(new AvisoStatusPedidoCliente.StatusPedidoAlterado(pedido.getId(), empresa.getId(), empresa.getNomeFantasia(),
+                pedido.getNomeCompleto(), pedido.getTelefone(), pedido.getEmail(), novo, pedido.getTipoEntrega(), pedido.getNumeroMesa()));
         return pedido;
     }
     // Assinaturas legadas preservadas; não permitem mais pular etapas.

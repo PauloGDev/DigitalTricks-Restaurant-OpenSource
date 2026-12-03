@@ -1,3 +1,4 @@
+import { Workspace, SectionNav } from "../DashboardUI";
 import { apiFetch as fetch } from "../../../context/http.js";
 import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { useEffect, useMemo, useState, useCallback } from "react";
@@ -14,6 +15,7 @@ import { hasAnalyticsData, normalizeAnalyticsData, mapTopProdutos } from "./Anal
 const API_URL = API_BASE_URL;
 
 export default function DashboardAnalytics({ empresaId, isDark = true }) {
+  const [visao, setVisao] = useState("resumo");
   const [dados, setDados] = useState(normalizeAnalyticsData({}));
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState("");
@@ -67,7 +69,7 @@ export default function DashboardAnalytics({ empresaId, isDark = true }) {
   const possuiDados = useMemo(() => hasAnalyticsData(dados), [dados]);
 
   return (
-    <section className="space-y-6">
+    <Workspace isDark={isDark}>
       <AnalyticsHeader
         loading={loading}
         erro={erro}
@@ -81,7 +83,9 @@ export default function DashboardAnalytics({ empresaId, isDark = true }) {
 
       <AnalyticsSummaryGrid dados={dados} loading={loading} isDark={isDark} />
 
-      {!loading && !erro && possuiDados ? (
+      <SectionNav label="Visões de analytics" value={visao} onChange={setVisao} items={[{value:"resumo",label:"Visão geral"},{value:"vendas",label:"Vendas"},{value:"operacao",label:"Operação"},{value:"clientes",label:"Clientes e cupons"}]} />
+
+      {!loading && !erro && possuiDados && visao === "resumo" ? (
         <>
           <AnalyticsInsightsCard insights={insights} isDark={isDark} />
           <TopProdutosRanking produtos={topProdutosRanking} isDark={isDark} />
@@ -92,9 +96,9 @@ export default function DashboardAnalytics({ empresaId, isDark = true }) {
         <AnalyticsEmptyState isDark={isDark} />
       ) : null}
 
-      {!erro && possuiDados ? (
-        <AnalyticsSectionGrid dados={dados} loading={loading} isDark={isDark} />
+      {!erro && possuiDados && visao !== "resumo" ? (
+        <AnalyticsSectionGrid group={visao} dados={dados} loading={loading} isDark={isDark} />
       ) : null}
-    </section>
+    </Workspace>
   );
 }

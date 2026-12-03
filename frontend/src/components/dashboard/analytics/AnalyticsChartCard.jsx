@@ -4,11 +4,13 @@ export default function AnalyticsChartCard({
   children,
   loading,
   isDark = true,
+  visible = true,
 }) {
+  if (!visible) return null;
   return (
     <div
       className={[
-        "rounded-3xl border p-5 backdrop-blur-xl",
+        "min-w-0 rounded-2xl border p-4 sm:p-5",
         isDark
           ? "border-white/10 bg-[#121212]/95"
           : "border-zinc-200 bg-white shadow-sm",

@@ -1,14 +1,13 @@
+import { Workspace, PageHeading, Metrics } from "./DashboardUI";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import {
-  User,
+  Search,
   Plus,
-  Filter,
   RefreshCw,
   AlertCircle,
-  Users,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
@@ -19,11 +18,6 @@ import ConfirmDialog from "./ConfirmDialog";
 import UsuarioPerfilModal from "./usuarios/UsuarioPerfilDrawer";
 
 const API_URL = API_BASE_URL;
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35 } },
-};
 
 const papeisPermitidos = ["DONO", "GERENTE", "ATENDENTE", "ENTREGADOR"];
 
@@ -47,6 +41,8 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
   const [erro, setErro] = useState("");
 
   const [filtro, setFiltro] = useState("");
+  const [busca, setBusca] = useState("");
+  const [papelFiltro, setPapelFiltro] = useState("");
   const [page, setPage] = useState(0);
   const pageSize = 5;
 
@@ -93,19 +89,7 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
       const data = await res.json();
       const lista = Array.isArray(data) ? data : [];
 
-      const listaFiltrada = lista.filter((item) => {
-        const papel = String(item?.papel || "").toUpperCase();
-        const ativo = item?.ativo === true;
-
-        const statusFiltro = filtro === "ATIVO" ? true : filtro === "INATIVO" ? false : null;
-
-        return (
-          papeisPermitidos.includes(papel) &&
-          (statusFiltro === null || ativo === statusFiltro)
-        );
-      });
-
-      setUsuarios(listaFiltrada);
+      setUsuarios(lista.filter(item => papeisPermitidos.includes(String(item?.papel || "").toUpperCase())));
       setPage(0);
     } catch (err) {
       console.error("Erro ao buscar usuários:", err);
@@ -114,18 +98,20 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
     } finally {
       setLoading(false);
     }
-  }, [empresaId, filtro, user]);
+  }, [empresaId, user]);
 
   useEffect(() => {
     fetchUsuarios();
   }, [fetchUsuarios]);
 
-  const usuariosPaginados = useMemo(() => {
-    const start = page * pageSize;
-    return usuarios.slice(start, start + pageSize);
-  }, [usuarios, page]);
-
-  const totalPages = Math.max(1, Math.ceil(usuarios.length / pageSize));
+  const usuariosFiltrados = useMemo(() => usuarios.filter(u => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR");
+    return (!termo || [u.nome, u.username, u.email].some(v => String(v || "").toLocaleLowerCase("pt-BR").includes(termo))) &&
+      (!filtro || (filtro === "ATIVO" ? u.ativo : !u.ativo)) && (!papelFiltro || u.papel === papelFiltro);
+  }), [usuarios, busca, filtro, papelFiltro]);
+  const usuariosPaginados = usuariosFiltrados.slice(page * pageSize, (page + 1) * pageSize);
+  const totalPages = Math.max(1, Math.ceil(usuariosFiltrados.length / pageSize));
+  useEffect(() => { setPage(0); }, [busca, filtro, papelFiltro]);
 
   const abrirPerfil = async (usuarioId) => {
     try {
@@ -250,116 +236,15 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
   };
 
   return (
-    <section className="space-y-4">
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
-        className={cx(
-          "rounded-3xl border p-5 backdrop-blur-xl",
-          isDark
-            ? "border-white/10 bg-[#121212]/95"
-            : "border-zinc-200 bg-white"
-        )}
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-lg">
-              <User className="h-5 w-5" />
-            </span>
-
-            <div>
-              <h2
-                className={cx(
-                  "text-xl font-extrabold",
-                  isDark ? "text-white" : "text-zinc-900"
-                )}
-              >
-                Gerenciar equipe
-              </h2>
-              <p
-                className={cx(
-                  "text-sm",
-                  isDark ? "text-white/50" : "text-zinc-600"
-                )}
-              >
-                Controle completo de usuários da empresa
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={fetchUsuarios}
-              className={cx(
-                "inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-extrabold transition",
-                isDark
-                  ? "border-white/10 bg-white/5 text-white hover:bg-white/10"
-                  : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-              )}
-            >
-              <RefreshCw className="h-4 w-4" />
-              Atualizar
-            </button>
-
-            <button
-              onClick={() => setModalNovo(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 px-4 text-white font-extrabold hover:opacity-90 transition"
-            >
-              <Plus className="h-4 w-4" />
-              Vincular
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center">
-          <div
-            className={cx(
-              "flex items-center gap-2 rounded-xl border px-3 py-2",
-              isDark
-                ? "border-white/10 bg-white/5"
-                : "border-zinc-200 bg-white"
-            )}
-          >
-            <Filter className="h-4 w-4 text-zinc-400" />
-
-            <select
-              value={filtro}
-              onChange={(e) => setFiltro(e.target.value)}
-              className={cx(
-                "bg-transparent text-sm outline-none",
-                isDark ? "text-white" : "text-zinc-900"
-              )}
-            >
-              <option value="">Todos</option>
-              <option value="ATIVO">Ativo</option>
-              <option value="INATIVO">Inativo</option>
-            </select>
-          </div>
-
-          <div
-            className={cx(
-              "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-extrabold",
-              isDark
-                ? "border-white/10 bg-white/5 text-white/70"
-                : "border-zinc-200 bg-zinc-50 text-zinc-700"
-            )}
-          >
-            <Users className="h-3.5 w-3.5" />
-            {usuarios.length} usuário(s)
-          </div>
-
-          <span
-            className={cx(
-              "ml-auto text-sm",
-              isDark ? "text-white/60" : "text-zinc-600"
-            )}
-          >
-            Página <b>{page + 1}</b> de <b>{totalPages}</b>
-          </span>
-        </div>
-      </motion.div>
-
+    <Workspace isDark={isDark}>
+      <PageHeading title="Equipe" description="Defina quem participa da operação e o acesso de cada pessoa."
+        actions={<><button className="dw-button" disabled={loading} onClick={fetchUsuarios}><RefreshCw className="h-4 w-4" />Atualizar</button><button className="dw-button dw-button-primary" onClick={() => setModalNovo(true)}><Plus className="h-4 w-4" />Vincular pessoa</button></>} />
+      <Metrics items={[{label:"Pessoas na equipe",value:usuarios.length},{label:"Acessos ativos",value:usuarios.filter(u=>u.ativo).length},{label:"Entregadores ativos",value:usuarios.filter(u=>u.ativo && u.papel === "ENTREGADOR").length}]} />
+      <div className="dw-toolbar">
+        <label className="dw-search"><Search /><input aria-label="Buscar pessoa da equipe" placeholder="Buscar por nome ou e-mail…" value={busca} onChange={e=>setBusca(e.target.value)} /></label>
+        <select className="dw-select" aria-label="Situação do acesso" value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todos os acessos</option><option value="ATIVO">Ativos</option><option value="INATIVO">Inativos</option></select>
+        <select className="dw-select" aria-label="Função na equipe" value={papelFiltro} onChange={e=>setPapelFiltro(e.target.value)}><option value="">Todas as funções</option>{papeisPermitidos.map(p=><option key={p}>{p}</option>)}</select>
+      </div>
       <div
         className={cx(
           "rounded-3xl border p-4 backdrop-blur-xl",
@@ -458,7 +343,7 @@ const GerenciarUsuarios = ({ empresaId, isDark = true }) => {
           />
         )}
       </AnimatePresence>
-    </section>
+    </Workspace>
   );
 };
 
