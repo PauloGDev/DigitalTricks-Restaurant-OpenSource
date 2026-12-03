@@ -19,6 +19,7 @@ import java.util.Map;
 public class MesaController {
     public record NovasMesas(Integer quantidade, Integer numero) {}
     public record Fechamento(String formaPagamento) {}
+    public record Transferencia(Integer destino, List<Long> pedidoIds) {}
 
     private final MesaService mesas;
     private final EmpresaAccessService access;
@@ -54,6 +55,12 @@ public class MesaController {
     @PostMapping("/{numero}/fechar-conta")
     public Map<String, Object> fechar(@PathVariable Long empresaId, @PathVariable int numero, @RequestBody(required = false) Fechamento corpo, Authentication auth) {
         return mesas.fecharConta(empresaId, numero, corpo == null ? null : corpo.formaPagamento(), auth.getName());
+    }
+
+    @PostMapping("/{numero}/transferir")
+    public Map<String, Object> transferir(@PathVariable Long empresaId, @PathVariable int numero, @RequestBody Transferencia corpo, Authentication auth) {
+        exigirEquipe(auth, empresaId);
+        return mesas.transferir(empresaId, numero, corpo == null ? null : corpo.destino(), corpo == null ? null : corpo.pedidoIds(), auth.getName());
     }
 
     /** Entregador não atende mesa. */

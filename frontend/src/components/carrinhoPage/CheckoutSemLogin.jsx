@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, Banknote, BookmarkPlus, Bike, CalendarClock, Check, CreditCard,
-  Loader2, MapPin, Phone, Plus, QrCode, Search, ShoppingBag, Store, Ticket, Truck, User, Wallet, Zap,
+  Loader2, MapPin, Phone, Armchair, Plus, QrCode, Search, ShoppingBag, Store, Ticket, Truck, User, Wallet, Zap,
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config/apiConfig.js';
 import { apiFetch } from '../../context/http.js';
@@ -97,7 +97,9 @@ export default function CheckoutSemLogin() {
   const [enderecos, setEnderecos] = useState(listarEnderecos);
   const [endereco, setEndereco] = useState(() => listarEnderecos()[0] || vazio);
   const [novoEndereco, setNovoEndereco] = useState(() => !listarEnderecos().length);
-  const [tipoEntrega, setTipoEntrega] = useState(() => params.get('entrega') === 'DELIVERY' ? 'DELIVERY' : 'RETIRADA');
+  // Quem chegou pelo QR Code da mesa só vê a opção "Na mesa": sem entrega, retirada nem agendamento.
+  const [pelaMesa, setPelaMesa] = useState(() => Boolean(params.get('mesa') || numeroMesa));
+  const [tipoEntrega, setTipoEntrega] = useState(() => !pelaMesa && params.get('entrega') === 'DELIVERY' ? 'DELIVERY' : 'RETIRADA');
   // Nenhuma forma de pagamento vem marcada: o cliente escolhe.
   const [forma, setForma] = useState('');
   const [troco, setTroco] = useState({ decidido: false, valor: '' });
@@ -151,14 +153,17 @@ export default function CheckoutSemLogin() {
     return () => { ativo = false; clearInterval(timer); };
   }, [slug, recarregarAgenda]);
   useEffect(() => { const atualizar = () => setEnderecos(listarEnderecos()); window.addEventListener('storage', atualizar); window.addEventListener('geste-local', atualizar); return () => { window.removeEventListener('storage', atualizar); window.removeEventListener('geste-local', atualizar); }; }, []);
-  useEffect(() => { if (params.get('mesa')) setNumeroMesa(params.get('mesa')); }, [params, setNumeroMesa]);
+  useEffect(() => { if (params.get('mesa')) { setNumeroMesa(params.get('mesa')); setPelaMesa(true); } }, [params, setNumeroMesa]);
+  const pelaMesaRef = useRef(pelaMesa); pelaMesaRef.current = pelaMesa;
+  useEffect(() => { if (pelaMesa) { setTipoEntrega('RETIRADA'); setAgendar(false); } }, [pelaMesa]);
+  function sairDaMesa() { setNumeroMesa(''); setPelaMesa(false); }
   useEffect(() => {
     let ativo = true;
     setEmpresa(null); setOnline(false);
     apiFetch(`${API_BASE_URL}/public/restaurantes/${slug}`).then(respostaJson).then(async data => {
       if (!ativo) return;
       setEmpresa(data);
-      if (data.aceitaRetirada === false) setTipoEntrega('DELIVERY');
+      if (!pelaMesaRef.current && data.aceitaRetirada === false) setTipoEntrega('DELIVERY');
       if (data.aceitaDelivery === false) setTipoEntrega('RETIRADA');
       const config = await apiFetch(`${API_BASE_URL}/empresas/${data.id}/mp/public-key`).then(respostaJson);
       if (ativo) setOnline(config.pagamentoOnline === true);
@@ -240,7 +245,7 @@ export default function CheckoutSemLogin() {
     setErro('');
     if (destino <= etapa) { setEtapa(destino); return; }
     for (let i = etapa; i < destino; i++) {
-      const problema = validarEtapa(i, dados) || (i === 1 ? erroAgendamento() : null);
+      const problema = validarEtapa(i, dados) || (i === 1 && pelaMesa && !(Number(numeroMesa) > 0) ? 'Informe o número da mesa.' : null) || (i === 1 ? erroAgendamento() : null);
       if (problema) { setEtapa(i); setErro(problema); return; }
     }
     setEtapa(destino);
@@ -348,7 +353,13 @@ export default function CheckoutSemLogin() {
 
             {etapa === 1 && <>
               <legend className="sr-only">Entrega e endereço</legend>
-              <div role="radiogroup" aria-label="Como receber" className="grid gap-3 sm:grid-cols-2">
+              {pelaMesa ? <div className="space-y-3">
+                <div role="radiogroup" aria-label="Como receber" className="grid gap-3">
+                  <Opcao icone={Armchair} titulo={numeroMesa ? `Na mesa ${numeroMesa}` : 'Na mesa'} descricao="Levamos o pedido até a sua mesa" ativo onClick={() => {}} />
+                </div>
+                {!numeroMesa && <Campo titulo="Número da mesa" type="number" min="1" required value={numeroMesa} onChange={e => setNumeroMesa(e.target.value)} />}
+                <button type="button" className="text-sm font-semibold text-brand-700 hover:underline" onClick={sairDaMesa}>Não estou numa mesa</button>
+              </div> : <><div role="radiogroup" aria-label="Como receber" className="grid gap-3 sm:grid-cols-2">
                 <Opcao icone={Store} titulo="Retirar no local" descricao="Busque no restaurante · sem frete" ativo={tipoEntrega === 'RETIRADA'} disabled={empresa?.aceitaRetirada === false} onClick={() => setTipoEntrega('RETIRADA')} />
                 <Opcao icone={Bike} titulo="Entrega" descricao="Receba no seu endereço" ativo={tipoEntrega === 'DELIVERY'} disabled={empresa?.aceitaDelivery === false} onClick={() => setTipoEntrega('DELIVERY')} />
               </div>
@@ -371,16 +382,16 @@ export default function CheckoutSemLogin() {
               </div> : <div className="mt-6 space-y-3">
                 <p className="flex items-center gap-2 text-sm text-zinc-600"><Store aria-hidden className="h-4 w-4" />{[empresa?.logradouro, empresa?.numero, empresa?.bairro].filter(Boolean).join(', ') || 'Você busca no estabelecimento.'}</p>
                 <Campo titulo="Mesa (opcional, para consumo no local)" type="number" min="1" value={numeroMesa} onChange={e => setNumeroMesa(e.target.value)} />
-              </div>}
+              </div>}</>}
 
-              <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">Quando receber</h3>
+              {!pelaMesa && <><h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">Quando receber</h3>
               <div role="radiogroup" aria-label="Quando receber" className="grid gap-3 sm:grid-cols-2">
                 <Opcao compacta icone={Zap} titulo="Assim que possível" ativo={!agendar} onClick={() => setAgendar(false)} />
                 <Opcao compacta icone={CalendarClock} titulo="Agendar para hoje" descricao={agenda.horarios.length ? 'Até o fechamento da loja' : 'Sem horários hoje'} ativo={agendar} disabled={!agenda.horarios.length} onClick={() => setAgendar(true)} />
               </div>
               {agendar && <label className="mt-4 block text-sm font-semibold">Horário de hoje<select className={field} value={agendado} onChange={e => setAgendado(e.target.value)}><option value="" disabled>Escolha um horário</option>{agenda.horarios.map(h => <option key={h.instante} value={h.instante}>{new Date(h.instante).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</option>)}</select></label>}
               {agendar && <p className="mt-2 text-sm text-zinc-600">Com pelo menos 30 minutos de antecedência, até o horário em que a loja fecha hoje.</p>}
-              {erroAgenda && <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm"><p>{erroAgenda}</p><button type="button" className="button-secondary" onClick={() => setRecarregarAgenda(n => n + 1)}>Recarregar horários</button></div>}
+              {erroAgenda && <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm"><p>{erroAgenda}</p><button type="button" className="button-secondary" onClick={() => setRecarregarAgenda(n => n + 1)}>Recarregar horários</button></div>}</>}
 
               <Rodape><Voltar onClick={voltar} /><button type="button" className="button-primary inline-flex items-center justify-center gap-2" onClick={() => irPara(2)}>Continuar para pagamento<ArrowRight aria-hidden className="h-4 w-4" /></button></Rodape>
             </>}
@@ -388,7 +399,7 @@ export default function CheckoutSemLogin() {
             {etapa === 2 && <>
               <legend className="sr-only">Forma de pagamento</legend>
               {empresa && !formas.length && <p role="alert" className="mb-6 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Esta loja não tem formas de pagamento disponíveis no momento. Fale com o restaurante.</p>}
-              {[[grupoOnline, 'Pague agora'], [grupoEntrega, tipoEntrega === 'DELIVERY' ? 'Pague na entrega' : 'Pague na retirada']].filter(([grupo]) => grupo.length).map(([grupo, rotulo]) => <div key={rotulo} className="mb-6">
+              {[[grupoOnline, 'Pague agora'], [grupoEntrega, tipoEntrega === 'DELIVERY' ? 'Pague na entrega' : pelaMesa ? 'Pague na mesa' : 'Pague na retirada']].filter(([grupo]) => grupo.length).map(([grupo, rotulo]) => <div key={rotulo} className="mb-6">
                 <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">{rotulo}</h3>
                 <div role="radiogroup" aria-label={rotulo} className="grid gap-3">
                   {grupo.map(f => { const v = VISUAL_FORMAS[f]; return <Opcao key={f} icone={v.icone} titulo={v.titulo}
@@ -415,7 +426,7 @@ export default function CheckoutSemLogin() {
             <h2 className="text-xl font-bold">Resumo do pedido</h2>
             <dl className="space-y-3 text-sm">
               {[[ShoppingBag, 'Itens', `${qtdItens} ${qtdItens === 1 ? 'item' : 'itens'}`, 0],
-                [tipoEntrega === 'DELIVERY' ? Bike : Store, tipoEntrega === 'DELIVERY' ? 'Entrega' : 'Retirada', tipoEntrega === 'DELIVERY' ? `${endereco.logradouro}, ${endereco.numero}` : 'No restaurante', 1],
+                [pelaMesa ? Armchair : tipoEntrega === 'DELIVERY' ? Bike : Store, pelaMesa ? 'Consumo' : tipoEntrega === 'DELIVERY' ? 'Entrega' : 'Retirada', pelaMesa ? `Na mesa ${numeroMesa}` : tipoEntrega === 'DELIVERY' ? `${endereco.logradouro}, ${endereco.numero}` : 'No restaurante', 1],
                 [CalendarClock, 'Quando', rotuloQuando, 1],
                 [Wallet, 'Pagamento', rotuloPagamento, 2]].map(([Icone, rotulo, valor, alvo]) => <div key={rotulo} className="flex items-start gap-3">
                 <Icone aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />

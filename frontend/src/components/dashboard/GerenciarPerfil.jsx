@@ -1,4 +1,8 @@
 import { Workspace, PageHeading } from "./DashboardUI";
+import PlanoAssinatura from "./plano/PlanoAssinatura.jsx";
+import PlanoBloqueado from "./plano/PlanoBloqueado.jsx";
+import usePlano from "../../hooks/usePlano.js";
+import { permite } from "../../utils/planos.js";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useCallback, useEffect, useState } from "react";
@@ -29,6 +33,7 @@ function getToken() {
 }
 
 export default function GerenciarPerfil({ isDark = true, empresaId }) {
+  const plano = usePlano(empresaId);
   const { showNotification } = useNotification();
   // A aba pode vir pedida de fora (ex.: preferências pelo sino de notificações).
   const [tab, setTab] = useState(() => {
@@ -234,6 +239,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
 
   const tabs = [
     { id: "geral", label: "Dados gerais", icon: Store },
+    { id: "plano", label: "Plano e assinatura", icon: CreditCard },
     { id: "endereco", label: "Endereço", icon: MapPin },
     { id: "entrega", label: "Entrega / Retirada", icon: Clock },
     { id: "pagamento", label: "Pagamentos", icon: CreditCard },
@@ -251,7 +257,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
 
   return (
     <Workspace isDark={isDark} className="dw-profile">
-      <PageHeading title="Perfil do restaurante" description="Mantenha os dados da loja, a entrega e os recebimentos organizados." />
+      <PageHeading title="Meu restaurante" description="Dados da loja, plano, entrega, recebimentos e conexões." />
       <div className="dw-settings-layout">
         <aside className="dw-settings-nav">
           <label className="lg:hidden dw-muted" htmlFor="perfil-secao">O que você quer configurar?</label>
@@ -512,7 +518,8 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
       )}
 
       {/* WhatsApp */}
-      {tab === "whatsapp" && <WhatsAppConexao empresaId={empresaId} isDark={isDark} />}
+      {tab === "plano" && <PlanoAssinatura empresaId={empresaId} />}
+      {tab === "whatsapp" && (permite(plano, "WHATSAPP") ? <WhatsAppConexao empresaId={empresaId} isDark={isDark} /> : <PlanoBloqueado recurso="WHATSAPP" compacto />)}
       {tab === "notificacoes" && <NotificacoesConfig empresaId={empresaId} />}
 
       {/* Mercado Pago */}

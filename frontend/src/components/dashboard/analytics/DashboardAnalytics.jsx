@@ -1,104 +1,121 @@
-import { Workspace, SectionNav } from "../DashboardUI";
-import { apiFetch as fetch } from "../../../context/http.js";
-import { API_BASE_URL } from "../../../config/apiConfig.js";
-import { useEffect, useMemo, useState, useCallback } from "react";
-import AnalyticsHeader from "./AnalyticsHeader";
-import AnalyticsSummaryGrid from "./AnalyticsSummaryGrid";
-import AnalyticsSectionGrid from "./AnalyticsSectionGrid";
-import AnalyticsEmptyState from "./AnalyticsEmptyState";
-import AnalyticsErrorState from "./AnalyticsErrorState";
-import AnalyticsInsightsCard from "./AnalyticsInsightsCard";
-import TopProdutosRanking from "./TopProdutosRanking";
-import { buildAnalyticsInsights } from "./AnalyticsInsights";
-import { hasAnalyticsData, normalizeAnalyticsData, mapTopProdutos } from "./AnalyticsUtils";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { ArrowDownToLine, ArrowUpRight, RefreshCw, Settings2, Filter, Bookmark, ArrowLeft, TrendingUp, ReceiptText, Clock3, Users, ShoppingBag, CircleHelp } from 'lucide-react';
+import { Workspace, SectionNav } from '../DashboardUI';
+import { apiFetch } from '../../../context/http';
+import { API_BASE_URL } from '../../../config/apiConfig';
+import { Panel, DataTable, Trend, Distribution, Heatmap, Dependencies, Dialog } from './Analytics360UI';
+import { brl, number, display, delta, labels, sections, cardDefs, period } from './analytics360Utils';
+import { Bloqueio, AlertasPanel, MetasPanel, PrevisaoPanel, AnomaliasPanel, SugestoesProducao, SugestoesReposicao, ConsultaGuiada, RelatoriosFila, AlertasHistorico, ConfigInteligencia } from './AnalyticsInteligenciaUI';
+import './analytics360.css';
 
-const API_URL = API_BASE_URL;
+const baseFilters=()=>({...period(30),unidade:'',comparar:'true',zona:'America/Fortaleza',virada:'0',modalidade:'',pagamento:'',status:'',cupom:'',busca:'',produto:'',categoria:'',diaSemana:'',hora:'',agendado:''});
+const orderColumns=['id','data','status','modalidade','vendas','total','pagamento'];
+const productColumns=['nome','variacao','quantidade','receita','participacao','abc','precoMedio'];
+const groupColumns=['nome','pedidos','vendas','ticket','cancelamento'];
+const reportNames={pedidos:'Pedidos detalhados',produtos:'Desempenho do cardápio',serie:'Vendas por dia',modalidades:'Modalidades',pagamentos:'Pagamentos',status:'Situação dos pedidos',cupons:'Cupons e descontos',cancelamentos:'Cancelamentos',pares:'Produtos comprados juntos',adicionais:'Adicionais',clientes:'Clientes identificados',estoque:'Estoque atual',mesas:'Comandas abertas',filas:'Filas do recorte',unidades:'Unidades',bairros:'Regiões de entrega'};
+const icons=[TrendingUp,ShoppingBag,ReceiptText,ArrowUpRight,Clock3,Users,ReceiptText,CircleHelp];
+// Aba → recurso do plano necessário (o servidor também recorta os dados).
+const travaAba={vendas:'ANALYTICS_GESTAO',cardapio:'ANALYTICS_GESTAO',financeiro:'ANALYTICS_GESTAO',operacao:'ANALYTICS_GESTAO',estoque:'ANALYTICS_GESTAO',clientes:'ANALYTICS_AVANCADO',marketing:'ANALYTICS_AVANCADO',unidades:'COMPARACAO_UNIDADES'};
+const tabelasEssencial=['pedidos','serie','produtos','modalidades'];
+const subOperacao=[['cozinha','Cozinha'],['entrega','Delivery e retirada'],['salao','Salão'],['equipe','Equipe']];
 
-export default function DashboardAnalytics({ empresaId, isDark = true }) {
-  const [visao, setVisao] = useState("resumo");
-  const [dados, setDados] = useState(normalizeAnalyticsData({}));
-  const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState("");
-  const [ultimaAtualizacao, setUltimaAtualizacao] = useState(null);
+export default function DashboardAnalytics({empresaId,isDark=true}) {
+ const [tab,setTab]=useState('visao'),[data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [filters,setFilters]=useState(baseFilters),[draft,setDraft]=useState(baseFilters),[advanced,setAdvanced]=useState(false),[refresh,setRefresh]=useState(0);
+ const [prefs,setPrefs]=useState({}),[settings,setSettings]=useState(false),[detail,setDetail]=useState(null),[dictionary,setDictionary]=useState(false);
+ const [report,setReport]=useState('pedidos'),[reportCols,setReportCols]=useState([]),[format,setFormat]=useState('xlsx'),[exporting,setExporting]=useState(false),[saving,setSaving]=useState(false);
+ const [viewName,setViewName]=useState(''),[history,setHistory]=useState([]),[opSub,setOpSub]=useState('cozinha');
+ const request=useRef(0),pending=useRef(false);
+ const endpoint=`${API_BASE_URL}/empresas/${empresaId}/analytics360`;
+ const query=useCallback((f=filters)=>new URLSearchParams(Object.fromEntries(Object.entries({...f,unidade:f.unidade||String(empresaId)}).filter(([,v])=>v!==''&&v!=null))),[filters,empresaId]);
+ const auth=()=>({Authorization:`Bearer ${localStorage.getItem('token')}`});
+ useEffect(()=>{
+  if(!empresaId)return;
+  const sequence=++request.current;const controller=new AbortController();setLoading(true);setError('');setData(null);
+  apiFetch(`${endpoint}?${query()}`,{headers:auth(),signal:controller.signal}).then(async res=>{const result=await res.json();if(!res.ok)throw Error(result.message||'Não foi possível carregar este recorte.');if(sequence===request.current){setData(result);setPrefs(result.preferencias||{});}}).catch(e=>{if(sequence===request.current&&e.name!=='AbortError')setError(e.message);}).finally(()=>{if(sequence===request.current)setLoading(false);});
+  return()=>controller.abort();
+ },[endpoint,empresaId,query,refresh]);
+ useEffect(()=>{setHistory([]);setDetail(null);setPrefs({});setFilters(baseFilters());setDraft(baseFilters());},[empresaId]);
+ async function savePrefs(next){if(pending.current)return false;pending.current=true;setSaving(true);setNotice('');try{const r=await apiFetch(`${endpoint}/preferencias`,{method:'PUT',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify(next)});if(!r.ok)throw Error('Não foi possível salvar as preferências.');setPrefs(await r.json());setNotice('Preferências salvas para sua conta neste restaurante.');return true;}catch(e){setNotice(e.message);return false;}finally{pending.current=false;setSaving(false);}}
+ function apply(f=draft){setFilters({...f});setDraft({...f});setHistory([]);}
+ function drill(changes,nextTab='vendas'){setHistory(h=>[...h,{filters,tab}]);const f={...filters,...changes};setFilters(f);setDraft(f);setTab(nextTab);}
+ function back(){const previous=history.at(-1);if(!previous)return;setFilters(previous.filters);setDraft(previous.filters);setTab(previous.tab);setHistory(h=>h.slice(0,-1));}
+ function field(key,value){setDraft(f=>({...f,[key]:value}));}
+ const reportRows=useMemo(()=>report==='clientes'?data?.clientes?.lista||[]:data?.[report]||[],[data,report]);
+ const allReportCols=useMemo(()=>Object.keys(reportRows[0]||{}).filter(k=>!(reportRows[0]?.[k] instanceof Object)),[reportRows]);
+ useEffect(()=>setReportCols(allReportCols),[allReportCols]);
+ async function exportFile(){setExporting(true);setNotice('');try{const p=query();p.set('tabela',report);p.set('formato',format);p.set('colunas',reportCols.join(','));const res=await apiFetch(`${endpoint}/exportar?${p}`,{headers:auth()});if(!res.ok){const e=await res.json();throw Error(e.message||'Não foi possível exportar.');}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=`geste-${report}-${filters.inicio}.${format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice('Arquivo exportado com filtros, período, fuso e data de geração.');}catch(e){setNotice(e.message);}finally{setExporting(false);}}
+ const current=data?.resumo||{},previous=data?.anterior;
+ const activeCards=Array.isArray(prefs.cards)&&prefs.cards.length?prefs.cards:cardDefs.slice(0,6).map(c=>c[0]);
+ const deps=area=><Dependencies items={(data?.dependencias||[]).filter(d=>d.area===area)}/>;
+ const table=(key,cols,title,onRow)=><DataTable rows={key==='clientes'?data.clientes.lista:data[key]||[]} columns={cols} title={title||reportNames[key]} onRow={onRow}/>;
+ const select=(key,label,options)=><label>{label}<select value={draft[key]} onChange={e=>field(key,e.target.value)}><option value="">Todos</option>{options.map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>;
+ const selectedCount=Object.entries(filters).filter(([k,v])=>!['inicio','fim','unidade','comparar','zona','virada'].includes(k)&&v!=='').length;
+ const stale=JSON.stringify(draft)!==JSON.stringify(filters);
+ const planoA=data?.plano,pode=r=>planoA?.recursos?.[r]!==false,intel=data?.inteligencia||{};
+ const bloqueada=data&&travaAba[tab]&&!pode(travaAba[tab]);
+ const investigar=c=>drill(c?.filtros||{},c?.aba||'vendas');
+ const relatoriosDoPlano=Object.entries(reportNames).filter(([k])=>pode('EXPORTACAO_COMPLETA')?(k!=='clientes'||pode('ANALYTICS_AVANCADO')):tabelasEssencial.includes(k));
+ const completa=pode('EXPORTACAO_COMPLETA'),primeiroRelatorio=relatoriosDoPlano[0]?.[0],relatorioValido=relatoriosDoPlano.some(([k])=>k===report);
+ useEffect(()=>{if(!completa&&format!=='csv')setFormat('csv');},[completa,format]);
+ useEffect(()=>{if(primeiroRelatorio&&!relatorioValido)setReport(primeiroRelatorio);},[primeiroRelatorio,relatorioValido]);
+ return <Workspace isDark={isDark} className="analytics360">
+  <header className="a360-heading"><div><span className="a360-eyebrow">Inteligência do restaurante</span><h2>Do pedido à decisão.</h2><p>Encontre o que cresce, o que pesa e onde agir.</p></div><div className="a360-heading-actions"><button className="dw-button" disabled={loading} onClick={()=>setRefresh(n=>n+1)} aria-label="Atualizar Analytics"><RefreshCw size={17} className={loading?'animate-spin':''}/><span>Atualizar</span></button><button className="dw-button" onClick={()=>setSettings(true)} disabled={!data}><Settings2 size={17}/><span>Personalizar</span></button><button className="dw-button dw-button-primary" onClick={()=>setTab('relatorios')}><ArrowDownToLine size={17}/>Exportar</button></div></header>
+  <form className="a360-filters" onSubmit={e=>{e.preventDefault();apply();}}><div className="a360-filter-main"><label>De<input aria-label="Início do período" type="date" required value={draft.inicio} onChange={e=>field('inicio',e.target.value)}/></label><label>Até<input aria-label="Fim do período" type="date" required value={draft.fim} onChange={e=>field('fim',e.target.value)}/></label><label className="a360-unit">Unidade<select value={draft.unidade||String(empresaId)} onChange={e=>field('unidade',e.target.value)}>{data?.unidadesDisponiveis?.length?data.unidadesDisponiveis.map(u=><option key={u.id} value={u.id}>{u.nome}</option>):<option value={empresaId}>Restaurante atual</option>}{data?.unidadesDisponiveis?.length>1&&pode('COMPARACAO_UNIDADES')&&<option value="todas">Consolidar unidades autorizadas</option>}</select></label><button className="dw-button" type="button" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}><Filter size={16}/>Filtros{selectedCount>0&&<span className="a360-count">{selectedCount}</span>}</button><button className="dw-button dw-button-primary" type="submit" disabled={loading}>{stale?'Aplicar alterações':'Aplicar'}</button></div>
+   <div className="a360-filter-secondary"><div className="a360-presets">{[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']].map(([days,label])=><button type="button" key={days} onClick={()=>apply({...draft,...period(days)})}>{label}</button>)}<button type="button" onClick={()=>apply(baseFilters())}>Limpar filtros</button></div><label className="a360-check"><input type="checkbox" checked={draft.comparar==='true'} onChange={e=>field('comparar',String(e.target.checked))}/>Comparar com período anterior equivalente</label></div>
+   {advanced&&<div className="a360-advanced">{select('modalidade','Modalidade',[['DELIVERY','Delivery'],['RETIRADA','Retirada'],['MESA','Mesa']])}{select('status','Situação',['AGUARDANDO_PAGAMENTO','RECEBIDO','EM_PREPARO','PRONTO','SAIU_PARA_ENTREGA','ENTREGUE','AGUARDANDO_RETIRADA','RETIRADO','CANCELADO'].map(s=>[s,display(s)]))}{select('pagamento','Forma de pagamento',(data?.pagamentos||[]).map(p=>[p.nome,display(p.nome)]))}<label>Cupom<input value={draft.cupom} maxLength={120} onChange={e=>field('cupom',e.target.value)} placeholder="Código exato"/></label><label>Pedido ou produto<input value={draft.busca} maxLength={120} onChange={e=>field('busca',e.target.value)} placeholder="Número ou nome"/></label><label>Categoria atual<input value={draft.categoria} maxLength={120} onChange={e=>field('categoria',e.target.value)} placeholder="Nome da categoria"/></label>{select('diaSemana','Dia operacional',['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'].map((d,i)=>[String(i+1),d]))}{select('hora','Hora local',Array.from({length:24},(_,i)=>[String(i),`${i}h`]))}{select('agendado','Agendamento',[['true','Agendados'],['false','Imediatos']])}<label>Fuso horário<select value={draft.zona} onChange={e=>field('zona',e.target.value)}>{['America/Fortaleza','America/Sao_Paulo','America/Manaus','America/Rio_Branco','America/Noronha'].map(z=><option key={z}>{z}</option>)}</select></label><label>Virada do dia<select value={draft.virada} onChange={e=>field('virada',e.target.value)}>{Array.from({length:13},(_,i)=><option key={i} value={i}>{String(i).padStart(2,'0')}:00</option>)}</select></label><p className="a360-footnote">Produto e categoria selecionam pedidos completos. Origem operacional e aquisição não são presumidas pela modalidade.</p></div>}
+  </form>
+  <div className="a360-status"><span>{data?.meta.demo&&<b className="a360-badge">Demonstração · dados fictícios</b>}{data?`Atualizado às ${new Date(data.meta.geradoEm).toLocaleTimeString('pt-BR')} · ${data.meta.zona} · BRL`:'Consultando dados…'}</span><button className="a360-link" onClick={()=>setDictionary(true)} disabled={!data}><CircleHelp size={15}/>Como calculamos</button></div>
+  {notice&&<p role="status" className="a360-notice">{notice}</p>}
+  <SectionNav items={sections.map(([value,label])=>({value,label:travaAba[value]&&data&&!pode(travaAba[value])?`${label} 🔒`:label}))} value={tab} onChange={setTab} label="Áreas do Analytics"/>
+  {data&&planoA&&<p className="a360-footnote">Plano {planoA.nome} nesta unidade.</p>}
+  {history.length>0&&<button className="a360-link a360-back" onClick={back}><ArrowLeft size={16}/>Voltar ao recorte anterior</button>}
+  {error&&<div role="alert" className="a360-error"><h3>Não foi possível consultar este recorte</h3><p>{error}</p><button className="dw-button" onClick={()=>setRefresh(n=>n+1)}>Tentar novamente</button></div>}
+  {loading&&<div role="status" className="a360-skeleton"><span>Atualizando indicadores e verificando permissões…</span><div/><div/><div/></div>}
+  {!loading&&bloqueada&&<Bloqueio recurso={travaAba[tab]} titulo={sections.find(s=>s[0]===tab)?.[1]}/>}
+  {!loading&&data&&!bloqueada&&<>
+   {Number(current.pedidos)===0&&<div className="a360-notice">Não há pedidos neste recorte. Ajuste o período ou os filtros para investigar. Estoque e comandas abertas continuam mostrando a situação atual.</div>}
+   {tab==='visao'&&<>
+    <div className="a360-kpis">{activeCards.map(key=>{const index=cardDefs.findIndex(c=>c[0]===key);if(index<0)return null;const [,title,desc]=cardDefs[index],Icon=icons[index];const value=key==='preparo'?current.preparo?.media:key==='clientes'?data.clientes.recorrentes:current[key];const before=key==='preparo'?previous?.preparo?.media:previous?.[key];const difference=delta(value,before);return <article key={key} className={`a360-kpi ${key==='vendas'?'a360-kpi-featured':''}`}><div><span>{title}</span><Icon size={18}/></div><strong>{key==='preparo'?`${number(value)}${value==null?'':' min'}`:key==='cancelamento'?`${number(value)}${value==null?'':'%'}`:display(value,key)}</strong><p>{difference!=null?<span className={`a360-delta ${(key==='cancelamento'||key==='preparo'?difference<=0:difference>=0)?'positive':'negative'}`}>{difference>=0?'+':''}{number(difference)}% <small>vs. anterior</small></span>:<span>{value==null?'Dados insuficientes':key==='clientes'?`${number(data.clientes.cobertura)}% dos pedidos com identidade`:'Sem base comparável'}</span>}</p><small>{desc}{key==='preparo'?` · ${current.preparo.amostra} registros`:''}</small></article>;})}</div>
+    <div className="a360-main-grid"><Trend rows={data.serie} onDay={dia=>drill({inicio:dia,fim:dia})}/>{pode('ALERTAS_GERENCIAIS')?<AlertasPanel alertas={intel.alertas||[]} onInvestigar={investigar} onConfigurar={()=>setSettings(true)}/>:<Bloqueio recurso="ALERTAS_GERENCIAIS" titulo="O que merece atenção"/>}</div>
+    {pode('ANALYTICS_GESTAO')&&<MetasPanel metas={intel.metas||[]} onConfigurar={()=>setSettings(true)}/>}
+    {pode('PREVISOES')?<div className="a360-grid-two"><PrevisaoPanel previsao={intel.previsao}/><AnomaliasPanel anomalias={intel.anomalias||[]} onDia={dia=>drill({inicio:dia,fim:dia})}/></div>:<Bloqueio recurso="PREVISOES" titulo="Previsão e dias fora do padrão"/>}
+    <div className="a360-grid-two"><Panel title="Os protagonistas do cardápio" detail="Produtos com maior venda atribuída, após descontos.">{data.produtos.slice(0,5).map((p,i)=><button key={`${p.produtoId}-${i}`} className="a360-ranking" onClick={()=>drill({produto:String(p.produtoId)},'vendas')}><b>{String(i+1).padStart(2,'0')}</b><span>{p.nome}<small>{number(p.quantidade)} vendidos · classe {p.abc}</small></span><strong>{brl(p.receita)}</strong></button>)}{!data.produtos.length&&<p className="a360-empty">Ainda não há vendas concluídas.</p>}<button className="a360-link" onClick={()=>setTab('cardapio')}>Analisar cardápio <ArrowUpRight size={15}/></button></Panel><Distribution rows={data.modalidades} title="Como os clientes compram" onSelect={r=>drill({modalidade:r.nome})}/></div>
+    <ConsultaGuiada data={data} filtros={filters} onAbrir={(aba,f)=>f?drill(f,aba):setTab(aba)}/>
+   </>}
+   {tab==='vendas'&&<><div className="a360-summary-strip">{['bruto','descontos','estornos','vendas','frete'].map(k=><div key={k}><span>{labels[k]}</span><strong>{brl(current[k])}</strong></div>)}</div><Trend rows={data.serie} onDay={dia=>drill({inicio:dia,fim:dia})}/><Heatmap cells={data.calor} onSelect={c=>drill({diaSemana:String(c.dia),hora:String(c.hora)})}/><div className="a360-grid-two"><Distribution rows={data.modalidades} title="Modalidades" onSelect={r=>drill({modalidade:r.nome})}/><Panel title="Situação dos pedidos" detail="Status atual dos pedidos criados no período.">{table('status',['nome','pedidos','vendas'],'Situação',r=>drill({status:r.nome}))}</Panel></div><Panel title="Pedidos do recorte" detail="Investigue valores e etapas sem sair dos filtros aplicados.">{table('pedidos',orderColumns,'Pedidos',setDetail)}</Panel><div className="a360-grid-two"><Panel title="Cupons" detail="Vendas do pedido inteiro e desconto concedido.">{table('cupons',['nome','pedidos','vendas','descontos'],'Cupons',r=>r.nome!=='Sem cupom'&&drill({cupom:r.nome}))}</Panel><Panel title="Motivos de cancelamento">{table('cancelamentos',['nome','pedidos'],'Cancelamentos')}</Panel></div></>}
+   {tab==='cardapio'&&<><Panel title="O cardápio que gera resultado" detail="Curva ABC por vendas atribuídas: A até 80%, B até 95%, C restante. Preços históricos e rateio de desconto por item.">{table('produtos',productColumns,'Produtos',r=>drill({produto:String(r.produtoId)}))}</Panel><div className="a360-grid-two"><Panel title="Comprados juntos" detail="Pedidos concluídos contendo ambos os produtos; não implica causalidade.">{table('pares',['combinacao','pedidos'],'Combinações')}</Panel><Panel title="Seleções e adicionais" detail="Quantidade de itens vendidos que incluem a seleção. O extra já integra a receita do produto.">{table('adicionais',['nome','itens'],'Adicionais')}</Panel></div><PriceSimulator/>{deps('financeiro')}</>}
+   {tab==='financeiro'&&<><Panel title="Da venda ao valor registrado" detail="Visões distintas para evitar confundir venda, caixa e resultado."><div className="a360-finance-flow">{[['bruto','Produtos vendidos'],['descontos','− Descontos'],['estornos','− Estornos integrais'],['vendas','= Vendas de produtos']].map(([k,l])=><div key={k}><span>{l}</span><strong>{brl(current[k])}</strong></div>)}</div><p className="a360-footnote">Frete: {brl(current.frete)}, apresentado separadamente. Pedidos cancelados não compõem vendas.</p></Panel><div className="a360-grid-two"><Panel title="Pagamentos aprovados" detail="Valor total com status aprovado nos pedidos criados no período, incluindo frete."><strong className="a360-large-value">{brl(current.recebimentosRegistrados)}</strong><p className="a360-footnote">Não equivale a recebimentos na data nem a valores repassados pelo banco.</p></Panel><Panel title="Pagamento não aprovado" detail="Pedidos não cancelados e sem aprovação ou estorno registrado."><strong className="a360-large-value">{brl(current.pendente)}</strong><p className="a360-footnote">Pode incluir pagamentos manuais ainda não conciliados.</p></Panel></div><Panel title="Formas de pagamento">{table('pagamentos',groupColumns,'Pagamentos',r=>drill({pagamento:r.nome}))}</Panel>{deps('financeiro')}</>}
+   {tab==='clientes'&&<><div className="a360-summary-strip">{[['novos','Novos'],['recorrentes','Recorrentes'],['identificados','Clientes identificados'],['cobertura','Cobertura de identidade (%)']].map(([k,l])=><div key={k}><span>{l}</span><strong>{number(data.clientes[k])}</strong></div>)}</div><Panel title="Recência, frequência e valor" detail="Frequência e valor no recorte; primeira compra no histórico das unidades selecionadas. Contas anônimas não entram neste ranking.">{table('clientes',['nome','tipo','pedidos','vendas','ticket','recenciaDias','segmento'],'Clientes',r=>setDetail({...r,customer:true}))}</Panel>{deps('clientes')}</>}
+   {tab==='marketing'&&<><Panel title="O caminho até a compra" detail="A mensuração do funil depende de eventos que o sistema ainda não registra."><div className="a360-funnel">{[['Visitas','—'],['Produto','—'],['Carrinho','—'],['Checkout','—'],['Pedidos concluídos',number(current.concluidos)]].map(([label,value],i)=><div key={label} style={{'--step':i}}><span>{String(i+1).padStart(2,'0')}</span><strong>{value}</strong><p>{label}</p></div>)}</div><p className="a360-footnote">Pedidos concluídos vêm do servidor. As demais etapas estão indisponíveis; não é possível calcular conversão entre elas.</p></Panel>{deps('marketing')}<Panel title="Cupons usados em vendas" detail="Uso de cupom não comprova aquisição nem retorno de campanha.">{table('cupons',['nome','pedidos','vendas','descontos'],'Cupons')}</Panel></>}
+   {tab==='operacao'&&<><SectionNav items={subOperacao.map(([value,label])=>({value,label}))} value={opSub} onChange={setOpSub} label="Partes da operação"/>
+    {opSub==='cozinha'&&<><Panel title="Cozinha · tempo de preparo" detail={`${current.preparo.amostra} pedidos com início e fim do preparo registrados.`}><div className="a360-timing">{[['media','Média'],['mediana','Mediana'],['p90','90º percentil']].map(([metric,l])=><div key={metric}><span>{l}</span><strong>{number(current.preparo[metric])}<small> min</small></strong></div>)}</div></Panel><Panel title="Pedidos em andamento no recorte" detail="Idade na etapa quando há log; caso contrário, idade desde a criação. Pedidos fora do período não aparecem nesta fila.">{table('filas',['id','status','modalidade','idadeMin','origemTempo'],'Filas',r=>setDetail(data.pedidos.find(p=>p.id===r.id)))}</Panel>{pode('PREVISOES')?<SugestoesProducao sugestoes={intel.sugestoes}/>:<Bloqueio recurso="PREVISOES" titulo="Sugestão de produção"/>}</>}
+    {opSub==='entrega'&&<><Panel title="Delivery · tempo em rota" detail={`${current.entrega.amostra} entregas com saída e chegada registradas.`}><div className="a360-timing">{[['media','Média'],['mediana','Mediana'],['p90','90º percentil']].map(([metric,l])=><div key={metric}><span>{l}</span><strong>{number(current.entrega[metric])}<small> min</small></strong></div>)}</div></Panel><div className="a360-grid-two"><Distribution rows={data.modalidades} title="Delivery, retirada e mesa" onSelect={r=>drill({modalidade:r.nome})}/><Panel title="Regiões de entrega" detail="Agregação por bairro, sem expor endereços individuais.">{table('bairros',groupColumns,'Bairros')}</Panel></div></>}
+    {opSub==='salao'&&<Panel title="Salão · comandas abertas agora" detail="Situação atual das unidades. Divisões de conta não são contadas como clientes.">{table('mesas',['unidade','mesa','abertaEm','idadeMin','contaSolicitada'],'Comandas')}</Panel>}
+    {opSub==='equipe'&&<Panel title="Equipe" detail="Desempenho por pessoa depende de registrar quem executou cada etapa."><p className="a360-empty">O sistema ainda não registra quem preparou, entregou ou atendeu cada pedido, nem escalas. Sem isso não há números por pessoa; nada é estimado.</p></Panel>}
+    {deps('operacao')}</>}
+   {tab==='estoque'&&<><Panel title="Disponibilidade do cardápio" detail="Estoque atual dos produtos com controle ativo. Mínimos atuais; vendas e estimativa de cobertura seguem o recorte. Produtos com variações exigem consulta do saldo por variação.">{table('estoque',['nome','unidade','estoque','minimo','vendidos','coberturaDias','situacao','variacoes'],'Estoque')}</Panel>{pode('PREVISOES')?<SugestoesReposicao sugestoes={intel.sugestoes}/>:<Bloqueio recurso="PREVISOES" titulo="Sugestão de reposição"/>}{deps('estoque')}</>}
+   {tab==='unidades'&&<><Panel title="Desempenho por restaurante" detail="Apenas unidades autorizadas. Selecione consolidar no filtro para comparar. Ticket consolidado = soma das vendas ÷ soma dos pedidos com venda.">{table('unidades',groupColumns,'Unidades')}</Panel>{deps('unidades')}</>}
+   {tab==='relatorios'&&<><Panel title="Seu recorte, pronto para trabalhar" detail="Arquivos usam a mesma base de cálculo e os filtros do painel. A exportação consulta novamente o servidor e registra seu horário; pedidos podem mudar entre consultas."><div className="a360-report-controls"><label>Relatório<select value={report} onChange={e=>setReport(e.target.value)}>{relatoriosDoPlano.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label><label>Formato<select value={format} onChange={e=>setFormat(e.target.value)}>{pode('EXPORTACAO_COMPLETA')&&<option value="xlsx">Excel (.xlsx)</option>}<option value="csv">CSV (.csv)</option>{pode('EXPORTACAO_COMPLETA')&&<option value="pdf">PDF (.pdf)</option>}</select></label><button className="dw-button dw-button-primary" disabled={exporting||!reportCols.length} onClick={exportFile}><ArrowDownToLine size={17}/>{exporting?'Gerando arquivo…':'Baixar relatório'}</button></div><p className="a360-footnote">As colunas marcadas abaixo compõem o arquivo inteiro. A busca e a ordenação desta prévia são locais; para restringir a exportação, use os filtros do painel.</p><DataTable key={report} rows={reportRows} columns={allReportCols} title={reportNames[report]} onColumns={setReportCols}/>{!pode('EXPORTACAO_COMPLETA')&&<p className="a360-footnote">No plano Essencial a exportação é de pedidos, vendas por dia, produtos e modalidades em CSV. Excel, PDF e os demais relatórios fazem parte do plano Gestão.</p>}</Panel>{pode('EXPORTACAO_COMPLETA')?<RelatoriosFila endpoint={endpoint} nomes={reportNames} podeAgendar={pode('RELATORIOS_AGENDADOS')} montarPedido={()=>({...Object.fromEntries(query()),tabela:report,formato:format,colunas:reportCols.join(',')})}/>:<Bloqueio recurso="EXPORTACAO_COMPLETA" titulo="Relatórios em segundo plano"/>}{pode('ALERTAS_GERENCIAIS')&&<AlertasHistorico endpoint={endpoint} onInvestigar={investigar}/>}{!pode('VISOES_SALVAS')?<Bloqueio recurso="VISOES_SALVAS"/>:<Panel title="Visões salvas" detail="Salve filtros e seção para voltar à mesma pergunta, com dados atualizados."><form className="a360-save-view" onSubmit={async e=>{e.preventDefault();if(!viewName.trim())return;const views=Array.isArray(prefs.visoes)?prefs.visoes:[];if(views.length>=12){setNotice('Limite de 12 visões. Remova uma antes de salvar outra.');return;}if(await savePrefs({...prefs,visoes:[...views,{nome:viewName.trim(),filtros:filters,tab}]}))setViewName('');}}><input aria-label="Nome da visão" placeholder="Ex.: Delivery da semana" value={viewName} maxLength={60} onChange={e=>setViewName(e.target.value)} required/><button className="dw-button" disabled={saving}><Bookmark size={16}/>Salvar visão</button></form><div className="a360-saved">{(prefs.visoes||[]).map((v,i)=><div key={i}><button className="a360-link" onClick={()=>{apply({...baseFilters(),...v.filtros});setTab(sections.some(([key])=>key===v.tab)?v.tab:'visao');}}><Bookmark size={15}/>{v.nome}</button><button disabled={saving} className="a360-link" aria-label={`Remover visão ${v.nome}`} onClick={()=>savePrefs({...prefs,visoes:prefs.visoes.filter((_,n)=>n!==i)})}>Remover</button></div>)}</div></Panel>}{deps('relatorios')}</>}
+  </>}
+  {settings&&data&&<Settings prefs={prefs} cards={activeCards} saving={saving} onSave={savePrefs} onClose={()=>setSettings(false)} configAtual={intel.configAlertas} podeMetas={pode('ANALYTICS_GESTAO')} podeAlertas={pode('ALERTAS_GERENCIAIS')}/>}
+  {dictionary&&data&&<Dialog title="Como calculamos" onClose={()=>setDictionary(false)}><p className="a360-footnote">Período: {data.meta.inicio} até {data.meta.fimExclusivo} (fim exclusivo). Anterior: {data.meta.anteriorInicio} até {data.meta.anteriorFimExclusivo}. Os valores são atualizados conforme o estado atual dos pedidos.</p>{data.dicionario.map(d=><section className="a360-definition" key={d.indicador}><h4>{d.indicador}</h4><p>{d.regra}</p></section>)}</Dialog>}
+  {detail&&<Dialog title={detail.customer?detail.nome:`Pedido #${detail.id}`} onClose={()=>setDetail(null)}><p className="a360-footnote">Detalhamento mantém o período e os filtros do painel.</p><dl className="a360-detail-grid">{Object.entries(detail).filter(([k,v])=>k!=='customer'&&!(v instanceof Object)).map(([k,v])=><div key={k}><dt>{labels[k]||k}</dt><dd>{display(v,k)}</dd></div>)}</dl>{detail.eventos&&<section className="a360-definition"><h4>Etapas registradas</h4>{Object.entries(detail.eventos).sort((a,b)=>a[1].localeCompare(b[1])).map(([s,t])=><p key={s}><b>{display(s)}</b> · {display(t,'data')}</p>)}{!Object.keys(detail.eventos).length&&<p>Sem histórico de etapas disponível.</p>}</section>}{detail.customer&&<DataTable rows={data.pedidos.filter(p=>p.cliente===`Cliente #${detail.id}`)} columns={orderColumns} title="Pedidos deste cliente no recorte"/>}</Dialog>}
+ </Workspace>;
+}
+DashboardAnalytics.propTypes={empresaId:PropTypes.oneOfType([PropTypes.number,PropTypes.string]),isDark:PropTypes.bool};
 
-  const insights = useMemo(() => buildAnalyticsInsights(dados), [dados]);
-  const topProdutosRanking = useMemo(
-    () => mapTopProdutos(dados?.topProdutos || []),
-    [dados]
-  );
+function Settings({prefs,cards,saving,onSave,onClose,configAtual,podeMetas,podeAlertas}) {
+ const [selected,setSelected]=useState(cards),[rascunho,setRascunho]=useState(()=>{const r={...prefs};if(r.metas&&!Array.isArray(r.metas))r.metas=r.metas.vendas?[{indicador:'vendas',valor:Number(r.metas.vendas),base:'recorte',modalidade:''}]:[];return r;});
+ const salvar=async e=>{e.preventDefault();const dados={cards:selected};['visoes','blocos','metas','alertas'].forEach(k=>{if(rascunho[k]!==undefined)dados[k]=rascunho[k];});if(!podeMetas)delete dados.metas;if(!podeAlertas&&dados.alertas){dados.alertas={...dados.alertas,agenda:{...(dados.alertas.agenda||{}),frequencia:'DESLIGADO'}};}if(Array.isArray(dados.metas))dados.metas=dados.metas.filter(m=>Number(m.valor)>0);if(await onSave(dados))onClose();};
+ return <Dialog title="Personalize sua leitura" onClose={onClose}><form onSubmit={salvar}><fieldset className="a360-card-settings"><legend>Indicadores da visão geral · escolha até 8</legend>{cardDefs.map(([key,title])=><label key={key}><input type="checkbox" checked={selected.includes(key)} disabled={selected.length===1&&selected.includes(key)} onChange={()=>setSelected(selected.includes(key)?selected.filter(v=>v!==key):[...selected,key])}/>{title}</label>)}</fieldset><p className="a360-footnote">Ordem de exibição: selecione novamente um indicador para movê-lo ao final.</p>
+  <ConfigInteligencia prefs={rascunho} configAtual={configAtual} podeMetas={podeMetas} podeAlertas={podeAlertas} onChange={parte=>setRascunho(r=>({...r,...parte}))}/>
+  <p className="a360-footnote">Metas e alertas são seus, neste restaurante. Ao abrir o painel, os alertas são avaliados sobre o recorte escolhido.</p><button className="dw-button dw-button-primary" disabled={saving} type="submit">{saving?'Salvando…':'Salvar preferências'}</button></form></Dialog>;
+}
+Settings.propTypes={prefs:PropTypes.object.isRequired,cards:PropTypes.array.isRequired,saving:PropTypes.bool,onSave:PropTypes.func.isRequired,onClose:PropTypes.func.isRequired,configAtual:PropTypes.array,podeMetas:PropTypes.bool,podeAlertas:PropTypes.bool};
 
-  const fetchAnalytics = useCallback(async () => {
-    if (!empresaId) {
-      setDados(normalizeAnalyticsData({}));
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setErro("");
-
-      const token = localStorage.getItem("token");
-
-      const res = await fetch(`${API_URL}/empresas/${empresaId}/analytics`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!res.ok) {
-        throw new Error("Não foi possível carregar as métricas.");
-      }
-
-      const data = await res.json();
-      setDados(normalizeAnalyticsData(data));
-      setUltimaAtualizacao(new Date());
-    } catch (err) {
-      console.error("Erro analytics:", err);
-      setErro("Não foi possível carregar o dashboard no momento.");
-      setDados(normalizeAnalyticsData({}));
-    } finally {
-      setLoading(false);
-    }
-  }, [empresaId]);
-
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
-
-  const possuiDados = useMemo(() => hasAnalyticsData(dados), [dados]);
-
-  return (
-    <Workspace isDark={isDark}>
-      <AnalyticsHeader
-        loading={loading}
-        erro={erro}
-        ultimaAtualizacao={ultimaAtualizacao}
-        onRefresh={fetchAnalytics}
-        empresaId={empresaId}
-        isDark={isDark}
-      />
-
-      <AnalyticsErrorState message={erro} isDark={isDark} />
-
-      <AnalyticsSummaryGrid dados={dados} loading={loading} isDark={isDark} />
-
-      <SectionNav label="Visões de analytics" value={visao} onChange={setVisao} items={[{value:"resumo",label:"Visão geral"},{value:"vendas",label:"Vendas"},{value:"operacao",label:"Operação"},{value:"clientes",label:"Clientes e cupons"}]} />
-
-      {!loading && !erro && possuiDados && visao === "resumo" ? (
-        <>
-          <AnalyticsInsightsCard insights={insights} isDark={isDark} />
-          <TopProdutosRanking produtos={topProdutosRanking} isDark={isDark} />
-        </>
-      ) : null}
-
-      {!loading && !erro && !possuiDados ? (
-        <AnalyticsEmptyState isDark={isDark} />
-      ) : null}
-
-      {!erro && possuiDados && visao !== "resumo" ? (
-        <AnalyticsSectionGrid group={visao} dados={dados} loading={loading} isDark={isDark} />
-      ) : null}
-    </Workspace>
-  );
+function PriceSimulator(){
+ const [price,setPrice]=useState(''),[cost,setCost]=useState(''),[qty,setQty]=useState('');const valid=price!==''&&cost!==''&&qty!=='';const contribution=valid?(Number(price)-Number(cost))*Number(qty):null;
+ return <Panel title="Teste uma hipótese de preço" detail="Simulação manual, sem alterar o cardápio. Informe todos os custos variáveis por unidade para estimar a contribuição."><div className="a360-simulator">{[['Preço proposto (R$)',price,setPrice],['Custo variável unitário (R$)',cost,setCost],['Quantidade estimada',qty,setQty]].map(([label,value,set])=><label key={label}>{label}<input type="number" min="0" max="1000000" step={label.includes('Quantidade')?'1':'0.01'} value={value} onChange={e=>set(e.target.value)}/></label>)}<div><span>Contribuição simulada</span><strong>{brl(contribution)}</strong></div></div><p className="a360-footnote">Não é lucro líquido nem previsão de vendas. Não considera demanda, despesas fixas ou custos que você não incluiu.</p></Panel>;
 }

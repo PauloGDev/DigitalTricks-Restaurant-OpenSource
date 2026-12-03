@@ -145,8 +145,19 @@ const PoliticaPrivacidade = () => {
           </p>
         </section>
 
-        {/* PENDENTE: seção "9. Contato" com o canal do Encarregado de Proteção de Dados (LGPD, art. 41).
-            O contato antigo era de outra empresa e foi removido; incluir o e-mail oficial da Digital Tricks. */}
+        <section>
+          <h2 className="text-2xl font-semibold text-white mb-4">9. Contato sobre seus dados</h2>
+          <p>
+            Para dúvidas sobre privacidade ou solicitações de acesso, correção e
+            exclusão de dados, entre em contato com a Digital Tricks pelo e-mail{" "}
+            <a className="text-violet-300 underline break-all" href="mailto:contato@digitaltricks.com.br">contato@digitaltricks.com.br</a>.
+          </p>
+          <p className="mt-3 text-gray-300">
+            Informe o restaurante e o telefone ou e-mail usado no cadastro ou no
+            pedido para que possamos localizar sua solicitação. Não envie senhas,
+            códigos de acesso ou dados completos do cartão.
+          </p>
+        </section>
       </div>
     </div>
   );

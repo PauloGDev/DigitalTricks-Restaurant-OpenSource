@@ -65,7 +65,7 @@ public class WhatsAppService {
 
         Conversa conversa = conversationService.findOrCreate(telefone, empresaId);
         // Guarda no histórico (aparece no painel) antes de o bot decidir se responde.
-        conversa = atendimentoService.registrarEntrada(conversa.getId(), texto, nomes.get(telefone));
+        conversa = atendimentoService.registrarEntrada(conversa.getId(), texto, nomes.get(telefone), midiaDa(msg));
         botFlowService.handle(conversa, texto, numero);
     }
 
@@ -81,16 +81,56 @@ public class WhatsAppService {
             Map<String, Object> botao = (Map<String, Object>) msg.get("button");
             return botao == null ? null : (String) botao.get("text");
         }
+        if ("interactive".equals(tipo)) {
+            // Resposta a um botão ou a uma lista enviada pelo bot: vale o título do que foi tocado.
+            Map<String, Object> interativo = (Map<String, Object>) msg.get("interactive");
+            if (interativo == null) return null;
+            Object escolha = interativo.get("button_reply") != null ? interativo.get("button_reply") : interativo.get("list_reply");
+            return escolha instanceof Map<?, ?> m && m.get("title") != null ? String.valueOf(m.get("title")) : "[resposta de botão]";
+        }
+        Map<String, Object> conteudo = msg.get(tipo) instanceof Map<?, ?> c ? (Map<String, Object>) c : Map.of();
+        String legenda = conteudo.get("caption") == null ? "" : "\n" + conteudo.get("caption");
         return switch (tipo) {
-            case "image" -> "📷 [imagem]";
-            case "audio" -> "🎤 [áudio]";
-            case "video" -> "🎬 [vídeo]";
-            case "document" -> "📄 [documento]";
+            case "image" -> "📷 Foto" + legenda;
+            case "audio" -> "🎤 Áudio";
+            case "video" -> "🎬 Vídeo" + legenda;
+            case "document" -> "📄 " + (conteudo.get("filename") == null ? "Documento" : conteudo.get("filename")) + legenda;
             case "location" -> "📍 [localização]";
             case "sticker" -> "[figurinha]";
             case "contacts" -> "👤 [contato]";
             default -> "[mensagem do tipo " + tipo + "]";
         };
+    }
+
+    /** Mídia da mensagem (foto, áudio, vídeo, documento, figurinha): id na Meta para abrir no painel. */
+    @SuppressWarnings("unchecked")
+    static AtendimentoService.MidiaRecebida midiaDa(Map<String, Object> msg) {
+        String tipo = String.valueOf(msg.get("type"));
+        if (!List.of("image", "audio", "video", "document", "sticker").contains(tipo)) return null;
+        if (!(msg.get(tipo) instanceof Map<?, ?> c)) return null;
+        Map<String, Object> conteudo = (Map<String, Object>) c;
+        Object id = conteudo.get("id");
+        if (id == null) return null;
+        Object nome = conteudo.get("filename");
+        return new AtendimentoService.MidiaRecebida(String.valueOf(id), String.valueOf(conteudo.getOrDefault("mime_type", "")), nome == null ? null : String.valueOf(nome));
+    }
+
+    /** Aviso de status (enviada, entregue, lida, falhou) de uma mensagem enviada pela loja. */
+    @SuppressWarnings("unchecked")
+    private void processarStatus(Map<String, Object> st) {
+        try {
+            String wamid = (String) st.get("id");
+            String status = (String) st.get("status");
+            String motivo = null;
+            if (st.get("errors") instanceof List<?> erros && !erros.isEmpty() && erros.get(0) instanceof Map<?, ?> erro) {
+                Object detalhe = erro.get("error_data") instanceof Map<?, ?> dados ? dados.get("details") : null;
+                Object titulo = erro.get("title") != null ? erro.get("title") : erro.get("message");
+                motivo = String.valueOf(detalhe != null ? detalhe : titulo != null ? titulo : "erro " + erro.get("code"));
+            }
+            atendimentoService.atualizarStatus(wamid, status, motivo);
+        } catch (Exception e) {
+            log.warn("Status do WhatsApp não processado: {}", e.getMessage());
+        }
     }
 
     /** Nome do perfil de cada remetente, enviado pela Meta em value.contacts. */
@@ -140,6 +180,14 @@ public class WhatsAppService {
                     }
 
                     Long empresaId = numero.getEmpresa().getId();
+                    if (!com.ecommerce.digitaltricks.plano.PlanoService.permite(numero.getEmpresa(), com.ecommerce.digitaltricks.plano.Recurso.WHATSAPP, java.time.Instant.now())) {
+                        log.info("WhatsApp fora do plano da empresa {}; mensagem ignorada", empresaId);
+                        continue;
+                    }
+
+                    // Status das mensagens enviadas pela loja (enviada, entregue, lida, falhou).
+                    if (value.get("statuses") instanceof List<?> statuses)
+                        for (Object st : statuses) if (st instanceof Map<?, ?> mapa) processarStatus((Map<String, Object>) mapa);
 
                     List<Map<String, Object>> messages = (List<Map<String, Object>>) value.get("messages");
                     if (messages == null || messages.isEmpty()) continue;

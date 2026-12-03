@@ -57,6 +57,33 @@ public class AgendaPedidoService {
         return !instante.isBefore(turno.abre().toInstant()) && instante.isBefore(turno.fecha().toInstant());
     }
 
+    /** Loja aberta agora? Se não, quando abre ("hoje às 18:00", "amanhã às 11:00", "sexta às 11:00"). */
+    public record Funcionamento(boolean aberto, String proximaAbertura) {}
+
+    /** Sem nenhum horário cadastrado, considera aberta (não avisa o cliente de que está fechada). */
+    public Funcionamento funcionamento(Empresa empresa, Instant agora) {
+        JsonNode h = horarios(empresa);
+        LocalDate hoje = agora.atZone(zona).toLocalDate();
+        boolean algum = false;
+        for (int d = -1; d <= 7; d++) {
+            Turno t = turno(h, hoje.plusDays(d));
+            if (t == null) continue;
+            algum = true;
+            if (dentro(t, agora)) return new Funcionamento(true, null);
+        }
+        if (!algum) return new Funcionamento(true, null);
+        for (int d = 0; d <= 7; d++) {
+            Turno t = turno(h, hoje.plusDays(d));
+            if (t != null && t.abre().toInstant().isAfter(agora)) {
+                String hora = t.abre().format(DateTimeFormatter.ofPattern("HH:mm"));
+                String dia = d == 0 ? "hoje" : d == 1 ? "amanhã"
+                        : t.abre().getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, Locale.forLanguageTag("pt-BR"));
+                return new Funcionamento(false, dia + " às " + hora);
+            }
+        }
+        return new Funcionamento(false, null);
+    }
+
     public List<Horario> listar(Empresa empresa, Instant agora) {
         Turno turno = expedienteDoDia(horarios(empresa), agora);
         if (turno == null) return List.of();

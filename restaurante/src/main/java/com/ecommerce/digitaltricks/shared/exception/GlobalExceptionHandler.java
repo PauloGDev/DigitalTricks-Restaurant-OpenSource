@@ -43,6 +43,11 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage(), null);
     }
 
+    @ExceptionHandler(com.ecommerce.digitaltricks.plano.PlanoInsuficienteException.class)
+    public ResponseEntity<?> handlePlano(com.ecommerce.digitaltricks.plano.PlanoInsuficienteException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage(), Map.of("codigo", "PLANO", "recurso", ex.recurso.name(), "planoNecessario", ex.recurso.minimo.name()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> fields = new HashMap<>();

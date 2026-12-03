@@ -41,6 +41,11 @@ public class ItemPedido {
     @Column(columnDefinition = "varchar(140)")
     private String observacao;
 
+    /** Este item baixou o estoque do produto; se o pedido for cancelado, devolve. */
+    private Boolean estoqueBaixado;
+    public boolean isEstoqueBaixado() { return Boolean.TRUE.equals(estoqueBaixado); }
+    public void setEstoqueBaixado(Boolean value) { estoqueBaixado = value; }
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalOpcionais = BigDecimal.ZERO;
 

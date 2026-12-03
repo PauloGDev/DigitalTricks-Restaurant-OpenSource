@@ -1,4 +1,36 @@
+> **Pausa solicitada em 03/12/2026 — estado mais recente:** o novo Analytics foi interrompido em implementação, sem publicação e sem validação final. O ponto exato de retomada, resultados dos testes, pendências técnicas e todas as novas solicitações estão no início de [PENDENCIAS.md](PENDENCIAS.md), seção **PAUSA ATUAL**. Não confundir os registros históricos de conclusão abaixo com a versão nova.
+>
+> **Novos pedidos registrados:** personalização do perfil (cores, temas, layouts, preview, logotipo); verificar cálculo real do raio; taxa mínima e quilômetros para frete grátis; esconder quantidade disponível no cardápio; otimizar lateral do carrinho; acompanhamento de pedido profissional baseado na home e animado por etapa; vínculo automático à conta existente/criada durante o pedido; corrigir retorno ao cardápio; estoque básico por unidade e avançado por ficha técnica/insumos com custos e integração ao Analytics; ao final de todo o trabalho, listar todas as funcionalidades do sistema. Nenhum desses novos pedidos foi implementado nesta pausa.
 # Redesenho de UX/UI — notas para retomar (01/12/2026)
+
+## Revisão visual retomada e realizada — 03/12/2026
+
+O bloqueio da automação das janelas pessoais foi contornado com um navegador **isolado** de teste (Playwright + Brave headless), somente em localhost e com dados fictícios. Não é necessário continuar registrando os fluxos abaixo como “não foi possível abrir”.
+
+- QR Code universal e mesas: desktop 1440 px e mobile 375 px; temas claro e escuro; PNG de 480 × 480 baixado; folha de duas mesas exportada em PDF. Sem overflow horizontal nos estados conferidos. Não houve impressão física.
+- Notificações: três avisos sintéticos de atraso na entrega apareceram como um resumo no React Toastify real; retirada de um pedido do grupo voltou aos avisos individuais. Captura `avisos-final.png`.
+- Mesas: criação de pedido local, divisão de R$ 3,50 em duas partes de R$ 1,75 e transferência da mesa 1 para a 2 pela interface, preservando pedido e valor. Capturas de divisão/transferência em mobile e desktop.
+- Pedidos: confirmação de etapa, motivo obrigatório de cancelamento, atribuição e conferência de saída para entrega. Sem entregador ativo na demo, confirmação de saída corretamente desabilitada. Modais conferidos em 375 px e desktop.
+- Estoque: formulário e seção “Controle de estoque” conferidos no mobile e desktop, com ações acessíveis. Regras funcionais validadas pelos testes backend.
+- Perfil → Notificações: push indisponível na demo agora aparece desabilitado e não solicita permissão. Contato público de privacidade definido pelo usuário e publicado.
+- Evidências: `C:/Users/psnpa/Documents/Codex/2026-12-01/h-arquivos-tricks-servicos-digital-tricks/work/browser-qa/evidencias/`. Scripts de conferência no diretório pai; usam dados locais e alguns alteram pedidos fictícios. Capturas `qr-claro-final.png` e `qr-claro-mobile-final.png` substituem capturas transitórias feitas durante troca de tema.
+- 159 testes backend, 74 frontend e build aprovados. Frontend publicado como `seguranca-20261203`; demo mantida. Restam integrações/dispositivos reais e dívida de lint, detalhados no topo de `PENDENCIAS.md`.
+
+## QR Code e notificações publicados — 03/12/2026, 16h33 (Fortaleza)
+
+- QR Code universal e mesas redesenhados com PNG responsivo, cards com ações organizadas, instruções e formulários que se reorganizam no celular. Prévia não depende mais do tamanho de canvas definido pela biblioteca.
+- Avisos temporários agrupam mais de dois pedidos distintos por situação, mantêm histórico individual e atualizam/removem a contagem ao mudar de etapa ou fechar o grupo. Corrigidas colisões de IDs durante animações de saída e updates atrasados.
+- 68 testes frontend e build aprovados. Release `qrcode-avisos-20261203` publicada e arquivos públicos conferidos por hash. Backend e banco mantidos.
+- Conferido visualmente na rodada anterior: QR Code universal no desktop escuro. Ainda faltam mobile/tema claro, download/impressão no navegador e fluxo real dos avisos. Nesta rodada, controle visual indisponível/inconsistente; não classificar como revisão visual completa. Demo local mantida aberta/disponível. Estado completo em `PENDENCIAS.md`.
+
+## Histórico da retomada solicitada — 03/12/2026
+
+O usuário pediu para **registrar e continuar depois**. Pendências novas, ainda sem implementação/publicação:
+
+- **Notificações:** acima de 2 avisos de pedidos na mesma situação, substituir a exibição simultânea por um único resumo **“X pedidos [em situação X]”**; exemplo: “3 pedidos em preparo”. Agrupar por situação e preservar o histórico individual.
+- **QR Code cardápio:** refatorar o design da aba, informado pelo usuário como quebrado. Diagnosticar e conferir desktop/mobile e os dois temas, incluindo ações e impressão. Este pedido reabre a revisão dessa aba apesar dos registros anteriores de padronização.
+
+Estava em andamento a revisão local de mesas (transferência/divisão), impressão de QR Codes, estoque e modais de pedidos/entrega. A demo foi iniciada e deixada aberta em `http://localhost:5175/dashboard/login`, com backend local na porta 8082. A automação visual não concluiu a conferência por indisponibilidade do navegador integrado e inconsistência no controle da janela nativa. Não houve mudança no código da aplicação nesta rodada. Contexto completo, comandos para reiniciar, resultados anteriores e ordem de continuidade: **seção “Ponto de retomada — 03/12/2026” de [PENDENCIAS.md](PENDENCIAS.md)**.
 
 Pedido do usuário: retrabalhar o UX/UI do projeto **antes** de resolver as demais pendências, com estilo e cores baseados em `H:\Arquivos_Tricks\Servicos\Digital Tricks\public_html` (site da Digital Tricks).
 

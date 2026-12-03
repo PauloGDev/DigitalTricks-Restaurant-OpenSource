@@ -21,6 +21,18 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
 
     Optional<Produto> findByIdAndEmpresaId(Long id, Long empresaId);
 
+    /** Baixa só se houver o suficiente (0 linhas = faltou). Atômico: o banco trava a linha até o fim da transação. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("update Produto p set p.estoque = p.estoque - :quantidade where p.id = :id and p.estoque >= :quantidade")
+    int baixarEstoque(@Param("id") Long id, @Param("quantidade") int quantidade);
+
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("update Produto p set p.estoque = p.estoque + :quantidade where p.id = :id and p.estoque is not null")
+    int devolverEstoque(@Param("id") Long id, @Param("quantidade") int quantidade);
+
+    @Query("select p.estoque from Produto p where p.id = :id")
+    Integer estoqueDe(@Param("id") Long id);
+
     Optional<Produto> findByEmpresaIdAndSlug(Long empresaId, String slug);
 
     List<Produto> findByEmpresaIdAndCategorias_Id(Long empresaId, Long categoriaId);

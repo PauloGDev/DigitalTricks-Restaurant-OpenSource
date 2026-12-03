@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Tag, ArrowRight } from "lucide-react";
-import ProdutoCard from "../../pages/Produtos/ProdutoCard";
-import { useNavigate } from "react-router-dom";
+import ProdutoModal from "../../pages/Produtos/ProdutoModal";
 
 const parseMoney = (value) => {
   if (value == null) return 0;
@@ -42,7 +41,6 @@ const formatMoney = (value) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
 
 export default function OfertasModal({ produtos = [], slug, onClose, onAdicionar }) {
-  const navigate = useNavigate();
   const [produtoSelecionado, setProdutoSelecionado] = useState(null);
 
   const ofertas = produtos.filter((p) => {

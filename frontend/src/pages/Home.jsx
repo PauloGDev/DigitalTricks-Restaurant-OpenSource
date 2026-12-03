@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import PageTitle from "../context/PageTitle";
-import PricingCard from "../components/home/PricingCard";
+import PlanosPrecos from "../components/home/PlanosPrecos";
 import FAQItem from "../components/home/FAQItem";
 import HeroHome from "../components/home/HeroHome";
 import MobileDetails from "../components/home/MobileDetails";
@@ -391,74 +391,6 @@ const Home = () => {
   ];
 
   /* ------------------------------------------------------------------ */
-  /*  PLANOS                                                             */
-  /* ------------------------------------------------------------------ */
-
-  const plans = [
-    {
-      name: "Inicial",
-      price: "R$ 97",
-      period: "/mês",
-      highlight: false,
-      description: "Ideal para começar a vender online com seu canal próprio.",
-      features: [
-        "Página própria do restaurante",
-        "Cardápio digital completo",
-        "Categorias, variações e adicionais",
-        "Checkout com PIX",
-        "Até 100 pedidos por mês",
-        "Painel de gestão básico",
-        "Suporte por email",
-      ],
-    },
-    {
-      name: "Profissional",
-      price: "R$ 197",
-      period: "/mês",
-      highlight: true,
-      description: "Para restaurantes que querem vender mais e operar com eficiência.",
-      features: [
-        "Tudo do plano Inicial",
-        "PIX + Cartão de crédito",
-        "Painel de pedidos em tempo real",
-        "Relatórios de vendas completos",
-        "Cupons de desconto",
-        "Até 500 pedidos por mês",
-        "Até 5 usuários na equipe",
-        "QR Code para mesas",
-        "Suporte por email e chat",
-      ],
-    },
-    {
-      name: "Empresarial",
-      price: "R$ 397",
-      period: "/mês",
-      highlight: false,
-      description: "Para operações de maior volume e equipes maiores.",
-      features: [
-        "Tudo do plano Profissional",
-        "PIX + Cartão (crédito e débito)",
-        "Pedidos ilimitados",
-        "WhatsApp com bot e atendimento",
-        "Cupons com regras avançadas",
-        "Usuários ilimitados na equipe",
-        "Suporte prioritário dedicado",
-        "Onboarding assistido",
-      ],
-    },
-  ];
-
-  /* Só o que vale para os três planos (os extras de cada um estão nos cards). */
-  const tudoIncluso = [
-    "Link próprio do restaurante",
-    "Cardápio digital com fotos",
-    "Pedido sem cadastro",
-    "Delivery, retirada e agendamento",
-    "0% de comissão por pedido",
-    "Sem taxa de adesão",
-  ];
-
-  /* ------------------------------------------------------------------ */
   /*  FAQ                                                                */
   /* ------------------------------------------------------------------ */
 
@@ -469,11 +401,11 @@ const Home = () => {
     },
     {
       q: "Meu cliente precisa criar conta para pedir?",
-      a: "Não. Ele informa nome e telefone e faz o pedido. Se quiser, cria uma senha depois para ver o histórico e juntar pontos.",
+      a: "Não. Ele informa nome e telefone e faz o pedido. Se quiser, cria uma senha depois para ver o histórico e salvar endereços.",
     },
     {
       q: "Vocês cobram comissão por pedido?",
-      a: "Não. Você paga só o plano. Nos pagamentos online há as taxas do Mercado Pago.",
+      a: "Não. A Geste cobra só o plano, com 0% de comissão. O dinheiro dos pedidos cai direto na conta Mercado Pago da loja, e as tarifas do Mercado Pago seguem o contrato da loja com eles.",
     },
     {
       q: "Meu cliente pode pagar online?",
@@ -485,7 +417,7 @@ const Home = () => {
     },
     {
       q: "Funciona para mesa e salão?",
-      a: "Sim. Gere QR Codes para as mesas, e o cliente pede pelo celular.",
+      a: "Sim, nos planos Gestão e Crescimento. Gere um QR Code por mesa e o cliente pede pelo celular. Também tem comandas, chamar garçom, pedir a conta e dividir a conta.",
     },
     {
       q: "Dá para agendar pedidos?",
@@ -493,7 +425,19 @@ const Home = () => {
     },
     {
       q: "Como funciona o WhatsApp?",
-      a: "Você conecta o número oficial da loja (API da Meta) no painel. O bot envia o link do cardápio, e a equipe responde pelo painel quando o cliente pede atendimento.",
+      a: "Está nos planos Gestão e Crescimento, com um número da sua loja. Você conecta o número oficial (API da Meta) no painel. O bot envia o link do cardápio, e a equipe responde pelo painel quando o cliente pede atendimento. Eventuais tarifas de mensagens e do provedor são cobradas separadamente.",
+    },
+    {
+      q: "Como funciona o teste grátis?",
+      a: "Você usa o plano Crescimento por 14 dias em uma unidade, sem cartão.",
+    },
+    {
+      q: "Tenho mais de uma unidade. Como fica o preço?",
+      a: "O preço é por unidade: cada uma tem sua assinatura e pode ter um plano diferente. Um mesmo login acessa todas. Por exemplo, duas unidades no Gestão saem por R$ 399,80 por mês.",
+    },
+    {
+      q: "Posso mudar de plano depois?",
+      a: "Sim. Subir de plano vale na hora, pagando só a diferença proporcional. Descer vale na próxima renovação e não apaga seus dados.",
     },
     {
       q: "Os dados dos clientes são meus?",
@@ -1053,27 +997,7 @@ const Home = () => {
 
         {/* ==================== PLANOS ==================== */}
         <section id="planos">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-brand-700">Planos</span>
-            <h2 className="mt-4 text-2xl font-extrabold text-ink sm:text-3xl">Preço fixo, sem comissão e sem surpresa</h2>
-            <p className="mt-2 text-sm leading-7 text-zinc-600 sm:text-base">
-              Você paga um valor mensal e fica com 100% das vendas do seu canal. Sem fidelidade e sem taxa de adesão.
-            </p>
-          </div>
-          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {plans.map((plan) => <PricingCard key={plan.name} plan={plan} />)}
-          </div>
-          <div className="mt-6 rounded-[28px] border border-zinc-200 bg-white p-6 sm:p-8">
-            <h3 className="text-base font-bold text-ink">Em todos os planos</h3>
-            <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {tudoIncluso.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-sm text-zinc-700">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-500" /> {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="mt-6 text-center text-sm text-zinc-500"><strong>Plano anual</strong> com até 20% de desconto.</p>
+          <PlanosPrecos />
         </section>
 
         {/* ==================== FAQ ==================== */}

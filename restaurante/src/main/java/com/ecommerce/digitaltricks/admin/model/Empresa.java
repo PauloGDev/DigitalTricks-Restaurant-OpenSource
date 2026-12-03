@@ -18,6 +18,41 @@ import java.util.Map;
 @Table(name = "empresas")
 public class Empresa {
     private Boolean fidelidadeAtiva = true;
+
+    /** Plano contratado (ESSENCIAL, GESTAO, CRESCIMENTO). Durante o teste vale o Crescimento. */
+    @Column(length = 20)
+    private String plano = "ESSENCIAL";
+    @Column(name = "plano_ciclo", length = 10)
+    private String planoCiclo = "MENSAL";
+    @Column(name = "teste_ate")
+    private java.time.Instant testeAte;
+    @Column(name = "plano_solicitado", length = 20)
+    private String planoSolicitado;
+    @Column(name = "plano_ciclo_solicitado", length = 10)
+    private String planoCicloSolicitado;
+    @Column(name = "plano_solicitado_em")
+    private java.time.Instant planoSolicitadoEm;
+    @Transient
+    private boolean novaUnidade = true;
+
+    public String getPlano() { return plano; }
+    public void setPlano(String plano) { this.plano = plano; }
+    public String getPlanoCiclo() { return planoCiclo; }
+    public void setPlanoCiclo(String planoCiclo) { this.planoCiclo = planoCiclo; }
+    public java.time.Instant getTesteAte() { return testeAte; }
+    public void setTesteAte(java.time.Instant testeAte) { this.testeAte = testeAte; this.novaUnidade = false; }
+    public String getPlanoSolicitado() { return planoSolicitado; }
+    public void setPlanoSolicitado(String planoSolicitado) { this.planoSolicitado = planoSolicitado; }
+    public String getPlanoCicloSolicitado() { return planoCicloSolicitado; }
+    public void setPlanoCicloSolicitado(String planoCicloSolicitado) { this.planoCicloSolicitado = planoCicloSolicitado; }
+    public java.time.Instant getPlanoSolicitadoEm() { return planoSolicitadoEm; }
+    public void setPlanoSolicitadoEm(java.time.Instant planoSolicitadoEm) { this.planoSolicitadoEm = planoSolicitadoEm; }
+
+    /** Unidade nova começa com 14 dias do Crescimento, sem cartão. */
+    private void iniciarTesteSeNovo() {
+        if (id != null) return;
+        if (novaUnidade && testeAte == null) testeAte = java.time.Instant.now().plus(java.time.Duration.ofDays(14));
+    }
     public Boolean getFidelidadeAtiva() { return fidelidadeAtiva; }
     public void setFidelidadeAtiva(Boolean value) { this.fidelidadeAtiva = value; }
     private Integer pontosPorPedido = 1;
@@ -436,6 +471,7 @@ public class Empresa {
     @PrePersist
     @PreUpdate
     public void gerarSlugSeNecessario() {
+        iniciarTesteSeNovo();
         if (nomeFantasia != null && (slug == null || slug.isBlank())) {
             this.slug = nomeFantasia.toLowerCase()
                     .replaceAll("[^a-z0-9\\s-]", "")

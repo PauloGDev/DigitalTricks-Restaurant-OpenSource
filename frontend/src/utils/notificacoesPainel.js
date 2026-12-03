@@ -1,5 +1,5 @@
-// Central de notificações do painel: monta os avisos a partir dos eventos em tempo real,
-// guarda o histórico por restaurante e as preferências deste aparelho.
+// Central de notificações do painel: monta os avisos a partir dos eventos em tempo real (som e
+// aviso na tela). O histórico fica no servidor, por usuário; aqui fica só uma cópia para abrir rápido.
 
 export const LIMITE_HISTORICO = 100;
 export const EVENTO_PREFERENCIAS = "geste-notificacoes-preferencias";
@@ -11,13 +11,17 @@ export const PREFERENCIAS_PADRAO = Object.freeze({
   pagamentos: true,   // problemas de pagamento que pedem ação
   atendimento: true,  // cliente pede atendente ou escreve numa conversa com a equipe
   mesas: true,        // mesa chama o garçom ou pede a conta
+  estoque: true,      // produto com controle de estoque chegou no mínimo ou esgotou
+  analytics: true,    // relatório pronto e alertas gerenciais agendados
 });
 
 export const CATEGORIAS = [
-  { chave: "pedidos", rotulo: "Pedidos", descricao: "Pedido novo e pedido parado esperando aceite." },
+  { chave: "pedidos", rotulo: "Pedidos", descricao: "Pedido novo e pedido parado no aceite, no preparo ou na entrega." },
   { chave: "pagamentos", rotulo: "Problemas de pagamento", descricao: "Estorno, pagamento duplicado ou pago depois de cancelado." },
   { chave: "mesas", rotulo: "Mesas", descricao: "Cliente chama o garçom ou pede a conta pelo celular." },
   { chave: "atendimento", rotulo: "Atendimento no WhatsApp", descricao: "Cliente pede atendente ou responde numa conversa com a equipe." },
+  { chave: "estoque", rotulo: "Estoque baixo", descricao: "Produto com controle de estoque chegou no mínimo ou esgotou." },
+  { chave: "analytics", rotulo: "Analytics", descricao: "Relatório pronto para baixar e alertas gerenciais que você agendou." },
 ];
 
 const ALERTAS_PAGAMENTO = {
@@ -42,11 +46,15 @@ function lerJson(chave) {
 export function avisoDePedido(evento, agora = new Date()) {
   if (!evento?.pedidoId) return null;
   const id = evento.notificationId || `${evento.pedidoId}-${evento.tipo}-${evento.criadaEm || agora.toISOString()}`;
-  const base = { id, pedidoId: evento.pedidoId, secao: "pedidos", recebidaEm: agora.toISOString(), lida: false };
+  const base = { id, pedidoId: evento.pedidoId, situacaoAviso: evento.tipo || "NOVO", secao: "pedidos", recebidaEm: agora.toISOString(), lida: false };
   const pagamento = ALERTAS_PAGAMENTO[evento.tipo];
   if (pagamento) return { ...base, categoria: "pagamentos", titulo: "Atenção ao pagamento", mensagem: pagamento(evento.pedidoId), fixo: true };
   if (evento.tipo === "ATRASO_ACEITE")
     return { ...base, categoria: "pedidos", titulo: `Pedido #${evento.pedidoId} esperando aceite`, mensagem: "O cliente está aguardando. Aceite ou recuse o pedido em Pedidos.", alerta: true };
+  if (evento.tipo === "ATRASO_PREPARO")
+    return { ...base, categoria: "pedidos", titulo: `Pedido #${evento.pedidoId} atrasado no preparo`, mensagem: "Passou do tempo de preparo definido. Confira com a cozinha.", alerta: true };
+  if (evento.tipo === "ATRASO_ENTREGA")
+    return { ...base, categoria: "pedidos", titulo: `Pedido #${evento.pedidoId} atrasado na entrega`, mensagem: "Saiu para entrega há mais tempo que o definido. Fale com o entregador.", alerta: true };
   if (evento.tipo && evento.tipo !== "NOVO") return null;
   return { ...base, categoria: "pedidos", titulo: `Novo pedido #${evento.pedidoId}`, mensagem: "Abra Pedidos para aceitar e começar o preparo." };
 }
@@ -57,9 +65,10 @@ export function avisoDeAtendimento(evento, agora = new Date()) {
   const quem = evento.nome || evento.telefone || "Um cliente";
   const base = { secao: "atendimento", categoria: "atendimento", conversaId: evento.conversaId, recebidaEm: agora.toISOString(), lida: false };
   if (evento.tipo === "ATENDENTE_SOLICITADO")
-    return { ...base, id: `atd-${evento.conversaId}-${agora.getTime()}`, titulo: `${quem} pediu um atendente`, mensagem: "O bot parou de responder. Abra Atendimento para continuar a conversa." };
+    return { ...base, id: evento.avisoChave || `atd-${evento.conversaId}-${agora.getTime()}`, titulo: `${quem} pediu um atendente`, mensagem: "O bot parou de responder. Abra Atendimento para continuar a conversa." };
   if (evento.tipo === "MENSAGEM_CLIENTE" && (evento.estado === "EM_ATENDIMENTO" || evento.estado === "AGUARDANDO"))
-    return { ...base, id: `msg-${evento.conversaId}-${agora.getTime()}`, titulo: `Nova mensagem de ${quem}`, mensagem: evento.previa || "Abra Atendimento para responder." };
+    // Mensagens seguidas da mesma conversa viram um aviso só (o mais recente sobe para o topo).
+    return { ...base, id: evento.avisoChave || `msg-${evento.conversaId}`, marca: evento.criadoEm || agora.toISOString(), acumular: true, titulo: `Nova mensagem de ${quem}`, mensagem: evento.previa || "Abra Atendimento para responder." };
   return null;
 }
 
@@ -71,16 +80,31 @@ export function avisoDeMesa(evento, agora = new Date()) {
   if (!mesa) return null;
   const base = { secao: "mesas", categoria: "mesas", numeroMesa: mesa, recebidaEm: agora.toISOString(), lida: false };
   if (evento.tipo === "MESA_GARCOM")
-    return { ...base, id: `mesa-${mesa}-garcom-${agora.getTime()}`, titulo: `Mesa ${mesa} chamou o garçom`, mensagem: "O cliente está esperando atendimento na mesa.", alerta: true };
+    return { ...base, id: evento.avisoChave || `mesa-${mesa}-garcom-${agora.getTime()}`, titulo: `Mesa ${mesa} chamou o garçom`, mensagem: "O cliente está esperando atendimento na mesa.", alerta: true };
   if (evento.tipo === "MESA_CONTA")
-    return { ...base, id: `mesa-${mesa}-conta-${agora.getTime()}`, titulo: `Mesa ${mesa} pediu a conta`, mensagem: `Vai pagar com ${FORMAS_MESA[evento.formaPagamento] || "a forma escolhida no celular"}.`, alerta: true };
+    return { ...base, id: evento.avisoChave || `mesa-${mesa}-conta-${agora.getTime()}`, titulo: `Mesa ${mesa} pediu a conta`, mensagem: `Vai pagar com ${FORMAS_MESA[evento.formaPagamento] || "a forma escolhida no celular"}${evento.dividirEm > 1 ? `, dividida em ${evento.dividirEm} pessoas` : ""}.`, alerta: true };
   return null;
 }
 
-/** Junta um aviso novo ao histórico: mais recente primeiro, sem repetir e com limite. */
+/**
+ * Junta um aviso novo ao histórico: mais recente primeiro, sem repetir e com limite. Aviso que
+ * acumula (mensagens de uma conversa) substitui o anterior de mesma chave e volta para o topo.
+ */
 export function adicionarAoHistorico(lista, aviso, limite = LIMITE_HISTORICO) {
-  if (!aviso || lista.some(n => n.id === aviso.id)) return lista;
-  return [aviso, ...lista].slice(0, limite);
+  if (!aviso) return lista;
+  const existe = lista.some(n => n.id === aviso.id);
+  if (existe && !aviso.acumular) return lista;
+  return [aviso, ...lista.filter(n => n.id !== aviso.id)].slice(0, limite);
+}
+
+/** Aviso vindo do servidor no formato da lista do sino. */
+export function avisoDoServidor(a) {
+  return { ...a, id: String(a.id), lida: Boolean(a.lida), recebidaEm: a.recebidaEm || new Date().toISOString() };
+}
+
+/** Avisos das categorias que a pessoa deixou ligadas. */
+export function avisosVisiveis(lista, preferencias) {
+  return lista.filter(n => preferencias?.[n.categoria] !== false);
 }
 
 export function carregarHistorico(empresaId, usuarioId = usuarioAtualId()) {

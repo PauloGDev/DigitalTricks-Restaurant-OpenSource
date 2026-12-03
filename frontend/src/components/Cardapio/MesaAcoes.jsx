@@ -4,6 +4,7 @@ import { Banknote, CheckCircle2, ConciergeBell, CreditCard, Loader2, QrCode, Rec
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { respostaJson } from "../../utils/checkoutLocal.js";
+import { resumoDivisao } from "../../utils/divisaoConta.js";
 
 const moeda = v => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const FORMAS = [
@@ -19,6 +20,7 @@ export default function MesaAcoes({ slug, numero }) {
   const [conta, setConta] = useState(null);
   const [aberta, setAberta] = useState(false);
   const [forma, setForma] = useState("");
+  const [pessoas, setPessoas] = useState(1);
   const [enviando, setEnviando] = useState("");
   const [aviso, setAviso] = useState("");
   const [erro, setErro] = useState("");
@@ -37,7 +39,7 @@ export default function MesaAcoes({ slug, numero }) {
     if (!forma) { setErro("Escolha como você vai pagar."); return; }
     setEnviando("conta"); setErro("");
     try {
-      setConta(await fetch(`${base}/pedir-conta`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ formaPagamento: forma }) }).then(respostaJson));
+      setConta(await fetch(`${base}/pedir-conta`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ formaPagamento: forma, pessoas }) }).then(respostaJson));
       setAviso("Conta pedida. O garçom já vem com a conta."); setAberta(false);
     } catch (e) { setErro(e.message); }
     finally { setEnviando(""); }
@@ -93,6 +95,17 @@ export default function MesaAcoes({ slug, numero }) {
                 <div className="flex justify-between border-t border-zinc-100 pt-2 text-base"><dt className="font-bold">A pagar</dt><dd className="font-extrabold">{moeda(conta.aPagar)}</dd></div>
               </dl>
               {Number(conta.aPagar) > 0 ? <>
+                <div className="mt-5 rounded-2xl border border-zinc-200 p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-bold" id="dividir-rotulo">Dividir a conta</p>
+                    <div className="flex items-center gap-1" role="group" aria-labelledby="dividir-rotulo">
+                      <button type="button" aria-label="Menos uma pessoa" disabled={pessoas <= 1} onClick={() => setPessoas(p => Math.max(1, p - 1))} className="grid h-9 w-9 place-items-center rounded-xl border border-zinc-200 text-lg font-bold disabled:opacity-40">−</button>
+                      <span className="w-20 text-center text-sm font-semibold" aria-live="polite">{pessoas === 1 ? "Sem dividir" : `${pessoas} pessoas`}</span>
+                      <button type="button" aria-label="Mais uma pessoa" disabled={pessoas >= 20} onClick={() => setPessoas(p => Math.min(20, p + 1))} className="grid h-9 w-9 place-items-center rounded-xl border border-zinc-200 text-lg font-bold disabled:opacity-40">+</button>
+                    </div>
+                  </div>
+                  {pessoas > 1 && <p className="mt-2 text-sm font-bold text-brand-700">{resumoDivisao(conta.aPagar, pessoas, moeda)}</p>}
+                </div>
                 <p className="mt-5 text-sm font-bold">Como você vai pagar?</p>
                 <div className="mt-2 grid gap-2" role="radiogroup" aria-label="Forma de pagamento">
                   {FORMAS.map(({ valor, rotulo, detalhe, Icon }) => <button key={valor} type="button" role="radio" aria-checked={forma === valor} onClick={() => setForma(valor)}

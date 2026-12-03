@@ -110,6 +110,38 @@ class AlertaPedidoParadoTest {
         assertTrue(avisado(p));
     }
 
+    @Test void avisaAtrasoNoPreparoENaEntregaUmaVezCada() {
+        var agora = LocalDateTime.now();
+        var preparo = pedido(agora.minusMinutes(50), null);
+        preparo.setStatus(StatusPedido.EM_PREPARO); preparo.setAlertaAceiteEm(Instant.now()); pedidos.saveAndFlush(preparo);
+        logs.saveAndFlush(new PedidoStatusLog(preparo, StatusPedido.EM_PREPARO, agora.minusMinutes(20)));
+        var rota = pedido(agora.minusMinutes(90), null);
+        rota.setStatus(StatusPedido.SAIU_PARA_ENTREGA); rota.setAlertaAceiteEm(Instant.now()); pedidos.saveAndFlush(rota);
+        logs.saveAndFlush(new PedidoStatusLog(rota, StatusPedido.SAIU_PARA_ENTREGA, agora.minusMinutes(10)));
+
+        // Padrões: 30 min em preparo, 45 min em rota. Conta da entrada no status, não da hora do pedido.
+        job.verificar(Instant.now());
+        verify(notificacoes, never()).notificarAtualizacao(argThat(p -> p.getId().equals(preparo.getId())), anyString());
+        verify(notificacoes, never()).notificarAtualizacao(argThat(p -> p.getId().equals(rota.getId())), anyString());
+
+        job.verificar(Instant.now().plus(Duration.ofMinutes(11)));
+        verify(notificacoes).notificarAtualizacao(argThat(p -> p.getId().equals(preparo.getId())), eq("ATRASO_PREPARO"));
+        verify(notificacoes, never()).notificarAtualizacao(argThat(p -> p.getId().equals(rota.getId())), anyString());
+
+        job.verificar(Instant.now().plus(Duration.ofMinutes(36)));
+        verify(notificacoes).notificarAtualizacao(argThat(p -> p.getId().equals(rota.getId())), eq("ATRASO_ENTREGA"));
+        verify(notificacoes, times(1)).notificarAtualizacao(argThat(p -> p.getId().equals(preparo.getId())), anyString());
+
+        // Limite 0 desliga o aviso de preparo para pedidos novos.
+        preferencias.salvar(empresa.getId(), new PreferenciaNotificacaoService.Dados(null, null, null, null, null, null, null, null, null, 0, null));
+        var outro = pedido(agora.minusMinutes(50), null);
+        outro.setStatus(StatusPedido.EM_PREPARO); outro.setAlertaAceiteEm(Instant.now()); pedidos.saveAndFlush(outro);
+        job.verificar(Instant.now().plus(Duration.ofMinutes(60)));
+        verify(notificacoes, never()).notificarAtualizacao(argThat(p -> p.getId().equals(outro.getId())), anyString());
+        assertThrows(IllegalArgumentException.class, () -> preferencias.salvar(empresa.getId(),
+                new PreferenciaNotificacaoService.Dados(null, null, null, null, null, null, null, null, null, null, 601)));
+    }
+
     @Test void limiteForaDaFaixaEhRecusado() {
         assertThrows(IllegalArgumentException.class, () -> preferencias.salvar(empresa.getId(),
                 new PreferenciaNotificacaoService.Dados(null, null, null, null, null, null, null, null, 500)));

@@ -286,7 +286,7 @@ export default function Perfil() {
             {TABS.map(({ key, label, Icon }) => (
               <button
                 key={key}
-                onClick={() => { setActiveTab(key); setModalEndereco(null); }}
+                onClick={() => setActiveTab(key)}
                 className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold transition-all ${
                   activeTab === key
                     ? "bg-gradient-to-r from-brand-600 to-brand-700 text-zinc-900 shadow-[0_12px_28px_rgba(124,92,255,0.25)]"

@@ -40,5 +40,11 @@ public record PedidoDTO(
         /** Restaurante do pedido: o histórico do cliente usa para retomar o pagamento com a conta certa. */
         Long empresaId,
         /** Presente na criação ou recuperação com a chave secreta; o navegador guarda para acompanhar e pagar sem login. */
-        String codigoAcesso
+        String codigoAcesso,
+        /** Endereço do cardápio do restaurante: o "Voltar ao cardápio" volta sempre à loja certa. */
+        String empresaSlug,
+        String empresaNome,
+        String empresaLogoUrl,
+        /** Quando o restaurante aceitou, ficou pronto, saiu etc. (linha do tempo do acompanhamento). */
+        java.util.Map<String, java.time.LocalDateTime> etapas
 ) {}

@@ -18,6 +18,10 @@ const AtendimentoWhatsApp = lazy(() => import("../components/dashboard/Atendimen
 const GerenciarMesas = lazy(() => import("../components/dashboard/GerenciarMesas"));
 import { useRestaurantNotifications } from "../context/RestaurantNotificationContext";
 import { useAuth } from "../context/AuthContext";
+import usePlano from "../hooks/usePlano.js";
+import PlanoBloqueado from "../components/dashboard/plano/PlanoBloqueado.jsx";
+import { Workspace } from "../components/dashboard/DashboardUI";
+import { RECURSO_DA_SECAO, permite } from "../utils/planos.js";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -29,6 +33,7 @@ const Dashboard = () => {
   );
 
   const { user, loadingAuth } = useAuth();
+  const plano = usePlano(user?.empresaId);
 
   useEffect(() => {
     if (!loadingAuth && !user) {
@@ -58,9 +63,10 @@ const Dashboard = () => {
       const hash = window.location.hash.replace("#", "");
 
       if (
-        ["produtos", "usuarios", "clientes", "pedidos", "mesas", "cupons", "analytics", "perfil", "qrcode", "fidelidade", "atendimento"].includes(hash)
+        ["produtos", "usuarios", "clientes", "pedidos", "mesas", "cupons", "analytics", "perfil", "restaurante", "qrcode", "fidelidade", "atendimento"].includes(hash)
       ) {
-        setSection(hash);
+        // "Perfil" agora fica dentro de "Meu restaurante".
+        setSection(hash === "perfil" ? "restaurante" : hash);
       }
     };
 
@@ -90,12 +96,19 @@ const Dashboard = () => {
     pedidos: <GerenciarPedidos isDark={isDark} refreshKey={pedidoRefreshKey} />,
     cupons: <GerenciarCupons isDark={isDark} user={user} />,
     analytics: <DashboardAnalytics isDark={isDark} empresaId={empresaId} />,
-    perfil: <GerenciarPerfil isDark={isDark} empresaId={empresaId} />,
+    restaurante: <GerenciarPerfil isDark={isDark} empresaId={empresaId} />,
     qrcode: <GerenciarQRCode isDark={isDark} empresaId={empresaId} />,
     fidelidade: <GerenciarFidelidade isDark={isDark} empresaId={empresaId} />,
     atendimento: <AtendimentoWhatsApp isDark={isDark} empresaId={empresaId} />,
     mesas: <GerenciarMesas isDark={isDark} empresaId={empresaId} />,
   }[section];
+  const recursoDaSecao = RECURSO_DA_SECAO[section];
+  const gestao = ["DONO", "GERENTE"].includes(user?.papel);
+  const conteudo = recursoDaSecao && !permite(plano, recursoDaSecao)
+    ? <PlanoBloqueado recurso={recursoDaSecao} isDark={isDark} />
+    : section === "analytics" && user?.papel && !gestao
+    ? <Workspace isDark={isDark}><div className="dw-empty" role="note"><h3 className="dw-panel-title">Analytics é da gestão</h3><p className="dw-muted">Só dono e gerente veem os números do restaurante.</p></div></Workspace>
+    : renderSection;
 
   const sectionLabel =
     section === "pedidos"
@@ -110,8 +123,8 @@ const Dashboard = () => {
       ? "Clientes"
       : section === "analytics"
       ? "Analytics"
-      : section === "perfil"
-      ? "Perfil do restaurante"
+      : section === "restaurante"
+      ? "Meu restaurante"
       : section === "qrcode"
       ? "QR Code Cardápio"
       : section === "fidelidade"
@@ -142,6 +155,7 @@ const Dashboard = () => {
         changeSection={changeSection}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
+        plano={plano}
         notificationControl={<DashboardNotifications isDark={isDark} onOrders={irParaPedidos} />}
       />
 
@@ -181,7 +195,7 @@ const Dashboard = () => {
               </div>
             }
           >
-            {renderSection}
+            {conteudo}
           </Suspense>
         </div>
       </main>

@@ -52,7 +52,7 @@ public class PedidoSemLoginController {
     public PedidoDTO acompanhar(@PathVariable Long id, @RequestHeader(value = CABECALHO_CODIGO, required = false) String codigo) {
         Pedido pedido = pedidos.findById(id).orElse(null);
         if (!PedidoFacadeService.codigoAcessoValido(pedido, codigo)) throw new NotFoundException("Pedido não encontrado");
-        return facade.toDTO(pedido);
+        return facade.toDTOAcompanhamento(pedido);
     }
 
     public record FreteRequest(PedidoRequestDTO.EnderecoPedidoDTO endereco, Double subtotal) {}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Bot, Clock, Headset, Loader2, MessageCircle, RefreshCw, RotateCcw, Search, Send, UserCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Headset, Loader2, MessageCircle, Paperclip, RefreshCw, RotateCcw, Search, Send, UserCheck, X } from "lucide-react";
+import PropTypes from "prop-types";
 import { Workspace, PageHeading, EmptyState, SectionNav } from "./DashboardUI";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
@@ -21,6 +22,51 @@ const quando = iso => {
 const dia = iso => new Date(iso).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
 const iniciais = nome => (nome || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
 
+const TIPOS_ARQUIVO = { "image/jpeg": 5, "image/png": 5, "application/pdf": 8 }; // MB
+
+/** Situação da mensagem enviada: enviada, entregue, lida (azul) ou falhou. */
+function StatusEntrega({ status, claro }) {
+  if (!status || status === "FALHOU") return null;
+  const rotulo = { ENVIADA: "Enviada", ENTREGUE: "Entregue", LIDA: "Lida" }[status] || status;
+  const Icone = status === "ENVIADA" ? Check : CheckCheck;
+  const cor = status === "LIDA" ? (claro ? "text-sky-200" : "text-sky-500") : "";
+  return <span title={rotulo} className={`inline-flex items-center ${cor}`}><Icone className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">{rotulo}</span></span>;
+}
+StatusEntrega.propTypes = { status: PropTypes.string, claro: PropTypes.bool };
+
+/** Foto, áudio ou documento da mensagem: baixado do servidor com o login da equipe. */
+function ArquivoDaMensagem({ url, midia }) {
+  const [endereco, setEndereco] = useState(null);
+  const [estado, setEstado] = useState("");
+  const imagem = midia.tipo?.startsWith("image/") || midia.tipo === "";
+  const audio = midia.tipo?.startsWith("audio/");
+  const buscar = useCallback(async () => {
+    setEstado("carregando");
+    try {
+      const r = await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
+      if (!r.ok) throw new Error();
+      const blob = await r.blob();
+      const link = URL.createObjectURL(blob);
+      setEndereco(atual => { if (atual) URL.revokeObjectURL(atual); return link; });
+      setEstado("");
+      return link;
+    } catch { setEstado("erro"); return null; }
+  }, [url]);
+  useEffect(() => { if (midia.disponivel && (imagem || audio)) buscar(); }, [midia.disponivel, imagem, audio, buscar]);
+  useEffect(() => () => { if (endereco) URL.revokeObjectURL(endereco); }, [endereco]);
+  if (!midia.disponivel) return null;
+  if (estado === "erro") return <p className="mt-1 text-xs opacity-80">Não foi possível abrir o arquivo agora.</p>;
+  if (imagem) return endereco
+    ? <a href={endereco} target="_blank" rel="noreferrer" className="mt-1 block"><img src={endereco} alt="Foto da conversa" className="max-h-64 rounded-xl object-contain" /></a>
+    : <span className="mt-1 grid h-32 w-48 place-items-center rounded-xl bg-black/10"><Loader2 className="h-5 w-5 animate-spin" aria-label="Carregando foto" /></span>;
+  if (audio) return endereco ? <audio controls src={endereco} className="mt-1 max-w-full" /> : <Loader2 className="mt-1 h-4 w-4 animate-spin" aria-label="Carregando áudio" />;
+  return <button type="button" className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-black/10 px-2.5 py-1.5 text-xs font-semibold"
+    onClick={async () => { const link = endereco || await buscar(); if (link) window.open(link, "_blank", "noopener"); }}>
+    {estado === "carregando" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Abrir {midia.nome || "arquivo"}
+  </button>;
+}
+ArquivoDaMensagem.propTypes = { url: PropTypes.string.isRequired, midia: PropTypes.shape({ tipo: PropTypes.string, nome: PropTypes.string, disponivel: PropTypes.bool }).isRequired };
+
 /** Atendimento pelo WhatsApp: conversas dos clientes, histórico e resposta pela equipe. */
 export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
   const { showNotification } = useNotification();
@@ -33,6 +79,8 @@ export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
   const [detalhe, setDetalhe] = useState(null);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [arquivo, setArquivo] = useState(null);
+  const arquivoRef = useRef(null);
   const [acao, setAcao] = useState("");
   const [erro, setErro] = useState("");
   const fimRef = useRef(null);
@@ -69,7 +117,7 @@ export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
     return () => { window.removeEventListener("geste-atendimento", aoEvento); clearInterval(timer); };
   }, [empresaId, carregarLista, carregarDetalhe]);
 
-  useEffect(() => { setDetalhe(null); setErro(""); setTexto(""); if (selecionada) carregarDetalhe(selecionada); }, [selecionada, carregarDetalhe]);
+  useEffect(() => { setDetalhe(null); setErro(""); setTexto(""); setArquivo(null); if (selecionada) carregarDetalhe(selecionada); }, [selecionada, carregarDetalhe]);
   useEffect(() => { fimRef.current?.scrollIntoView({ block: "end" }); }, [detalhe?.mensagens?.length]);
 
   const visiveis = useMemo(() => {
@@ -86,11 +134,32 @@ export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
     setConversas(lista => lista.map(c => c.id === selecionada ? { ...c, ...d.conversa } : c));
     return d;
   }
+  function escolherArquivo(event) {
+    const f = event.target.files?.[0];
+    event.target.value = "";
+    if (!f) return;
+    const limite = TIPOS_ARQUIVO[f.type];
+    if (!limite) { setErro("Envie uma foto (JPG ou PNG) ou um PDF."); return; }
+    if (f.size > limite * 1024 * 1024) { setErro(`${f.type === "application/pdf" ? "O PDF" : "A foto"} pode ter no máximo ${limite} MB.`); return; }
+    setErro(""); setArquivo(f);
+  }
   async function enviar(event) {
     event?.preventDefault();
-    if (!texto.trim() || enviando) return;
+    if ((!texto.trim() && !arquivo) || enviando) return;
     setEnviando(true);
-    try { await executar("responder", { texto }); setTexto(""); }
+    try {
+      if (arquivo) {
+        // O texto digitado vai como legenda do arquivo.
+        const dados = new FormData();
+        dados.append("arquivo", arquivo);
+        if (texto.trim()) dados.append("legenda", texto.trim());
+        const d = await fetch(`${base}/conversas/${selecionada}/arquivo`, { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }, body: dados }).then(respostaJson);
+        setDetalhe(d);
+        setConversas(lista => lista.map(c => c.id === selecionada ? { ...c, ...d.conversa } : c));
+        setArquivo(null);
+      } else await executar("responder", { texto });
+      setTexto("");
+    }
     catch (e) { setErro(e.message); carregarDetalhe(); }
     finally { setEnviando(false); }
   }
@@ -187,8 +256,9 @@ export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
                   <div className={`flex ${saida ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm ${!saida ? `${t.balaoCliente} rounded-bl-md` : automatica ? `${t.balaoBot} rounded-br-md` : "rounded-br-md bg-[#7c5cff] text-white"}`}>
                       {saida && <p className={`mb-0.5 flex items-center gap-1 text-xs font-bold ${automatica ? "text-[var(--dw-brand)]" : "text-white/85"}`}>{m.autor === "BOT" ? <><Bot className="h-3 w-3" />Bot</> : m.autor === "SISTEMA" ? <><Bot className="h-3 w-3" />Aviso automático</> : <><Headset className="h-3 w-3" />{m.atendente || "Equipe"}</>}</p>}
+                      {m.midia && <ArquivoDaMensagem url={`${base}/conversas/${selecionada}/mensagens/${m.id}/arquivo`} midia={m.midia} />}
                       <p className="whitespace-pre-wrap break-words leading-6">{m.texto}</p>
-                      <p className={`mt-1 text-right text-[11px] ${saida && !automatica ? "text-white/75" : t.suave}`}>{hora(m.criadoEm)}</p>
+                      <p className={`mt-1 flex items-center justify-end gap-1 text-[11px] ${saida && !automatica ? "text-white/75" : t.suave}`}>{hora(m.criadoEm)}{saida && <StatusEntrega status={m.status} claro={!automatica} />}</p>
                       {m.falha && <p className="mt-1 flex items-start gap-1 rounded-lg bg-red-500/15 px-2 py-1 text-xs text-red-500"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />Não entregue: {m.falha}</p>}
                     </div>
                   </div>
@@ -199,11 +269,19 @@ export default function AtendimentoWhatsApp({ empresaId, isDark = true }) {
 
             <footer className={`border-t p-3 ${t.linha}`}>
               {erro && <p role="alert" className="mb-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">{erro}</p>}
+              {conversa.janelaAberta && arquivo && <div className={`mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${t.linha}`}>
+                <FileText className="h-4 w-4 shrink-0 text-[var(--dw-brand)]" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate"><strong>{arquivo.name}</strong> <span className={t.suave}>· {(arquivo.size / 1024 / 1024).toFixed(1)} MB · o texto vai como legenda</span></span>
+                <button type="button" aria-label="Remover arquivo" onClick={() => setArquivo(null)} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-black/10"><X className="h-4 w-4" /></button>
+              </div>}
               {conversa.janelaAberta ? <form onSubmit={enviar} className="flex items-end gap-2">
-                <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={1} maxLength={4096} placeholder="Escreva uma resposta…" aria-label="Mensagem"
+                <input ref={arquivoRef} type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={escolherArquivo} />
+                <button type="button" onClick={() => arquivoRef.current?.click()} disabled={enviando} aria-label="Anexar foto ou PDF" title="Anexar foto ou PDF"
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border ${t.linha} disabled:opacity-50`}><Paperclip className="h-5 w-5" /></button>
+                <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={1} maxLength={arquivo ? 1024 : 4096} placeholder={arquivo ? "Legenda (opcional)…" : "Escreva uma resposta…"} aria-label="Mensagem"
                   onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }}
                   className={`max-h-32 min-h-11 flex-1 resize-y rounded-xl border bg-[var(--dw-bg)] px-4 py-2.5 text-[var(--dw-text)] outline-none placeholder:text-[var(--dw-muted)] ${t.linha}`} />
-                <button type="submit" disabled={enviando || !texto.trim()} aria-label="Enviar" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#25D366] text-white disabled:opacity-50">{enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}</button>
+                <button type="submit" disabled={enviando || (!texto.trim() && !arquivo)} aria-label="Enviar" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#25D366] text-white disabled:opacity-50">{enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}</button>
               </form> : <p className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm ${isDark ? "bg-amber-500/10 text-amber-200" : "bg-amber-50 text-amber-800"}`}><Clock className="mt-0.5 h-4 w-4 shrink-0" />Passaram mais de 24 horas desde a última mensagem do cliente. Pela regra do WhatsApp, só dá para responder quando ele escrever de novo.</p>}
               {conversa.janelaAberta && conversa.janelaFechaEm && <p className={`mt-1.5 hidden text-xs sm:block ${t.suave}`}>Enter envia · Shift+Enter quebra linha · pode responder até {new Date(conversa.janelaFechaEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>}
             </footer>

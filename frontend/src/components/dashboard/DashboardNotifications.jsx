@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Bell, CheckCheck, ConciergeBell, MessageCircle, Settings2, ShoppingBag, X } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCheck, ConciergeBell, MessageCircle, PackageMinus, Settings2, ShoppingBag, X, BarChart3 } from 'lucide-react';
 import { useRestaurantNotifications } from '../../context/RestaurantNotificationContext';
 import { abrirPreferenciasDeNotificacao, tempoRelativo } from '../../utils/notificacoesPainel';
 
-const ICONES = { pedidos: ShoppingBag, pagamentos: AlertTriangle, atendimento: MessageCircle, mesas: ConciergeBell };
+const ICONES = { pedidos: ShoppingBag, pagamentos: AlertTriangle, atendimento: MessageCircle, mesas: ConciergeBell, estoque: PackageMinus, analytics: BarChart3 };
 
 export default function DashboardNotifications({ isDark }) {
   const { conectado, notificacoes, quantidadeNaoLidas, marcarTodasComoLidas, marcarComoLida, limparNotificacoes } = useRestaurantNotifications();

@@ -92,7 +92,9 @@ public class ProdutoController {
                 p.getInicioOferta(),
                 p.getFimOferta(),
                 p.getPrecoPromocional(),
-                p.isOfertaVigente()
+                p.isOfertaVigente(),
+                p.isControlarEstoque(),
+                p.getEstoqueMinimo()
         );
     }
 

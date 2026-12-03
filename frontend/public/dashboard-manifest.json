@@ -1,0 +1,12 @@
+{
+  "id": "/dashboard",
+  "name": "Geste — Painel do restaurante",
+  "short_name": "Geste",
+  "lang": "pt-BR",
+  "start_url": "/dashboard",
+  "scope": "/dashboard",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#7c5cff",
+  "icons": [{"src":"/logo1.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

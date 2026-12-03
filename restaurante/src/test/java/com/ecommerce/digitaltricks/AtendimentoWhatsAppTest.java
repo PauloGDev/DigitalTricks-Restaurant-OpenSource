@@ -75,6 +75,20 @@ class AtendimentoWhatsAppTest {
         telefoneLocal = "859" + String.format("%08d", Math.abs(s.hashCode()) % 100_000_000);
         waId = "55" + telefoneLocal;
         when(sender.sendText(any(), anyString(), anyString())).thenReturn("{\"messages\":[{\"id\":\"wamid.teste\"}]}");
+        when(sender.enviarInterativo(any(), anyString(), anyMap())).thenReturn("{\"messages\":[{\"id\":\"wamid.botao\"}]}");
+    }
+
+    /** Mensagem com botão de link (cta_url) para o cardápio da loja. */
+    @SuppressWarnings("unchecked")
+    java.util.Map<String, Object> botaoDoCardapio() {
+        return argThat(m -> m != null && "cta_url".equals(m.get("type"))
+                && String.valueOf(((java.util.Map<String, Object>) m.get("action")).get("parameters")).contains("/restaurante/" + empresa.getSlug()));
+    }
+
+    /** Mensagem com botão de resposta "Falar com atendente". */
+    java.util.Map<String, Object> botaoAtendente() {
+        return argThat(m -> m != null && "button".equals(m.get("type")) && String.valueOf(m).contains("Falar com atendente")
+                && String.valueOf(m.get("body")).contains("/restaurante/" + empresa.getSlug()));
     }
 
     Empresa empresa(String slug) {
@@ -124,8 +138,94 @@ class AtendimentoWhatsAppTest {
         abrir(id).andExpect(jsonPath("$.mensagens[0].texto").value("oi")).andExpect(jsonPath("$.mensagens[0].autor").value("CLIENTE"))
             .andExpect(jsonPath("$.mensagens[1].autor").value("BOT")).andExpect(jsonPath("$.mensagens[1].texto").value(containsString("/restaurante/" + empresa.getSlug())))
             .andExpect(jsonPath("$.conversa.naoLidas").value(0));
-        // Primeira resposta: só o link para pedir, sem oferecer atendente.
-        verify(sender).sendText(any(), eq(waId), and(contains("Faça seu pedido por aqui"), not(contains("atendente"))));
+        // Primeira resposta: botão para o cardápio, sem oferecer atendente.
+        verify(sender).enviarInterativo(any(), eq(waId), botaoDoCardapio());
+        verify(sender, never()).sendText(any(), anyString(), anyString());
+    }
+
+    @Test void semBotoesOBotRespondeEmTexto() throws Exception {
+        when(sender.enviarInterativo(any(), anyString(), anyMap())).thenThrow(new WhatsAppSenderService.FalhaWhatsApp("A Meta recusou: interativo"));
+        receber("oi");
+        verify(sender).sendText(any(), eq(waId), and(contains("faça seu pedido por aqui"), contains("/restaurante/" + empresa.getSlug())));
+        abrir(conversaId()).andExpect(jsonPath("$.mensagens[1].texto").value(containsString("faça seu pedido por aqui")))
+            .andExpect(jsonPath("$.mensagens[1].falha").doesNotExist());
+        receber("e agora?");
+        verify(sender).sendText(any(), eq(waId), contains("Responda *1*"));
+    }
+
+    @Test void botaoFalarComAtendenteChamaAEquipe() throws Exception {
+        receber("oi");
+        String corpo = """
+            {"entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"%s"},
+              "messages":[{"from":"%s","id":"wamid.%s","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"ATENDENTE","title":"Falar com atendente"}}}]}}]}]}
+            """.formatted(phoneNumberId, waId, UUID.randomUUID());
+        receberCorpo(corpo);
+        abrir(conversaId()).andExpect(jsonPath("$.conversa.estado").value("AGUARDANDO"))
+            .andExpect(jsonPath("$.mensagens[2].texto").value("Falar com atendente"));
+    }
+
+    @Test void statusDeEntregaSoAvancaEFalhaFicaRegistrada() throws Exception {
+        receber("oi"); receber("1");
+        Long id = conversaId();
+        when(sender.sendText(any(), anyString(), eq("Oi!"))).thenReturn("{\"messages\":[{\"id\":\"wamid.st1\"}]}");
+        when(sender.sendText(any(), anyString(), eq("Tudo bem?"))).thenReturn("{\"messages\":[{\"id\":\"wamid.st2\"}]}");
+        responder(id, "Oi!").andExpect(jsonPath("$.mensagens[-1].status").value("ENVIADA"));
+        responder(id, "Tudo bem?").andExpect(status().isOk());
+        statusMeta("wamid.st1", "delivered", null); statusMeta("wamid.st1", "read", null); statusMeta("wamid.st1", "delivered", null);
+        statusMeta("wamid.st2", "failed", "{\"code\":131047,\"title\":\"Re-engagement message\",\"error_data\":{\"details\":\"Mais de 24h\"}}");
+        abrir(id).andExpect(jsonPath("$.mensagens[-2].status").value("LIDA"))
+            .andExpect(jsonPath("$.mensagens[-1].status").value("FALHOU"))
+            .andExpect(jsonPath("$.mensagens[-1].falha").value("Mais de 24h"));
+        statusMeta("wamid.inexistente", "read", null); // status de mensagem desconhecida é ignorado
+    }
+
+    void statusMeta(String wamid, String status, String erro) throws Exception {
+        String corpo = """
+            {"entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"%s"},
+              "statuses":[{"id":"%s","status":"%s","timestamp":"1","recipient_id":"%s"%s}]}}]}]}
+            """.formatted(phoneNumberId, wamid, status, waId, erro == null ? "" : ",\"errors\":[" + erro + "]");
+        receberCorpo(corpo);
+    }
+
+    @Test void fotoRecebidaAbreNoPainelEEquipeEnviaFoto() throws Exception {
+        String corpo = """
+            {"entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"%s"},
+              "messages":[{"from":"%s","id":"wamid.%s","type":"image","image":{"id":"MID1","mime_type":"image/jpeg","caption":"olha o pedido"}}]}}]}]}
+            """.formatted(phoneNumberId, waId, UUID.randomUUID());
+        receberCorpo(corpo);
+        Long id = conversaId();
+        String historico = abrir(id).andExpect(jsonPath("$.mensagens[0].texto").value("📷 Foto\nolha o pedido"))
+            .andExpect(jsonPath("$.mensagens[0].midia.tipo").value("image/jpeg"))
+            .andExpect(jsonPath("$.mensagens[0].midia.disponivel").value(true)).andReturn().getResponse().getContentAsString();
+        Number mensagemId = JsonPath.read(historico, "$.mensagens[0].id");
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
+        when(sender.baixarMidia(any(), eq("MID1"))).thenReturn(new WhatsAppSenderService.Midia(jpeg, "image/jpeg"));
+        String arquivo = base() + "/conversas/" + id + "/mensagens/" + mensagemId + "/arquivo";
+        mvc.perform(get(arquivo).header("Authorization", "Bearer " + dono)).andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "image/jpeg")).andExpect(content().bytes(jpeg));
+        // Tipo fora da lista segura vai como download.
+        when(sender.baixarMidia(any(), eq("MID1"))).thenReturn(new WhatsAppSenderService.Midia("<script>".getBytes(), "text/html"));
+        mvc.perform(get(arquivo).header("Authorization", "Bearer " + dono)).andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "application/octet-stream")).andExpect(header().string("Content-Disposition", "attachment"));
+        mvc.perform(get(arquivo).header("Authorization", "Bearer " + entregador)).andExpect(status().isForbidden());
+        mvc.perform(get(arquivo).header("Authorization", "Bearer " + donoOutra)).andExpect(status().isForbidden());
+
+        // Equipe envia uma foto; arquivo que não é JPG/PNG/PDF é recusado.
+        when(sender.enviarMidia(any(), eq(waId), eq("image"), any(), eq("image/jpeg"), anyString(), eq("Cardápio do dia")))
+            .thenReturn(new WhatsAppSenderService.EnvioMidia("{\"messages\":[{\"id\":\"wamid.foto\"}]}", "MID2"));
+        mvc.perform(multipart(base() + "/conversas/" + id + "/arquivo")
+                .file(new org.springframework.mock.web.MockMultipartFile("arquivo", "cardapio.jpg", "image/jpeg", jpeg))
+                .param("legenda", "Cardápio do dia").header("Authorization", "Bearer " + dono))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.mensagens[-1].texto").value("📷 Foto\nCardápio do dia"))
+            .andExpect(jsonPath("$.mensagens[-1].midia.disponivel").value(true)).andExpect(jsonPath("$.conversa.estado").value("EM_ATENDIMENTO"));
+        mvc.perform(multipart(base() + "/conversas/" + id + "/arquivo")
+                .file(new org.springframework.mock.web.MockMultipartFile("arquivo", "x.html", "text/html", "<b>".getBytes()))
+                .header("Authorization", "Bearer " + dono))
+            .andExpect(status().isBadRequest());
+        mvc.perform(multipart(base() + "/conversas/" + id + "/arquivo")
+                .file(new org.springframework.mock.web.MockMultipartFile("arquivo", "falso.jpg", "image/jpeg", "nao e imagem".getBytes()))
+                .header("Authorization", "Bearer " + dono))
+            .andExpect(status().isBadRequest());
     }
 
     @Test void mensagemRepetidaPelaMetaNaoDuplica() throws Exception {
@@ -142,8 +242,8 @@ class AtendimentoWhatsAppTest {
                 + "\"cliente\":{\"nome\":\"Maria\",\"telefone\":\"" + telefoneLocal + "\"},\"itens\":[{\"produtoId\":" + produto.getId() + ",\"quantidade\":1}]}";
         mvc.perform(post("/api/restaurantes/" + empresa.getSlug() + "/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedido)).andExpect(status().isOk());
         receber("oi"); receber("qual o horário de vocês?"); receber("e a taxa de entrega?");
-        // A partir da segunda mensagem: o link de novo e, no final, a opção de atendente.
-        verify(sender, times(2)).sendText(any(), eq(waId), and(contains("/restaurante/" + empresa.getSlug()), contains("Responda *1*")));
+        // A partir da segunda mensagem: o link de novo e o botão para falar com um atendente.
+        verify(sender, times(2)).enviarInterativo(any(), eq(waId), botaoAtendente());
         abrir(conversaId()).andExpect(jsonPath("$.conversa.estado").value("BOT"));
         // O nome do cadastro (feito no pedido, telefone sem o 55) aparece no painel no lugar do nome do perfil.
         mvc.perform(get(base() + "/conversas").header("Authorization", "Bearer " + dono)).andExpect(jsonPath("$[0].nome").value("Maria"));
@@ -157,6 +257,7 @@ class AtendimentoWhatsAppTest {
         reset(sender); when(sender.sendText(any(), anyString(), anyString())).thenReturn("{\"messages\":[{\"id\":\"wamid.x\"}]}");
         receber("alguém aí?");
         verify(sender, never()).sendText(any(), anyString(), anyString()); // bot em silêncio
+        verify(sender, never()).enviarInterativo(any(), anyString(), anyMap());
 
         responder(id, "Olá Maria, sou da equipe!").andExpect(status().isOk())
             .andExpect(jsonPath("$.conversa.estado").value("EM_ATENDIMENTO"))
@@ -168,7 +269,7 @@ class AtendimentoWhatsAppTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.conversa.estado").value("BOT"));
         verify(sender).sendText(any(), eq(waId), contains("Atendimento encerrado"));
         receber("oi de novo"); // volta a ser atendida pelo bot: começa de novo pelo link
-        verify(sender).sendText(any(), eq(waId), contains("Faça seu pedido por aqui"));
+        verify(sender).enviarInterativo(any(), eq(waId), botaoDoCardapio());
     }
 
     @Test void foraDaJanelaDe24hNaoDeixaResponderEFalhaFicaRegistrada() throws Exception {

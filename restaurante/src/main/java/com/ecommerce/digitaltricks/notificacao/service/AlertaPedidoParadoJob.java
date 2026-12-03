@@ -19,10 +19,13 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Avisa a equipe quando um pedido fica parado em "Recebido" sem ser aceito.
+ * Avisa a equipe quando um pedido fica parado: em "Recebido" sem ser aceito, tempo demais em
+ * preparo ou tempo demais em rota de entrega.
+ * <p>Aceite:
  * Conta a partir da entrada em "Recebido" (um PIX pago com atraso não dispara na hora) e, para
  * pedidos agendados, a partir de quando aparecem para a equipe (30 min antes do horário).
- * Cada pedido gera um aviso só; o limite é configurado pelo restaurante (0 desliga).
+ * Preparo e entrega contam da entrada em "Em preparo" / "Saiu para entrega".
+ * Cada pedido gera um aviso só de cada tipo; os limites são configurados pelo restaurante (0 desliga).
  */
 @Service
 public class AlertaPedidoParadoJob {
@@ -49,6 +52,38 @@ public class AlertaPedidoParadoJob {
     /** Devolve quantos avisos foram enviados (usado nos testes). */
     @Transactional
     public int verificar(Instant agora) {
+        return verificarAceite(agora)
+                + verificarEtapa(agora, StatusPedido.EM_PREPARO, pedidos.candidatosAlertaPreparo(StatusPedido.EM_PREPARO, desde(agora)),
+                    id -> preferencias.obter(id).getMinutosAlertaPreparo(), Pedido::setAlertaPreparoEm, "ATRASO_PREPARO")
+                + verificarEtapa(agora, StatusPedido.SAIU_PARA_ENTREGA, pedidos.candidatosAlertaEntrega(StatusPedido.SAIU_PARA_ENTREGA, desde(agora)),
+                    id -> preferencias.obter(id).getMinutosAlertaEntrega(), Pedido::setAlertaEntregaEm, "ATRASO_ENTREGA");
+    }
+
+    private static LocalDateTime desde(Instant agora) { return LocalDateTime.ofInstant(agora.minus(JANELA), ZoneId.systemDefault()); }
+
+    /** Preparo ou entrega: conta da entrada no status (sem registro, da hora do pedido). */
+    private int verificarEtapa(Instant agora, StatusPedido status, List<Pedido> candidatos, java.util.function.Function<Long, Integer> limite,
+                               java.util.function.BiConsumer<Pedido, Instant> marcar, String tipo) {
+        if (candidatos.isEmpty()) return 0;
+        ZoneId zona = ZoneId.systemDefault();
+        Map<Long, LocalDateTime> entradas = logs.entradasEmPreparo(candidatos.stream().map(Pedido::getId).toList(), status)
+                .stream().collect(Collectors.toMap(PedidoStatusLogRepository.EntradaPreparo::getPedidoId, PedidoStatusLogRepository.EntradaPreparo::getEntradaEm));
+        Map<Long, Integer> limitePorEmpresa = new HashMap<>();
+        int enviados = 0;
+        for (Pedido p : candidatos) {
+            int minutos = limitePorEmpresa.computeIfAbsent(p.getEmpresa().getId(), limite);
+            if (minutos <= 0) continue;
+            Instant desde = entradas.getOrDefault(p.getId(), p.getData()).atZone(zona).toInstant();
+            if (Duration.between(desde, agora).toMinutes() < minutos) continue;
+            marcar.accept(p, agora);
+            pedidos.save(p);
+            notificacoes.notificarAtualizacao(p, tipo);
+            enviados++;
+        }
+        return enviados;
+    }
+
+    private int verificarAceite(Instant agora) {
         ZoneId zona = ZoneId.systemDefault();
         List<Pedido> candidatos = pedidos.candidatosAlertaAceite(StatusPedido.RECEBIDO, LocalDateTime.ofInstant(agora.minus(JANELA), zona));
         if (candidatos.isEmpty()) return 0;

@@ -5,6 +5,7 @@ import NavBar from "./components/NavBar";
 import Footer from "./components/Footer";
 import { ToastContainer } from "react-toastify";
 import ScrollToTop from "./utils/ScrollToTop";
+import VinculoPedidosAutomatico from "./components/VinculoPedidosAutomatico";
 import Error404 from "./pages/Error404";
 import PrivacyNotice from "./components/PrivacyNotice";
 import LoadingScreen from "./components/LoadingScreen";
@@ -97,6 +98,7 @@ const App = () => {
 
       <ToastContainer />
       <ScrollToTop />
+      <VinculoPedidosAutomatico />
 
       {!hideNavbar && (
         <div>

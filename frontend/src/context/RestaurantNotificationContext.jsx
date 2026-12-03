@@ -1,9 +1,12 @@
 import { API_BASE_URL } from "../config/apiConfig.js";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { sincronizarPush, pushAtivoPara } from "../utils/pushPainel.js";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { apiFetch } from "./http.js";
 import { Client } from "@stomp/stompjs";
 import { toast } from "react-toastify";
+import { criarToastsPedidos } from "../utils/toastsPedidos.js";
 import SockJS from "sockjs-client/dist/sockjs";
-import { avisoDeAtendimento, avisoDeMesa, avisoDePedido, adicionarAoHistorico, carregarHistorico, carregarPreferencias, limparHistoricoCompartilhado, salvarHistorico, EVENTO_PREFERENCIAS } from "../utils/notificacoesPainel.js";
+import { avisoDeAtendimento, avisoDeMesa, avisoDePedido, adicionarAoHistorico, avisoDoServidor, avisosVisiveis, carregarHistorico, carregarPreferencias, limparHistoricoCompartilhado, salvarHistorico, EVENTO_PREFERENCIAS } from "../utils/notificacoesPainel.js";
 
 const RestaurantNotificationContext = createContext(null);
 
@@ -65,11 +68,15 @@ export function RestaurantNotificationProvider({ children, empresaId, usuarioId 
   const [preferencias, setPreferencias] = useState(() => carregarPreferencias(usuarioId));
 
   const clientRef = useRef(null);
+  const toastsPedidosRef = useRef(null);
+  if (!toastsPedidosRef.current) toastsPedidosRef.current = criarToastsPedidos(toast);
+  useEffect(() => () => toastsPedidosRef.current.limpar(), [empresaId, usuarioId, alertarNovosPedidos]);
   const vistosRef = useRef(new Set());
   const preferenciasRef = useRef(preferencias);
   preferenciasRef.current = preferencias;
 
-  // Histórico por restaurante, guardado neste navegador (sobrevive a recarregar a página).
+  // O histórico fica no servidor, por usuário (igual em qualquer computador). Este navegador guarda
+  // uma cópia só para a lista abrir na hora; a do servidor substitui a cópia a cada sincronização.
   // Troca de usuário ou de restaurante: carrega o histórico e as preferências de quem entrou.
   useEffect(() => {
     if (empresaId) limparHistoricoCompartilhado(empresaId);
@@ -84,20 +91,55 @@ export function RestaurantNotificationProvider({ children, empresaId, usuarioId 
     return () => window.removeEventListener(EVENTO_PREFERENCIAS, aoMudar);
   }, [usuarioId]);
 
+  const urlSino = empresaId ? `${API_BASE_URL}/empresas/${empresaId}/notificacoes/painel` : null;
+  useEffect(()=>{
+    if(usuarioId!=null && empresaId) sincronizarPush(usuarioId,empresaId,carregarPreferencias(usuarioId)).catch(()=>{});
+  },[usuarioId,empresaId]);
+  const chamarSino = useCallback((caminho = "", opcoes = {}) => {
+    const token = localStorage.getItem("token");
+    if (!urlSino || !token || usuarioId == null) return Promise.resolve(null);
+    return apiFetch(`${urlSino}${caminho}`, { ...opcoes, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } })
+      .then(r => (r.ok && r.status !== 204 ? r.json() : null)).catch(() => null);
+  }, [urlSino, usuarioId]);
+  const aplicarDoServidor = useCallback(dados => {
+    if (dados && Array.isArray(dados.avisos)) setNotificacoes(dados.avisos.map(avisoDoServidor));
+  }, []);
+  const sincronizar = useCallback(() => chamarSino().then(aplicarDoServidor), [chamarSino, aplicarDoServidor]);
+  const sincronizarDepois = useRef(null);
+  const agendarSincronizacao = () => {
+    clearTimeout(sincronizarDepois.current);
+    sincronizarDepois.current = setTimeout(sincronizar, 1500);
+  };
+  // Busca ao entrar, ao voltar para a aba e a cada minuto (o que foi lido em outro computador some daqui).
+  useEffect(() => {
+    if (!urlSino || usuarioId == null) return;
+    sincronizar();
+    const aoVoltar = () => { if (!document.hidden) sincronizar(); };
+    document.addEventListener("visibilitychange", aoVoltar);
+    const timer = setInterval(aoVoltar, 60000);
+    return () => { document.removeEventListener("visibilitychange", aoVoltar); clearInterval(timer); clearTimeout(sincronizarDepois.current); };
+  }, [urlSino, usuarioId, sincronizar]);
+
   /** Registra o aviso e alerta a equipe conforme as preferências deste aparelho. */
   const avisar = (aviso, { toastTipo = "info", fixo = false } = {}) => {
     const prefs = preferenciasRef.current;
     if (!aviso || prefs[aviso.categoria] === false) return;
     // Sessão encerrada (saiu ou expirou): nenhum som nem aviso, mesmo que um evento atrasado chegue.
     if (!localStorage.getItem("token")) return;
-    if (vistosRef.current.has(aviso.id)) return;
-    vistosRef.current.add(aviso.id);
+    // O mesmo evento pode chegar duas vezes (reconexão); mensagens novas de uma conversa têm outra marca.
+    const vista = `${aviso.id}|${aviso.marca || ""}`;
+    if (vistosRef.current.has(vista)) return;
+    vistosRef.current.add(vista);
     setNotificacoes(prev => adicionarAoHistorico(prev, aviso));
+    agendarSincronizacao(); // confirma com o servidor, que já gravou o aviso para cada pessoa
     if (!alertarNovosPedidos) return;
     if (prefs.som) playNotificationSound();
     // O título já diz o essencial (pedido, mesa, cliente); pagamento precisa da instrução completa.
-    toast[toastTipo](aviso.categoria === "pagamentos" ? aviso.mensagem : aviso.titulo, { autoClose: fixo ? false : 8000 });
-    if (prefs.navegador) avisoDoNavegador(aviso);
+    if (!toastsPedidosRef.current.adicionar(aviso)) {
+      toast[toastTipo](aviso.categoria === "pagamentos" ? aviso.mensagem : aviso.titulo, { autoClose: fixo ? false : 8000 });
+    }
+    // Push e Notification da aba não devem gerar dois avisos de sistema para o mesmo evento.
+    if (prefs.navegador && !pushAtivoPara(usuarioId,empresaId)) avisoDoNavegador(aviso);
   };
   const avisarRef = useRef(avisar);
   avisarRef.current = avisar;
@@ -163,6 +205,7 @@ export function RestaurantNotificationProvider({ children, empresaId, usuarioId 
             const body = JSON.parse(message.body);
             if (Number(body.empresaId) !== Number(empresaId)) return;
             setUltimoPedido(body);
+            toastsPedidosRef.current.atualizarPedido(body.pedidoId, body.status);
             const aviso = avisoDePedido(body);
             if (aviso) avisarRef.current(aviso, { toastTipo: aviso.fixo || aviso.alerta ? "warning" : "info", fixo: aviso.fixo });
           } catch (error) {
@@ -201,25 +244,30 @@ export function RestaurantNotificationProvider({ children, empresaId, usuarioId 
 
   const marcarTodasComoLidas = () => {
     setNotificacoes((prev) => prev.map((n) => ({ ...n, lida: true })));
+    chamarSino("/lidas", { method: "POST", body: JSON.stringify({ chaves: [] }) }).then(aplicarDoServidor);
   };
 
   const marcarComoLida = (id) => {
     setNotificacoes((prev) => prev.map((n) => (n.id === id ? { ...n, lida: true } : n)));
+    chamarSino("/lidas", { method: "POST", body: JSON.stringify({ chaves: [id] }) }).then(aplicarDoServidor);
   };
 
   const limparNotificacoes = () => {
     setNotificacoes([]);
+    chamarSino("", { method: "DELETE" });
   };
 
+  // Categorias desligadas nas preferências não aparecem no sino nem contam como não lidas.
+  const visiveis = useMemo(() => avisosVisiveis(notificacoes, preferencias), [notificacoes, preferencias]);
   const quantidadeNaoLidas = useMemo(
-    () => notificacoes.filter((n) => !n.lida).length,
-    [notificacoes]
+    () => visiveis.filter((n) => !n.lida).length,
+    [visiveis]
   );
 
   const value = useMemo(
     () => ({
       conectado,
-      notificacoes,
+      notificacoes: visiveis,
       ultimoPedido,
       quantidadeNaoLidas,
       marcarTodasComoLidas,
@@ -227,7 +275,7 @@ export function RestaurantNotificationProvider({ children, empresaId, usuarioId 
       limparNotificacoes,
       preferencias,
     }),
-    [conectado, notificacoes, ultimoPedido, quantidadeNaoLidas, preferencias]
+    [conectado, visiveis, ultimoPedido, quantidadeNaoLidas, preferencias, chamarSino, aplicarDoServidor] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (

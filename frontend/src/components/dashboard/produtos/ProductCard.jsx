@@ -18,6 +18,7 @@ import {
 import { useNotification } from "../../../context/NotificationContext";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import EditProductModal from "./EditProductModal";
+import { estoqueBaixo, rotuloEstoque } from "../../../utils/estoqueProduto.js";
 
 /* ---------------------------
    Theme helpers
@@ -773,6 +774,9 @@ const ProductCard = ({ produto, onChange, onProdutoAtualizado }) => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge tone={!produto?.ativo ? "danger" : estoqueTone} isDark={isDark}>{!produto?.ativo ? "Inativo" : estoqueTotal > 0 ? `${estoqueTotal} em estoque` : "Esgotado"}</Badge>
+          {rotuloEstoque(produto) && (estoqueBaixo(produto)
+            ? <Badge tone="warn" isDark={isDark}>{rotuloEstoque(produto)}</Badge>
+            : <span className="dw-tag" title="Cada pedido baixa o estoque">{rotuloEstoque(produto)}</span>)}
           {temVariacoes && <span className="dw-tag">{produto.variacoes.length} variações</span>}
           {ofertaVigente && <span className="dw-tag">Em oferta</span>}
           {nomeCats.map(cat => <span className="dw-tag" key={cat}>{cat}</span>)}

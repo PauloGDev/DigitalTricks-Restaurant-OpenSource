@@ -20,7 +20,14 @@ public class PreferenciaNotificacaoService {
 
     public record Dados(Boolean clienteWhatsapp, Boolean clienteEmail, Boolean avisarEmPreparo, Boolean avisarPronto,
                         Boolean avisarSaiuEntrega, Boolean avisarEntregue, Boolean avisarCancelado, String modeloStatusWhatsapp,
-                        Integer minutosAlertaAceite) {}
+                        Integer minutosAlertaAceite, Integer minutosAlertaPreparo, Integer minutosAlertaEntrega) {
+        public Dados(Boolean clienteWhatsapp, Boolean clienteEmail, Boolean avisarEmPreparo, Boolean avisarPronto,
+                     Boolean avisarSaiuEntrega, Boolean avisarEntregue, Boolean avisarCancelado, String modeloStatusWhatsapp,
+                     Integer minutosAlertaAceite) {
+            this(clienteWhatsapp, clienteEmail, avisarEmPreparo, avisarPronto, avisarSaiuEntrega, avisarEntregue, avisarCancelado,
+                    modeloStatusWhatsapp, minutosAlertaAceite, null, null);
+        }
+    }
 
     private final PreferenciaNotificacaoRepository repositorio;
     private final WhatsAppConexaoService whatsapp;
@@ -57,6 +64,16 @@ public class PreferenciaNotificacaoService {
                 throw new IllegalArgumentException("O aviso de pedido parado aceita de 0 (desligado) a 240 minutos.");
             p.setMinutosAlertaAceite(d.minutosAlertaAceite());
         }
+        if (d.minutosAlertaPreparo() != null) {
+            if (d.minutosAlertaPreparo() < 0 || d.minutosAlertaPreparo() > 600)
+                throw new IllegalArgumentException("O aviso de atraso no preparo aceita de 0 (desligado) a 600 minutos.");
+            p.setMinutosAlertaPreparo(d.minutosAlertaPreparo());
+        }
+        if (d.minutosAlertaEntrega() != null) {
+            if (d.minutosAlertaEntrega() < 0 || d.minutosAlertaEntrega() > 600)
+                throw new IllegalArgumentException("O aviso de atraso na entrega aceita de 0 (desligado) a 600 minutos.");
+            p.setMinutosAlertaEntrega(d.minutosAlertaEntrega());
+        }
         p.setAtualizadoEm(Instant.now());
         repositorio.save(p);
         return paraTela(p);
@@ -78,6 +95,8 @@ public class PreferenciaNotificacaoService {
         m.put("modeloStatusWhatsapp", p.getModeloStatusWhatsapp() == null ? "" : p.getModeloStatusWhatsapp());
         m.put("textoModeloStatus", TEXTO_MODELO_STATUS);
         m.put("minutosAlertaAceite", p.getMinutosAlertaAceite());
+        m.put("minutosAlertaPreparo", p.getMinutosAlertaPreparo());
+        m.put("minutosAlertaEntrega", p.getMinutosAlertaEntrega());
         m.put("whatsappConectado", numero != null);
         m.put("atualizadoEm", p.getAtualizadoEm());
         return m;

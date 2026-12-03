@@ -74,6 +74,13 @@ public class Pedido {
     private java.time.Instant alertaAceiteEm = null;
     public java.time.Instant getAlertaAceiteEm() { return alertaAceiteEm; }
     public void setAlertaAceiteEm(java.time.Instant value) { alertaAceiteEm=value; }
+    /** Quando a equipe foi avisada de atraso no preparo / na entrega (um aviso de cada por pedido). */
+    private java.time.Instant alertaPreparoEm = null;
+    private java.time.Instant alertaEntregaEm = null;
+    public java.time.Instant getAlertaPreparoEm() { return alertaPreparoEm; }
+    public void setAlertaPreparoEm(java.time.Instant value) { alertaPreparoEm=value; }
+    public java.time.Instant getAlertaEntregaEm() { return alertaEntregaEm; }
+    public void setAlertaEntregaEm(java.time.Instant value) { alertaEntregaEm=value; }
 
     private Integer pontosCreditados = 0;
     public Integer getPontosCreditados() { return pontosCreditados; }
@@ -181,6 +188,9 @@ public class Pedido {
     private String cupomCodigo;
 
     private Integer numeroMesa;
+
+    /** Quando o pedido foi transferido para a mesa atual (conta na comanda dessa mesa a partir daí). */
+    private LocalDateTime mesaTransferidaEm;
 
     @Column(precision = 12, scale = 2)
     private BigDecimal subtotal;
@@ -467,6 +477,9 @@ public class Pedido {
     public void setNumeroMesa(Integer numeroMesa) {
         this.numeroMesa = numeroMesa;
     }
+
+    public LocalDateTime getMesaTransferidaEm() { return mesaTransferidaEm; }
+    public void setMesaTransferidaEm(LocalDateTime mesaTransferidaEm) { this.mesaTransferidaEm = mesaTransferidaEm; }
 
     public Boolean getFidelidadeProcessada() {
         return fidelidadeProcessada;

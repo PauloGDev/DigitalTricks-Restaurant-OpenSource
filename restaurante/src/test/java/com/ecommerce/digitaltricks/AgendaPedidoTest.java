@@ -19,6 +19,16 @@ class AgendaPedidoTest {
         assertThrows(IllegalArgumentException.class, () -> agenda.validar(e,agora.plusSeconds(60),agora));
         assertThrows(IllegalArgumentException.class, () -> agenda.validar(e,Instant.parse("2026-12-09T22:00:00Z"),agora)); // próxima quarta
     }
+    @Test void funcionamentoDizSeEstaAbertoEQuandoAbre() {
+        var e = loja("{\"quarta\":{\"aberto\":true,\"inicio\":\"18:00\",\"fim\":\"23:00\"},\"sexta\":{\"aberto\":true,\"inicio\":\"22:00\",\"fim\":\"02:00\"}}");
+        assertEquals(new AgendaPedidoService.Funcionamento(false, "hoje às 18:00"), agenda.funcionamento(e, Instant.parse("2026-12-02T15:00:00Z"))); // quarta 12:00
+        assertTrue(agenda.funcionamento(e, Instant.parse("2026-12-02T22:00:00Z")).aberto()); // quarta 19:00
+        assertEquals("sexta-feira às 22:00", agenda.funcionamento(e, Instant.parse("2026-12-03T02:30:00Z")).proximaAbertura()); // quarta 23:30 → sexta
+        assertTrue(agenda.funcionamento(e, Instant.parse("2026-12-05T04:30:00Z")).aberto()); // sábado 01:30, turno de sexta
+        assertEquals("amanhã às 22:00", agenda.funcionamento(e, Instant.parse("2026-12-03T15:00:00Z")).proximaAbertura()); // quinta 12:00
+        assertTrue(agenda.funcionamento(loja(null), Instant.now()).aberto()); // sem horário cadastrado não diz que está fechada
+    }
+
     @Test void turnoAtravessaMeiaNoiteSemAbrirDiaSeguinteInteiro() {
         var e = loja("{\"sexta\":{\"aberto\":true,\"inicio\":\"22:00\",\"fim\":\"02:00\"}}");
         Instant agora = Instant.parse("2026-12-05T02:00:00Z");

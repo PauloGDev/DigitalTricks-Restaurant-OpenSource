@@ -12,7 +12,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/public/restaurantes/{slug}/mesas/{numero}")
 public class MesaPublicaController {
-    public record PedidoConta(String formaPagamento) {}
+    public record PedidoConta(String formaPagamento, Integer pessoas) {}
 
     private final MesaService mesas;
 
@@ -26,6 +26,6 @@ public class MesaPublicaController {
 
     @PostMapping("/pedir-conta")
     public Map<String, Object> pedirConta(@PathVariable String slug, @PathVariable int numero, @RequestBody(required = false) PedidoConta corpo) {
-        return mesas.pedirConta(slug, numero, corpo == null ? null : corpo.formaPagamento());
+        return mesas.pedirConta(slug, numero, corpo == null ? null : corpo.formaPagamento(), corpo == null ? null : corpo.pessoas());
     }
 }

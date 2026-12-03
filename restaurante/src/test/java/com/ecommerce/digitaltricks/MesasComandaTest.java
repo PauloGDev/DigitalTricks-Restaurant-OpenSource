@@ -99,8 +99,11 @@ class MesasComandaTest {
 
         mvc.perform(post(publico + "/2/pedir-conta").contentType(MediaType.APPLICATION_JSON).content("{\"formaPagamento\":\"bitcoin\"}"))
             .andExpect(status().isBadRequest());
-        mvc.perform(post(publico + "/2/pedir-conta").contentType(MediaType.APPLICATION_JSON).content("{\"formaPagamento\":\"cartao\"}"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("CONTA")).andExpect(jsonPath("$.formaPagamentoPedida").value("CARTAO"));
+        mvc.perform(post(publico + "/2/pedir-conta").contentType(MediaType.APPLICATION_JSON).content("{\"formaPagamento\":\"cartao\",\"pessoas\":3}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("CONTA")).andExpect(jsonPath("$.formaPagamentoPedida").value("CARTAO"))
+            .andExpect(jsonPath("$.dividirEm").value(3));
+        verify(messaging).convertAndSend(org.mockito.ArgumentMatchers.endsWith("/mesas"),
+            (Object) argThat((Object m) -> m instanceof Map<?, ?> mapa && "MESA_CONTA".equals(mapa.get("tipo")) && Integer.valueOf(3).equals(mapa.get("dividirEm"))));
 
         mvc.perform(get(base).header("Authorization", "Bearer " + atendente)).andExpect(status().isOk())
             .andExpect(jsonPath("$[?(@.numero == 2)].situacao").value("CONTA"))
@@ -137,6 +140,58 @@ class MesasComandaTest {
             .andExpect(jsonPath("$[?(@.numero == 7)].total").value(10.0));
         mvc.perform(post(base + "/7/fechar-conta").header("Authorization", "Bearer " + dono).contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void totalDaComandaNaoPerdePedidoPorPrecisaoDoHorario() throws Exception {
+        mvc.perform(post(base).header("Authorization", "Bearer " + dono).contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":2}"))
+            .andExpect(status().isOk());
+        // Banco em microssegundos, entidade gerenciada ainda em nanossegundos.
+        // Verifica arredondamento para baixo e para cima sem depender do relógio.
+        for (int mesa = 1; mesa <= 2; mesa++) {
+            Pedido p = pedido(mesa, TipoPagamento.PAY_ON_DELIVERY, StatusPagamento.PENDENTE, "40.00", "Ana");
+            p.setData(LocalDateTime.now().minusMinutes(1).withNano(mesa == 1 ? 123456100 : 123456900));
+            pedidos.saveAndFlush(p);
+            mvc.perform(get(publico + "/" + mesa + "/conta"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(40.0))
+                .andExpect(jsonPath("$.pedidos", hasSize(1)));
+        }
+    }
+
+    @Test void transferePedidosEntreMesas() throws Exception {
+        mvc.perform(post(base).header("Authorization", "Bearer " + dono).contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":5}"))
+            .andExpect(status().isOk());
+        // Mesa 5 teve conta fechada há pouco; o pedido da mesa 1 é mais antigo que esse fechamento.
+        var antigo = pedido(1, TipoPagamento.PAY_ON_DELIVERY, StatusPagamento.PENDENTE, "40.00", "Ana");
+        var outro = pedido(1, TipoPagamento.PAY_ON_DELIVERY, StatusPagamento.PENDENTE, "8.00", "Ana");
+        Thread.sleep(5);
+        pedido(5, TipoPagamento.PAY_ON_DELIVERY, StatusPagamento.PENDENTE, "99.00", "Bruno");
+        mvc.perform(post(base + "/5/fechar-conta").header("Authorization", "Bearer " + dono).contentType(MediaType.APPLICATION_JSON).content("{\"formaPagamento\":\"PIX\"}"))
+            .andExpect(status().isOk());
+
+        // Entregador não transfere; destino igual, inexistente ou pedido de outra mesa são recusados.
+        mvc.perform(post(base + "/1/transferir").header("Authorization", "Bearer " + entregador).contentType(MediaType.APPLICATION_JSON).content("{\"destino\":5}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(base + "/1/transferir").header("Authorization", "Bearer " + atendente).contentType(MediaType.APPLICATION_JSON).content("{\"destino\":1}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post(base + "/1/transferir").header("Authorization", "Bearer " + atendente).contentType(MediaType.APPLICATION_JSON).content("{\"destino\":42}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(post(base + "/1/transferir").header("Authorization", "Bearer " + atendente).contentType(MediaType.APPLICATION_JSON).content("{\"destino\":5,\"pedidoIds\":[999999]}"))
+            .andExpect(status().isBadRequest());
+
+        // Atendente passa um pedido: ele aparece na nova conta da mesa 5 (mesmo sendo anterior ao fechamento dela).
+        mvc.perform(post(base + "/1/transferir").header("Authorization", "Bearer " + atendente).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"destino\":5,\"pedidoIds\":[" + antigo.getId() + "]}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.numero").value(5)).andExpect(jsonPath("$.total").value(40.0))
+            .andExpect(jsonPath("$.pedidos", hasSize(1)));
+        mvc.perform(get(publico + "/1/conta")).andExpect(jsonPath("$.total").value(8.0)).andExpect(jsonPath("$.aberta").value(true));
+
+        // O restante vai junto e a mesa 1 fica livre.
+        mvc.perform(post(base + "/1/transferir").header("Authorization", "Bearer " + atendente).contentType(MediaType.APPLICATION_JSON).content("{\"destino\":5}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(48.0)).andExpect(jsonPath("$.pedidos", hasSize(2)));
+        mvc.perform(get(publico + "/1/conta")).andExpect(jsonPath("$.aberta").value(false)).andExpect(jsonPath("$.situacao").value("LIVRE"));
+        assertEquals(5, pedidos.findById(outro.getId()).orElseThrow().getNumeroMesa());
     }
 
     Pedido pedido(int mesa, TipoPagamento tipo, StatusPagamento pagamento, String valor, String nome) {

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ProductForm from "./produtos/ProductForm";
+import { estoqueBaixo } from "../../utils/estoqueProduto.js";
 import ProductList from "./produtos/ProductList";
 
 const STORAGE_KEY = "filtrosGerenciarProdutos";
@@ -229,6 +230,8 @@ const GerenciarProdutos = ({user}) => {
       lista = lista.filter((p) => getEstoqueTotal(p) > 0);
     } else if (filtroEstoque === "esgotado") {
       lista = lista.filter((p) => getEstoqueTotal(p) === 0);
+    } else if (filtroEstoque === "baixo") {
+      lista = lista.filter(estoqueBaixo);
     }
 
     if (variacaoSelecionada) {
@@ -366,7 +369,7 @@ const GerenciarProdutos = ({user}) => {
         <summary className="cursor-pointer text-sm font-semibold">Mais filtros e ordenação {filtrosLocaisAtivos && "· ativos"}</summary>
         <p className="dw-muted mt-3">Estoque, variação e ordenação são aplicados aos produtos desta página.</p>
         <div className="grid gap-3 mt-3 sm:grid-cols-3">
-          <select className="dw-select" aria-label="Filtrar estoque" value={filtroEstoque} onChange={e => setFiltroEstoque(e.target.value)}><option value="todos">Todos os estoques</option><option value="disponivel">Disponíveis</option><option value="esgotado">Esgotados</option></select>
+          <select className="dw-select" aria-label="Filtrar estoque" value={filtroEstoque} onChange={e => setFiltroEstoque(e.target.value)}><option value="todos">Todos os estoques</option><option value="disponivel">Disponíveis</option><option value="esgotado">Esgotados</option><option value="baixo">Estoque baixo</option></select>
           <select className="dw-select" aria-label="Filtrar variação" value={variacaoSelecionada} onChange={e => setVariacaoSelecionada(e.target.value)}><option value="">Todas as variações</option>{todasVariacoes.map(v => <option key={v}>{v}</option>)}</select>
           <select className="dw-select" aria-label="Ordenar produtos" value={ordenacao} onChange={e => setOrdenacao(e.target.value)}><option value="nome">Nome</option><option value="precoMenor">Menor preço</option><option value="precoMaior">Maior preço</option><option value="estoque">Maior estoque</option></select>
         </div>

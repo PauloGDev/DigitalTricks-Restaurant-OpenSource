@@ -40,6 +40,12 @@ public class PreferenciaNotificacao {
     /** Minutos sem aceite até avisar a equipe que o pedido está parado (0 desliga). */
     private Integer minutosAlertaAceite = 5;
 
+    /** Minutos em preparo até avisar a equipe do atraso (0 desliga). */
+    private Integer minutosAlertaPreparo = 30;
+
+    /** Minutos depois de sair para entrega até avisar a equipe do atraso (0 desliga). */
+    private Integer minutosAlertaEntrega = 45;
+
     private Instant atualizadoEm;
 
     public static PreferenciaNotificacao padrao(Long empresaId) {
@@ -69,6 +75,10 @@ public class PreferenciaNotificacao {
     public void setModeloStatusWhatsapp(String v) { modeloStatusWhatsapp = v; }
     public int getMinutosAlertaAceite() { return minutosAlertaAceite == null ? 5 : minutosAlertaAceite; }
     public void setMinutosAlertaAceite(Integer v) { minutosAlertaAceite = v; }
+    public int getMinutosAlertaPreparo() { return minutosAlertaPreparo == null ? 30 : minutosAlertaPreparo; }
+    public void setMinutosAlertaPreparo(Integer v) { minutosAlertaPreparo = v; }
+    public int getMinutosAlertaEntrega() { return minutosAlertaEntrega == null ? 45 : minutosAlertaEntrega; }
+    public void setMinutosAlertaEntrega(Integer v) { minutosAlertaEntrega = v; }
     public Instant getAtualizadoEm() { return atualizadoEm; }
     public void setAtualizadoEm(Instant v) { atualizadoEm = v; }
 }

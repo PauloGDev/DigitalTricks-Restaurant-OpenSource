@@ -38,6 +38,8 @@ public class ClienteEmpresaService {
 
     @Transactional
     public void processarFidelidadeSeElegivel(Pedido pedido) {
+        // Fidelidade é do plano Crescimento: fora dele, os pontos já ganhos ficam guardados, mas não somam novos.
+        if (pedido != null && pedido.getEmpresa() != null && !com.ecommerce.digitaltricks.plano.PlanoService.permite(pedido.getEmpresa(), com.ecommerce.digitaltricks.plano.Recurso.FIDELIDADE, java.time.Instant.now())) return;
         if (!isPedidoElegivelParaFidelidade(pedido)) {
             return;
         }

@@ -1,5 +1,161 @@
 # Plano de execução — Geste
 
+## PONTO DE RETOMADA — 03/12/2026 (noite) — Analytics finalizado e planos por unidade
+
+**Este bloco é o mais recente.** Nada foi publicado, commitado ou migrado em produção nesta etapa. Tudo roda só na demo local.
+
+### Planos (definição do dono em `PLANOS.md`)
+
+- Três planos por unidade: Essencial R$ 79,90, Gestão R$ 199,90 (recomendado), Crescimento R$ 299,90; anual = 12 pelo preço de 10. Teste de 14 dias do Crescimento sem cartão.
+- **Servidor:** pacote `plano/` (`Plano`, `Recurso`, `PlanoService`, `PlanoController` em `/api/empresas/{id}/plano`, `PlanoInterceptor`, `PlanoInsuficienteException` → 403 com `details.codigo=PLANO`). Campos novos em `empresas` (plano, ciclo, teste_ate, solicitação). Migração `restaurante/migrations/20261213_planos.sql` **não aplicada**.
+- **Bloqueios no servidor:** mesas (painel e rotas públicas da mesa, pedido com número de mesa), WhatsApp (atendimento, conexão e webhook do bot), fidelidade (painel e acúmulo de pontos), Analytics recortado por plano (Essencial: vendas, ticket, produtos e CSV de pedidos; Gestão: demais abas, metas, exportação completa e fila; Crescimento: clientes, marketing, unidades, visões salvas, previsões, sugestões, anomalias, alertas e agendas). Downgrade não apaga dados.
+- **Troca de plano:** só o dono. Sem cobrança integrada, a escolha fica registrada como solicitação; com `planos.troca-imediata=true` (perfil demo e testes) é aplicada na hora.
+- **Painel:** aba **Meu restaurante** substitui "Perfil do restaurante" (o perfil virou a primeira parte dela; `#perfil` continua funcionando) e ganhou "Plano e assinatura". Itens fora do plano aparecem com cadeado e levam à explicação. Analytics some do menu para quem não é dono/gerente.
+- **Home:** seção de planos reescrita (`frontend/src/components/home/PlanosPrecos.jsx`), com mensal/anual, matriz e condições. `components/home/PricingCard.jsx` ficou sem uso.
+- **Falta:** cobrança real (assinatura Mercado Pago, carência de 7 dias e bloqueio do cardápio), anual/proporcional, adicionais, franquia de armazenamento, limite de 1 número de WhatsApp, temas/cores, insumos e fichas técnicas, rastreio do entregador no mapa, CAC/ROAS. A Home já anuncia condições de cobrança que o sistema ainda não executa. As listas de recursos do topo da Home não dizem em qual plano está cada recurso.
+
+### Analytics — o que foi concluído
+
+- Previsão de 7 dias com faixa provável (mesmo dia da semana, 8 semanas, mínimo de 4), anomalias (mediana ± 3 MAD), sugestões de produção (amanhã) e de reposição (7 dias), metas em lista (indicador, valor, por dia ou recorte, canal; até 20), alertas configuráveis por tipo (limite, amostra mínima, silenciar até) com evidência, impacto, período e caminho de investigação.
+- Checagem agendada dos alertas (diária ou às segundas, no horário escolhido) com histórico (`analytics_alerta`) e aviso no sino só para quem configurou.
+- Fila de relatórios em segundo plano: estados PENDENTE/PROCESSANDO/PRONTO/ERRO, cálculo fora de transação, travados viram erro após 15 min, agendas diária/semanal/mensal (mês anterior inteiro), arquivo por 7 dias, aviso no sino do solicitante, download e cancelamento revalidando acesso.
+- Consulta guiada em linguagem natural (`analyticsPergunta.js`): responde só com números do recorte, diz o que falta quando não há fonte e abre o relatório de origem.
+- Operação dividida em Cozinha, Delivery e retirada, Salão e Equipe (Equipe mostra que não há registro por pessoa).
+- Migração `20261212_analytics.sql` ganhou `alertas_avaliados_em` e a tabela `analytics_alerta`; **não aplicada**.
+
+### Validação feita
+
+- Backend: suíte completa **182 testes, 0 falhas** (inclui `AnalyticsInteligenciaTest`, `AnalyticsRelatorioTest`, `PlanosTest`).
+- Frontend: `npm test` **87 aprovados**; `vite build` aprovado; lint sem erros nos arquivos novos/alterados (erros antigos de prop-types seguem em arquivos não tocados).
+- Demo local reconstruída (API 8082, frontend 5175). Conferido na demo: Meu restaurante > Plano e assinatura (teste de 14 dias, cards, troca); no Essencial, Mesas com cadeado e Analytics recortado; de volta ao Crescimento, painéis de alertas/metas/previsão/anomalias, consulta guiada ("produto mais vendido" com fonte e link), fila de relatórios (Na fila → Pronto → XLSX válido baixado) e seção de planos da Home (mensal/anual).
+- **Não feito:** migrações em PostgreSQL isolado, abrir os arquivos exportados no Excel/leitor de PDF, teste visual completo em mobile/claro/escuro.
+
+### Solicitações anteriores — situação
+
+1. Cores, temas, layouts e prévia: pendente (plano Gestão).
+2. Raio de entrega: não investigado.
+3. Taxa mínima e km para frete grátis: pendente.
+4. Cardápio sem mostrar quantidade disponível: feito.
+5. Carrinho lateral mais leve: pendente.
+6. Página de acompanhamento com animações: pendente.
+7. Vínculo automático dos pedidos à conta: feito.
+8. Voltar ao cardápio: servidor já devolve `empresaSlug`; falta `PedidosLocal.jsx` usar.
+9. Estoque básico por unidade: feito.
+10. Estoque avançado (insumos, ficha técnica): pendente.
+11. Custos e margem: pendente (depende do item 10).
+12. Inventário final de funcionalidades: ao terminar tudo.
+
+### Ambientes e decisões preservados
+
+- Repositório: `H:/Arquivos_Tricks/Servicos/Digital Tricks - Restaurantes`; muitas alterações não commitadas. Não limpar/reverter.
+- Demo: frontend `http://localhost:5175/dashboard`, API `http://localhost:8082` (perfil demo, H2, push desligado, troca de plano imediata). Credenciais fictícias só da demo: `admin.sabor.da.praca` / `123456`.
+- Produção conhecida: frontend `seguranca-20261203`, backend `push-20261203`. Acesso à VPS fica fora do repositório (o repositório é público).
+- Backups/monitoramento para a etapa final; sem restaurante real ou contas de integração, seguir com testes locais. Privacidade: `contato@digitaltricks.com.br`.
+
+## Revisão técnica e visual concluída nesta rodada — 03/12/2026, 16h48 (Fortaleza)
+
+Este é o estado atual; registros abaixo preservam o histórico.
+
+- [x] **Sessão:** respostas de refresh/401 iniciadas antes de logout ou troca de conta são descartadas, inclusive quando outra aba altera a sessão. Uma renovação antiga não sobrescreve o login novo nem limpa a renovação nova. Cinco testes frontend cobrem as corridas e o fluxo normal. O logout revoga a família de refresh no servidor; isso não representa uma lista de revogação imediata de todo JWT de acesso já emitido.
+- [x] **Permissões revisadas:** testes confirmam bloqueio de equipe inativa com JWT ainda válido, vínculo revogado, redução do papel da empresa mesmo com ROLE_ADMIN antigo e rejeição de Origin externo em refresh/logout. Mantido o controle de acesso existente do servidor.
+- [x] **HSTS publicado:** HTTPS por 30 dias no domínio e www, sem includeSubDomains/preload. Conferido em páginas, API e resposta 404 de asset; Nginx validado e recarregado com backup/reversão preparados.
+- [x] **Contato de privacidade:** `contato@digitaltricks.com.br`, informado pelo usuário, incluído em `/politica-de-privacidade` para acesso, correção e exclusão de dados. Não atribuído nome de encarregado nem declarada conclusão de toda adequação à LGPD.
+- [x] **Erros encontrados no lint:** corrigidos setter inexistente na troca de aba do perfil do cliente, import ausente do modal de produto em ofertas e retorno inseguro no finally do histórico. Histórico usa a lista ordenada; removido log que imprimia dados do pedido. Cache `.vite` e cobertura excluídos da análise.
+- [x] **Push na demo:** consulta a disponibilidade antes da ativação; não pede permissão se o servidor não oferece push. Conferidos aviso de indisponibilidade e interruptor desabilitado no navegador; permissão real não solicitada.
+- [x] **Validação final:** 159 testes backend e 74 frontend aprovados; build de produção concluído. Logs em `.publicar/seguranca-backend-final.log`, `.publicar/seguranca-frontend-20261203.log` e `.publicar/seguranca-20261203/build.log`.
+- [x] **Publicação:** frontend `seguranca-20261203` ativo, contato e correções incluídos; HTML/worker/manifesto e cinco chunks JS públicos conferidos; login/API HTTP 200. Backend e banco não alterados. Detalhes em `DEPLOY-VPS.md`.
+
+### Revisão visual que estava bloqueada — realizada em navegador isolado
+
+Usado Playwright com Brave headless em perfil separado, somente na demo local. Não acessou abas pessoais. Evidências no workspace deste chat: `work/browser-qa/evidencias/` (caminho absoluto em `UX-REDESIGN-NOTAS.md`).
+
+- [x] QR Code universal e mesas em desktop e 375 px, temas claro/escuro, sem overflow horizontal; PNG baixado de 480 × 480; folha de duas mesas gerada e exportada para PDF. Impressora física/leitura pela câmera não testadas.
+- [x] Avisos sintéticos renderizados pelo React Toastify real: três pedidos na mesma situação exibem um resumo; mudança de situação desfaz o grupo. Não é homologação de push externo.
+- [x] Comanda local com Água Mineral: divisão mostrada corretamente, transferência da mesa 1 para a 2 e pedido confirmado na mesa de destino. Dados apenas fictícios na demo.
+- [x] Modais de confirmação de etapa, cancelamento, atribuição de entregador e saída para entrega conferidos no desktop/mobile. Confirmação de etapa executada na demo; cancelamento sem motivo e saída sem entregador ativo bloqueados. A demo não tem entregador ativo; saída real permanece coberta pelos testes de backend, não por uma entrega realizada.
+- [x] Formulário e controles de estoque conferidos visualmente no desktop/mobile; regras de baixa/devolução cobertas pela suíte. Nenhuma quantidade de produção alterada.
+
+### O que continua pendente
+
+- **Lint completo:** dívida antiga de contratos PropTypes (mais de mil apontamentos), variáveis/imports sem uso e dependências de hooks. A auditoria de código-fonte está em `.publicar/lint-fonte-20261203.json`; não declarar lint limpo. Sem desativação global de regras para esconder os problemas.
+- **Operação externa:** primeiro restaurante, contas/credenciais e homologação de Mercado Pago, WhatsApp/Meta, SMTP, fotos/geocodificação, push real com aba fechada e testes em Android/iOS; painel autenticado na produção.
+- **Privacidade operacional:** definir e exercitar o processo de atendimento às solicitações de dados; o canal foi publicado, mas não foi enviado e-mail nem testada sua caixa postal. Documentação anterior não contém inventário completo de conformidade.
+- **Decisões adiadas:** planos/cobrança sem regras definidas; backup externo e monitoramento para a etapa final. Demo e servidores locais mantidos disponíveis.
+
+## QR Code e avisos agrupados publicados — 03/12/2026, 16h33 (Fortaleza)
+
+Este registro substitui o estado de implementação/publicação da pausa abaixo; os detalhes da solicitação foram preservados como histórico.
+
+- [x] **QR Code:** prévia em PNG responsivo substitui o canvas cujo tamanho era alterado pela biblioteca; novos cards, instruções, links e ações, grade de mesas e formulários adaptáveis ao celular. Mantidos download, cópia do link e folha de impressão. Conferência visual do cardápio universal no desktop escuro realizada na rodada anterior.
+- [x] **Avisos temporários de pedidos:** acima de dois pedidos distintos na mesma situação, um resumo (“3 pedidos atrasados no preparo”, por exemplo). Um ou dois permanecem individuais; eventos repetidos não aumentam a contagem; mudança de etapa remove o aviso antigo; fechar o grupo remove seus avisos temporários; histórico individual preservado. Pagamentos continuam com instruções próprias.
+- [x] **Correção na revisão:** IDs novos quando avisos individuais reaparecem após o grupo diminuir, evitando colisão com a animação de saída. Updates sem o atraso padrão de 100 ms, para não reaparecerem depois de mudança de etapa/limpeza da sessão.
+- [x] **Validação:** 68 testes frontend aprovados, incluindo oito cenários de agrupamento; build de produção concluído com a API pública. Não houve alteração de backend ou banco nesta publicação, nem reexecução da suíte backend.
+- [x] **VPS:** release `qrcode-avisos-20261203` ativa. HTML, worker e manifesto comparados na ativação; seis arquivos JS/CSS públicos conferidos por SHA-256; login e API HTTP 200. Backend/Nginx ativos, zero reinícios automáticos do backend. Procedimento e hashes em `DEPLOY-VPS.md`.
+- [ ] **Homologação visual ainda pendente:** QR Code no mobile/tema claro, download e impressão efetivos no navegador, avisos agrupados em interação real; fluxos de transferência/divisão, estoque e modais de pedidos/entrega. Nesta rodada, o navegador integrado estava inacessível e a captura nativa retornou outra aplicação, sem permitir interação confiável. Testes de código e HTTP não substituem essa homologação.
+- **Demo mantida:** frontend `http://localhost:5175/dashboard#qrcode` e backend na porta 8082 responderam HTTP 200; abertura da aba solicitada no painel do Codex. Processos não encerrados.
+- **Decisões mantidas:** integrações reais e primeiro restaurante aguardam dados/contas; cobrança/planos adiados; backup e monitoramento para a etapa final. Não houve pagamento, mensagem nem push real nesta rodada.
+
+## Histórico do ponto de retomada — 03/12/2026 (pausa solicitada)
+
+O usuário pediu para anotar os ajustes abaixo e o trabalho em andamento para continuar depois. **Os dois ajustes novos ainda não foram implementados nem publicados.** Este registro prevalece sobre conclusões históricas de revisão visual abaixo.
+
+### Notificações dos pedidos — novo pedido
+
+- [ ] Quando houver **mais de 2 notificações da mesma situação de pedido**, apresentar apenas **1 notificação resumida**: **“X pedidos [em situação X]”**. Exemplo: “3 pedidos em preparo”. Agrupar por situação; não juntar situações diferentes. Com 1 ou 2, o pedido não exige agrupamento.
+- [ ] Aplicar à exibição simultânea dos avisos do painel, evitando a pilha de notificações individuais. Preservar os registros individuais no histórico; o pedido é de resumo da apresentação, não de exclusão dos avisos.
+- Pontos de entrada: `frontend/src/context/RestaurantNotificationContext.jsx`, `frontend/src/utils/notificacoesPainel.js` e `frontend/src/components/dashboard/DashboardNotifications.jsx`. Conferir contagem por pedidos distintos, atualização do grupo e comportamento ao mudar de situação, para não contar avisos repetidos do mesmo pedido.
+
+### QR Code do cardápio — novo pedido
+
+- [ ] **Refatorar o design da aba QR Code cardápio**, que o usuário informou estar quebrado. Conferir desktop e mobile, temas claro/escuro, largura dos blocos, ações e prévia/impressão.
+- Pontos de entrada: `frontend/src/components/dashboard/GerenciarQRCode.jsx`, `frontend/src/utils/folhaQRCodes.js` e estilos compartilhados do dashboard. A causa visual ainda não foi diagnosticada; não considerar concluído pelo registro histórico de padronização.
+
+### Trabalho que estava em andamento
+
+- A tarefa era concluir a revisão local dos fluxos e **deixar a demo aberta**. Frontend e backend foram iniciados; ambos responderam HTTP 200 na conferência desta pausa. A demo está aberta no painel do Codex em `http://localhost:5175/dashboard/login`; também foi observado o dashboard autenticado no Brave.
+- Nesta rodada de revisão, antes deste registro, **não houve alteração no código da aplicação nem nova publicação na VPS**. As alterações já presentes no diretório de trabalho devem ser preservadas; há diversos arquivos modificados e novos ainda sem commit.
+- A revisão visual não terminou: o navegador integrado estava inacessível à automação; o controle nativo retornou imagem de outra janela e detectou interação manual. Não executar cliques sobre essas imagens nem declarar os fluxos visualmente aprovados.
+- Continuam pendentes: transferência/divisão de mesas, folha de QR Codes, estoque e modais de confirmação/cancelamento/seleção de entregador/saída para entrega, em desktop e mobile.
+- Na leitura do código, ficou uma **hipótese a verificar**, ainda sem correção: `NotificacoesConfig.jsx`/`pushPainel.js` podem pedir permissão do navegador antes de verificar se o servidor disponibiliza push. Na demo, push está desligado; avaliar informar essa indisponibilidade antes de pedir permissão, preservando a exigência de gesto do usuário dos navegadores.
+- Última validação concluída anteriormente: **155 testes backend e 60 frontend**, builds aprovados; push publicado na VPS. Recebimento real com aba fechada/dispositivo continua sem homologação. Não houve nova execução das suítes nesta pausa.
+- Ordem sugerida para retomar: corrigir o QR Code e agrupar as notificações; revisar visualmente essas alterações e os fluxos restantes; executar os testes/builds pertinentes; conferir a publicação conforme a autorização já dada.
+
+### Demo e limites preservados
+
+- Frontend: `http://localhost:5175`; backend: `http://localhost:8082`; perfil `demo`, H2 em memória, push desativado. Credenciais fictícias da demo: `admin.sabor.da.praca` / `123456`.
+- Processos mantidos nas sessões de execução **5336 (frontend)** e **68413 (backend)**. Esses identificadores são desta sessão; verificar as portas antes de reiniciar. Os dados simulados são reiniciados quando o backend encerra.
+- Se necessário reiniciar: em `restaurante`, executar `java -jar target/restaurante-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo --server.address=127.0.0.1 --server.port=8082 --cors.allowed-origins=http://localhost:5175 --app.frontend-url=http://localhost:5175 --push.enabled=false`; em `frontend`, definir `$env:VITE_API_URL='http://localhost:8082/api'` e executar `npm run dev -- --host 127.0.0.1 --port 5175 --strictPort`.
+- Planos/cobrança continuam adiados; backup/monitoramento ficam para a etapa final. Continuar com testes locais enquanto não houver restaurante e contas de integração reais. Não enviar pagamentos, mensagens ou notificações reais como parte da demo.
+- Produção: `ssh a VPS (endereço fora do repositório)`, site `https://www.digitaltricks.com.br`; última publicação documentada: backend `push-20261203`, frontend `push-20261203-ajuste`. Evidências e procedimento em `DEPLOY-VPS.md`; esta pausa não conferiu novamente a VPS.
+
+## Decisões de continuidade — 03/12/2026
+
+- **Planos e cobrança adiados pelo dono:** regras e funcionalidades de cada plano ainda serão definidas. Não ativar cobrança ou limites arbitrários.
+- **Backup e monitoramento como pendência final:** retomar somente depois das demais funcionalidades, conforme solicitado. O backup diário atual permanece na própria VPS; isso não equivale a uma cópia externa.
+- **Sem restaurante real ou contas de integração por enquanto:** continuar usando testes locais. Não cadastrar dados fictícios na produção nem enviar pagamentos/mensagens reais.
+- **Push publicado às 16h15 (Fortaleza):** opt-in em Perfil → Notificações → "Avisar com o painel fechado", por aparelho, categoria, usuário e restaurante; cancelamento ao sair; fila com retentativa e expiração; aviso genérico sem nomes/dados de pedidos. Evita duplicação com o aviso de sistema da aba. **155 testes backend e 60 frontend aprovados**, builds e endpoints HTTPS conferidos. Migração `20261211_push_painel.sql` validada duas vezes em PostgreSQL isolado antes da produção. Chaves VAPID geradas na VPS e preservadas no arquivo de segredos (modo 600); nenhuma inscrição criada e nenhum push real enviado.
+- **Homologação ainda pendente:** revisão visual completa dos novos fluxos e teste de push em navegador/dispositivo com a aba fechada e permissão concedida. O acesso ao navegador integrado permanece indisponível neste chat; testes de código e API não substituem essa conferência.
+
+## Publicação verificada — 03/12/2026, 15h54 (Fortaleza)
+
+- **Pacote publicado:** `pacote-20261203-final`, frontend e backend, com as cinco migrações `20261206` a `20261210`. Site e API HTTPS respondem; serviços ativos; 14 colunas novas, tabela de avisos e permissões da aplicação conferidas. Backup anterior à ativação preservado e íntegro. Detalhes e hashes em [DEPLOY-VPS.md](DEPLOY-VPS.md).
+- **Falha das comandas corrigida:** normalização dos horários para a precisão de microssegundos do banco. O teste novo reproduziu o total zero antes da correção; depois, a suíte completa passou: **147 testes backend e 54 frontend**, sem falhas, além dos builds de produção.
+- **Migrações:** backup restaurado no PostgreSQL isolado `geste_validacao_pacote_20261203`; cinco migrações aplicadas duas vezes sem erro. Na produção, executadas como papel `geste`, que é dono da tabela e sequência novas.
+- **Fluxos locais conferidos pela API:** pedido presencial, comanda de R$ 6,50, transferência entre mesas preservando o saldo, pedido de divisão em três pessoas, fechamento da conta e leitura de aviso persistida após novo login. Sem pagamento ou mensagem real.
+- **Revisão visual parcial:** login, painel, cadastro de mesas e formulário do pedido presencial abertos na demo. O acesso ao navegador ficou indisponível durante a continuação; a confirmação visual completa de transferência, divisão, impressão e estoque continua pendente. Não confundir os testes de API com homologação visual.
+- **Ainda falta para operação real:** cadastrar o primeiro restaurante (produção continua com zero), configurar e homologar integrações externas, revisar o painel logado em produção. Push com painel fechado, cobrança/limites dos planos, backup externo e monitoramento continuam no backlog.
+
+## Histórico da conferência — 03/12/2026, 13h (Fortaleza)
+
+Esta conferência distingue implementação local de publicação. Os itens históricos abaixo podem continuar marcados como pendentes mesmo quando já existe código local.
+
+- **Dashboard:** o redesenho das abas está consolidado no commit `4afe4c2`, seguido pelas melhorias até `06355bd`. Não é necessário reiniciar o redesenho do zero.
+- **Validação atual:** 54 testes de frontend aprovados e build de produção concluído. Suíte completa do backend: 146 testes, 145 passaram e 1 falhou (`MesasComandaTest.transferePedidosEntreMesas`, total esperado 40,00, recebido 0,00). A reexecução isolada desse teste passou; investigar a instabilidade antes de considerar a rodada validada. Logs da auditoria no diretório de trabalho deste chat (`auditoria-atual-backend.log` e `auditoria-transferencia.log`).
+- **Código local ainda não publicado:** divisão/transferência de mesas, impressão conjunta de QR Codes, histórico do sino no servidor, alertas de preparo/entrega, mídia/status do WhatsApp e controle de estoque têm alterações no diretório de trabalho. Não classificar como funcionalidades homologadas só porque há código.
+- **VPS:** Nginx e backend ativos; Home HTTP 200. Backend ativo desde 03/12 às 11:26:15 (Fortaleza). Banco consultado somente para leitura: zero restaurantes; tabela `aviso_painel` e novas colunas das migrações `20261206` a `20261210` ausentes. Aplicar o pacote e as migrações somente após resolver a validação, com backup.
+- **Próximos passos:** investigar a falha intermitente de transferência; homologar as cinco migrações em PostgreSQL isolado; concluir a revisão dos novos fluxos no navegador; publicar o pacote consistente; cadastrar/configurar o primeiro restaurante e homologar as integrações externas.
+- **Ainda dependem de implementação ou configuração:** push com painel fechado; cobrança e aplicação dos limites dos planos; backup externo e monitoramento; credenciais e homologação de Mercado Pago, WhatsApp/Meta, SMTP, upload de fotos e geocodificação. Não foram enviados pagamentos ou mensagens reais nesta auditoria.
+
 ## Pendências atuais — levantamento de 03/12/2026
 
 Lista mais recente do que falta. Seções mais abaixo preservam o histórico. Estados: `[ ]` pendente; `[/]` em andamento.
@@ -21,10 +177,11 @@ Feito:
 Falta:
 
 - [x] **Pedido parado sem aceite** (03/12/2026): job a cada minuto avisa a equipe no sino quando um pedido fica em "Recebido" além do limite (padrão 5 min, configurável em Perfil → Notificações; 0 desliga). Conta a partir da entrada em "Recebido" e, nos agendados, de quando aparecem para a equipe. Um aviso por pedido (coluna `pedido.alerta_aceite_em`).
-- [ ] **Outros atrasos e estoque:** atraso no preparo ou na entrega (limite por etapa) e estoque baixo (depende do estoque das Etapas 04/05).
+- [x] **Outros atrasos e estoque:** alertas por limite de preparo/entrega e estoque baixo implementados, testados e publicados em 03/12. Controle de estoque é opcional por produto; baixa nos pedidos e devolução no cancelamento cobertas pelos testes.
 - [x] **Notificações por usuário** (03/12/2026): conexão em tempo real só com usuário do painel logado; histórico do sino e preferências guardados por usuário (outro usuário no mesmo navegador não vê nem marca os avisos do anterior); ao sair, a conexão fecha, os avisos abertos somem e eventos atrasados não tocam som.
-- [ ] **Histórico no servidor:** o histórico de cada usuário ainda fica no navegador; em outro computador ele começa vazio.
-- [ ] **Aviso com o painel fechado:** notificação push (service worker) para avisar mesmo sem nenhuma aba do painel aberta.
+- [x] **Histórico no servidor:** avisos e leitura salvos por usuário/restaurante, publicados em 03/12; persistência da leitura conferida após novo login na API local.
+- [x] **Aviso com o painel fechado — implementação:** service worker e Web Push com ativação explícita por aparelho publicados em 03/12 às 16h15; detalhes e limites na seção de continuidade acima.
+- [ ] **Aviso com o painel fechado — homologação real:** validar recebimento com a aba fechada, clique no aviso, saída da conta e permissões em Android/iOS e desktop. Não declarar essa entrega homologada apenas pelos testes locais.
 - [ ] **Modelo de status na Meta:** o restaurante precisa criar e aprovar o modelo (texto mostrado na aba Notificações) para avisar clientes fora da janela de 24h.
 - [ ] **E-mail aos clientes:** depende do SMTP configurado na produção; sem ele, os envios falham em silêncio (só no log).
 - [ ] **Homologação real:** testar com WhatsApp conectado de verdade, aviso do navegador em celular (Android/iOS) e e-mail real.
@@ -45,16 +202,18 @@ Falta:
 
 - [ ] **Backup fora da VPS:** o backup diário existe e foi restaurado com sucesso num banco de teste, mas fica no mesmo servidor.
 - [ ] **Monitoramento:** aviso quando o site ou a API caírem.
-- [ ] **HSTS:** obrigar o navegador a usar sempre HTTPS.
-- [ ] **Sessão do painel e papéis da equipe:** revisar (S06, A02).
-- [ ] **LGPD:** tratar as pendências levantadas na análise de produção de 02/12/2026.
+- [x] **HSTS:** publicado e conferido em 03/12, conforme registro atual acima.
+- [x] **Sessão do painel e papéis da equipe:** revisão e regressões locais em 03/12; escopo e limites no registro atual.
+- [ ] **Privacidade operacional:** contato publicado; processo de atendimento às solicitações e inventário completo ainda pendentes.
 
 ### 5. Produto e comercial (dependem de decisão do dono)
 
 - [ ] **Planos e cobrança:** não há cobrança implementada. O site mostra "plano anual com 20% de desconto" e limites de pedidos por mês que o sistema não aplica. Definir o canal e o horário do suporte prometido nos planos (Etapa 07).
-- [ ] **WhatsApp, próximos passos:** status de entrega das mensagens; aviso de loja fechada e conversa travada; avisos de status do pedido (ver item 2); mídia e botões; provedor de tecnologia da Meta.
+- [x] **WhatsApp, implementação de status e mídia:** código de status de entrega/leitura e fotos, áudios e documentos publicado em 03/12, com testes locais. Homologação com Meta e número autorizado continua pendente.
+- [ ] **WhatsApp, próximos passos:** aviso de loja fechada e conversa travada; botões; provedor de tecnologia da Meta; homologação real dos avisos de status do pedido (ver item 2).
 - [x] **Pedido na mesa — conta e garçom** (03/12/2026): mesas cadastradas no servidor (tela Mesas e QR Code; lista antiga do navegador migra sozinha); comanda por mesa que junta os pedidos até a conta ser fechada; no cardápio da mesa o cliente chama o garçom, vê a conta (total, já pago pelo celular, a pagar) e pede a conta escolhendo cartão, dinheiro ou PIX; no painel, tela Mesas com situação de cada mesa, aviso no sino e contador no menu, atender chamado e fechar a conta (pedidos a pagar no local ficam pagos). Fechar conta: dono ou gerente. Migração `20261204_mesas_comandas.sql`.
-- [ ] **Mesa, próximos passos:** dividir a conta entre pessoas; transferir pedidos entre mesas; folha de QR Codes para imprimir todas as mesas de uma vez; no checkout pela mesa, deixar só "Na mesa" (hoje usa "Retirar no local" com a mesa preenchida); permitir que o atendente feche a conta, se o dono quiser.
+- [x] **Mesa, pacote publicado:** divisão simples da conta, transferência de pedidos, folha conjunta de QR Codes e opção "Na mesa" no checkout. Transferência/divisão/fechamento conferidos pela API; cálculo da divisão e geração da folha cobertos nos testes do frontend. Revisão visual completa segue pendente, conforme registro acima.
+- [ ] **Mesa, decisão de permissão:** permitir que o atendente feche a conta, se o dono quiser; atualmente dono/gerente.
 - [ ] **Qualidade do código:** o lint aponta regras antigas (prop-types ausentes e dependências de hooks); corrigir com cuidado, porque mexer nas dependências pode mudar o comportamento das telas.
 
 ---

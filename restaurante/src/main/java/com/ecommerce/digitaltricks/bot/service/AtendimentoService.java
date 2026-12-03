@@ -42,10 +42,12 @@ public class AtendimentoService {
     private final ClienteRepository clientes;
     private final SimpMessagingTemplate messaging;
     private final com.ecommerce.digitaltricks.admin.repository.EmpresaRepository empresas;
+    private final com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService avisos;
 
     public AtendimentoService(ConversaRepository conversas, MensagemWhatsappRepository mensagens, WhatsAppSenderService sender,
                               WhatsAppConexaoService conexao, ClienteRepository clientes, SimpMessagingTemplate messaging,
-                              com.ecommerce.digitaltricks.admin.repository.EmpresaRepository empresas) {
+                              com.ecommerce.digitaltricks.admin.repository.EmpresaRepository empresas,
+                              com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService avisos) {
         this.conversas = conversas;
         this.mensagens = mensagens;
         this.sender = sender;
@@ -53,6 +55,7 @@ public class AtendimentoService {
         this.clientes = clientes;
         this.messaging = messaging;
         this.empresas = empresas;
+        this.avisos = avisos;
     }
 
     /* ───────────── Telefone ───────────── */
@@ -123,6 +126,8 @@ public class AtendimentoService {
         m.setTexto(limitar(texto));
         m.setWamid(extrairWamid(respostaMeta));
         m.setFalha(falha);
+        m.setStatus(falha != null ? "FALHOU" : m.getWamid() != null ? "ENVIADA" : null);
+        m.setStatusEm(agora);
         m.setCriadoEm(agora);
         mensagens.save(m);
         c.setUltimaMensagemEm(agora);
@@ -140,9 +145,18 @@ public class AtendimentoService {
 
     /* ───────────── Webhook / bot ───────────── */
 
+    /** Mídia recebida do cliente (id na Meta, tipo e nome do arquivo). */
+    public record MidiaRecebida(String id, String tipo, String nome) {}
+
+    /** Mensagem interativa do bot e o texto usado se o WhatsApp recusar a versão com botões. */
+    public record Interativo(Map<String, Object> conteudo, String textoAlternativo) {}
+
     /** Mensagem recebida do cliente. Devolve a conversa atualizada (para o bot decidir o que responder). */
     @Transactional
-    public Conversa registrarEntrada(Long conversaId, String texto, String nomeContato) {
+    public Conversa registrarEntrada(Long conversaId, String texto, String nomeContato) { return registrarEntrada(conversaId, texto, nomeContato, null); }
+
+    @Transactional
+    public Conversa registrarEntrada(Long conversaId, String texto, String nomeContato, MidiaRecebida midia) {
         Conversa c = conversas.findById(conversaId).orElseThrow();
         Instant agora = Instant.now();
         MensagemWhatsapp m = new MensagemWhatsapp();
@@ -151,6 +165,11 @@ public class AtendimentoService {
         m.setAutor(Autor.CLIENTE);
         m.setTexto(limitar(texto));
         m.setCriadoEm(agora);
+        if (midia != null && midia.id() != null) {
+            m.setMidiaId(corte(midia.id(), 128));
+            m.setMidiaTipo(corte(midia.tipo(), 100));
+            m.setMidiaNome(corte(midia.nome(), 200));
+        }
         mensagens.save(m);
         if (nomeContato != null && !nomeContato.isBlank()) c.setNomeContato(nomeContato.trim());
         c.setUltimaEntradaEm(agora);
@@ -165,10 +184,14 @@ public class AtendimentoService {
 
     /** Resposta automática do bot. Falha de envio fica registrada na mensagem e não interrompe o webhook. */
     @Transactional
-    public void enviarDoBot(Long conversaId, NumeroWhatsapp numero, String texto) {
+    public void enviarDoBot(Long conversaId, NumeroWhatsapp numero, String texto) { enviarDoBot(conversaId, numero, texto, null); }
+
+    /** Resposta do bot com botões; se o WhatsApp recusar os botões, manda o texto alternativo. */
+    @Transactional
+    public void enviarDoBot(Long conversaId, NumeroWhatsapp numero, String texto, Interativo interativo) {
         Conversa c = conversas.findById(conversaId).orElseThrow();
         try {
-            enviar(c, numero, texto, Autor.BOT, null);
+            enviar(c, numero, texto, Autor.BOT, null, interativo);
         } catch (WhatsAppSenderService.FalhaWhatsApp e) {
             log.warn("Bot não conseguiu responder pelo WhatsApp: {}", e.getMessage());
         }
@@ -191,8 +214,12 @@ public class AtendimentoService {
         publicar(c, "ATENDENTE_SOLICITADO");
     }
 
-    /** Envia, guarda no histórico e atualiza a conversa. Em caso de falha, guarda o motivo e repassa o erro. */
     private MensagemWhatsapp enviar(Conversa c, NumeroWhatsapp numero, String texto, Autor autor, String atendente) {
+        return enviar(c, numero, texto, autor, atendente, null);
+    }
+
+    /** Envia, guarda no histórico e atualiza a conversa. Em caso de falha, guarda o motivo e repassa o erro. */
+    private MensagemWhatsapp enviar(Conversa c, NumeroWhatsapp numero, String texto, Autor autor, String atendente, Interativo interativo) {
         Instant agora = Instant.now();
         MensagemWhatsapp m = new MensagemWhatsapp();
         m.setConversa(c);
@@ -203,11 +230,23 @@ public class AtendimentoService {
         m.setCriadoEm(agora);
         String falha = null;
         try {
-            m.setWamid(extrairWamid(sender.sendText(numero, c.getTelefone(), texto)));
+            String resposta;
+            if (interativo == null) resposta = sender.sendText(numero, c.getTelefone(), texto);
+            else {
+                try { resposta = sender.enviarInterativo(numero, c.getTelefone(), interativo.conteudo()); }
+                catch (WhatsAppSenderService.FalhaWhatsApp e) {
+                    log.info("Mensagem com botões recusada ({}); enviando só texto.", e.getMessage());
+                    m.setTexto(limitar(interativo.textoAlternativo()));
+                    resposta = sender.sendText(numero, c.getTelefone(), interativo.textoAlternativo());
+                }
+            }
+            m.setWamid(extrairWamid(resposta));
         } catch (WhatsAppSenderService.FalhaWhatsApp e) {
             falha = e.getMessage();
         }
         m.setFalha(falha);
+        m.setStatus(falha == null ? (m.getWamid() == null ? null : "ENVIADA") : "FALHOU");
+        m.setStatusEm(agora);
         mensagens.save(m);
         c.setUltimaMensagemEm(agora);
         c.setUltimaPrevia(previa(texto));
@@ -259,6 +298,111 @@ public class AtendimentoService {
             throw new IllegalArgumentException("O WhatsApp não entregou a mensagem: " + e.getMessage());
         }
         return abrir(empresaId, conversaId);
+    }
+
+    /** A equipe envia uma foto (JPG/PNG, até 5 MB) ou um PDF (até 8 MB) pelo painel. */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public Map<String, Object> responderComArquivo(Long empresaId, Long conversaId, byte[] bytes, String mime, String nomeArquivo, String legenda, String usuario) {
+        String tipoMime = mime == null ? "" : mime.toLowerCase(Locale.ROOT).split(";")[0].trim();
+        String tipo = switch (tipoMime) {
+            case "image/jpeg", "image/png" -> "image";
+            case "application/pdf" -> "document";
+            default -> throw new IllegalArgumentException("Envie uma foto (JPG ou PNG) ou um PDF.");
+        };
+        if (bytes == null || bytes.length == 0) throw new IllegalArgumentException("Escolha o arquivo.");
+        if ("image".equals(tipo) && bytes.length > 5 * 1024 * 1024) throw new IllegalArgumentException("A foto pode ter no máximo 5 MB.");
+        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("O PDF pode ter no máximo 8 MB.");
+        if (!"image".equals(tipo) && !assinaturaPdf(bytes)) throw new IllegalArgumentException("O arquivo não é um PDF válido.");
+        if ("image".equals(tipo) && !assinaturaImagem(bytes, tipoMime)) throw new IllegalArgumentException("O arquivo não é uma imagem JPG ou PNG válida.");
+        String legendaLimpa = legenda == null ? "" : legenda.trim();
+        if (legendaLimpa.length() > 1024) throw new IllegalArgumentException("A legenda pode ter no máximo 1024 caracteres.");
+        String nome = nomeArquivo == null || nomeArquivo.isBlank() ? ("image".equals(tipo) ? "foto" : "documento.pdf") : nomeArquivo.replaceAll("[\\/\r\n\t]", "_");
+        Conversa c = buscar(empresaId, conversaId);
+        if (!c.janelaAberta(Instant.now()))
+            throw new IllegalArgumentException("Passaram mais de 24 horas desde a última mensagem do cliente. Pela regra do WhatsApp, só é possível responder depois que ele escrever de novo.");
+        NumeroWhatsapp numero = conexao.conectado(empresaId)
+                .orElseThrow(() -> new IllegalArgumentException("Conecte o WhatsApp da loja em Perfil do restaurante → WhatsApp."));
+        c.setEstado(EstadoBot.EM_ATENDIMENTO);
+        c.setAtendente(usuario);
+        c.setNaoLidas(0);
+        Instant agora = Instant.now();
+        MensagemWhatsapp m = new MensagemWhatsapp();
+        m.setConversa(c);
+        m.setDirecao(Direcao.SAIDA);
+        m.setAutor(Autor.ATENDENTE);
+        m.setAtendente(usuario);
+        String rotulo = "image".equals(tipo) ? "📷 Foto" : "📄 " + corte(nome, 120);
+        m.setTexto(limitar(legendaLimpa.isEmpty() ? rotulo : rotulo + "\n" + legendaLimpa));
+        m.setMidiaTipo(tipoMime);
+        m.setMidiaNome(corte(nome, 200));
+        m.setCriadoEm(agora);
+        String falha = null;
+        try {
+            var envio = sender.enviarMidia(numero, c.getTelefone(), tipo, bytes, tipoMime, nome, legendaLimpa);
+            m.setWamid(extrairWamid(envio.resposta()));
+            m.setMidiaId(envio.midiaId());
+        } catch (WhatsAppSenderService.FalhaWhatsApp e) {
+            falha = e.getMessage();
+        }
+        m.setFalha(falha);
+        m.setStatus(falha == null ? (m.getWamid() == null ? null : "ENVIADA") : "FALHOU");
+        m.setStatusEm(agora);
+        mensagens.save(m);
+        c.setUltimaMensagemEm(agora);
+        c.setUltimaPrevia(previa(m.getTexto()));
+        conversas.save(c);
+        publicar(c, "MENSAGEM");
+        if (falha != null) throw new IllegalArgumentException("O WhatsApp não entregou o arquivo: " + falha);
+        return abrir(empresaId, conversaId);
+    }
+
+    private static boolean assinaturaPdf(byte[] b) { return b.length > 4 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F'; }
+
+    private static boolean assinaturaImagem(byte[] b, String mime) {
+        if ("image/png".equals(mime)) return b.length > 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+        return b.length > 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
+    }
+
+    /** Arquivo de uma mensagem da conversa (foto, áudio, documento), buscado na Meta. */
+    @Transactional(readOnly = true)
+    public WhatsAppSenderService.Midia arquivoDaMensagem(Long empresaId, Long conversaId, Long mensagemId) {
+        Conversa c = buscar(empresaId, conversaId);
+        MensagemWhatsapp m = mensagens.findByIdAndConversaId(mensagemId, c.getId())
+                .filter(x -> x.getMidiaId() != null).orElseThrow(() -> new NotFoundException("Arquivo não encontrado"));
+        NumeroWhatsapp numero = conexao.conectado(empresaId)
+                .orElseThrow(() -> new IllegalArgumentException("Conecte o WhatsApp da loja para abrir os arquivos."));
+        try { return sender.baixarMidia(numero, m.getMidiaId()); }
+        catch (WhatsAppSenderService.FalhaWhatsApp e) { throw new IllegalArgumentException(e.getMessage()); }
+    }
+
+    private static final Map<String, Integer> ORDEM_STATUS = Map.of("ENVIADA", 1, "ENTREGUE", 2, "LIDA", 3, "FALHOU", 4);
+
+    /**
+     * Aviso de status da Meta (sent, delivered, read, failed) para uma mensagem enviada pela loja.
+     * O status só avança (um "entregue" atrasado não desfaz o "lida"); falha registra o motivo.
+     */
+    @Transactional
+    public void atualizarStatus(String wamid, String statusMeta, String motivoFalha) {
+        if (wamid == null || statusMeta == null) return;
+        String novo = switch (statusMeta) {
+            case "sent" -> "ENVIADA";
+            case "delivered" -> "ENTREGUE";
+            case "read" -> "LIDA";
+            case "failed" -> "FALHOU";
+            default -> null;
+        };
+        if (novo == null) return;
+        mensagens.findFirstByWamid(wamid).ifPresent(m -> {
+            int atual = m.getStatus() == null ? 0 : ORDEM_STATUS.getOrDefault(m.getStatus(), 0);
+            boolean falhaAntesDeEntregar = "FALHOU".equals(novo) && atual <= 1;
+            if (!falhaAntesDeEntregar && ORDEM_STATUS.get(novo) <= atual) return;
+            if ("FALHOU".equals(novo) && !falhaAntesDeEntregar) return;
+            m.setStatus(novo);
+            m.setStatusEm(Instant.now());
+            if ("FALHOU".equals(novo)) m.setFalha(corte(motivoFalha == null || motivoFalha.isBlank() ? "O WhatsApp não conseguiu entregar." : motivoFalha, 500));
+            mensagens.save(m);
+            publicar(m.getConversa(), "STATUS_MENSAGEM");
+        });
     }
 
     @Transactional
@@ -337,9 +481,15 @@ public class AtendimentoService {
         r.put("atendente", m.getAtendente());
         r.put("texto", m.getTexto());
         r.put("falha", m.getFalha());
+        r.put("status", m.getStatus());
+        if (m.getMidiaId() != null || m.getMidiaTipo() != null)
+            r.put("midia", Map.of("tipo", m.getMidiaTipo() == null ? "" : m.getMidiaTipo(), "nome", m.getMidiaNome() == null ? "" : m.getMidiaNome(),
+                    "disponivel", m.getMidiaId() != null));
         r.put("criadoEm", m.getCriadoEm());
         return r;
     }
+
+    private static String corte(String s, int max) { return s == null || s.length() <= max ? s : s.substring(0, max); }
 
     private static String limitar(String texto) {
         String t = texto == null ? "" : texto;
@@ -356,6 +506,20 @@ public class AtendimentoService {
         catch (Exception e) { return null; }
     }
 
+    /** Aviso do sino: cliente pediu atendente, ou escreveu numa conversa que está com a equipe. */
+    private com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService.Aviso avisoDoPainel(Conversa c, String tipo) {
+        String estado = estadoPainel(c.getEstado());
+        String quem = c.getNomeContato() != null && !c.getNomeContato().isBlank() ? c.getNomeContato()
+                : c.getTelefone() != null ? formatarTelefone(c.getTelefone()) : "Um cliente";
+        if ("ATENDENTE_SOLICITADO".equals(tipo))
+            return new com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService.Aviso("atd-" + c.getId() + "-" + System.currentTimeMillis(), "atendimento",
+                    quem + " pediu um atendente", "O bot parou de responder. Abra Atendimento para continuar a conversa.", "atendimento", false, false, null, c.getId(), null, false);
+        if ("MENSAGEM_CLIENTE".equals(tipo) && ("EM_ATENDIMENTO".equals(estado) || "AGUARDANDO".equals(estado)))
+            return new com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService.Aviso("msg-" + c.getId(), "atendimento",
+                    "Nova mensagem de " + quem, c.getUltimaPrevia() != null ? c.getUltimaPrevia() : "Abra Atendimento para responder.", "atendimento", false, false, null, c.getId(), null, true);
+        return null;
+    }
+
     /** Avisa o painel da loja depois que a transação for gravada. */
     private void publicar(Conversa c, String tipo) {
         Long empresaId = c.getEmpresa().getId();
@@ -367,6 +531,12 @@ public class AtendimentoService {
         evento.put("telefone", formatarTelefone(c.getTelefone()));
         evento.put("previa", c.getUltimaPrevia());
         evento.put("estado", estadoPainel(c.getEstado()));
+        evento.put("criadoEm", java.time.Instant.now().toString());
+        var aviso = avisoDoPainel(c, tipo);
+        if (aviso != null) {
+            avisos.registrar(empresaId, aviso); // sino de cada pessoa da equipe, com a mesma chave do evento
+            evento.put("avisoChave", aviso.chave());
+        }
         String destino = "/topic/empresas/" + empresaId + "/atendimento";
         Runnable enviar = () -> {
             try { messaging.convertAndSend(destino, evento); } catch (Exception e) { log.warn("Falha ao avisar o painel: {}", e.getMessage()); }

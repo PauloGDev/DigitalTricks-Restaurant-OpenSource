@@ -27,5 +27,7 @@ public record ProdutoDTO(
         LocalDateTime inicioOferta,
         LocalDateTime fimOferta,
         BigDecimal precoPromocional,
-        boolean ofertaVigente
+        boolean ofertaVigente,
+        Boolean controlarEstoque,
+        Integer estoqueMinimo
 ) {}

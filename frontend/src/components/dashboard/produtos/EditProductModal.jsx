@@ -242,6 +242,8 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
     permiteObservacao: true,
     maxObservacaoChars: 140,
     gruposOpcionais: [],
+    controlarEstoque: false,
+    estoqueMinimo: "",
     emOferta: false,
     tipoDesconto: "PERCENTUAL",
     valorDesconto: "",
@@ -294,6 +296,11 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
           }))
         : [],
       categorias: Array.isArray(produto?.categorias) ? produto.categorias : [],
+      controlarEstoque: !!produto?.controlarEstoque,
+      estoqueMinimo:
+        produto?.estoqueMinimo !== null && produto?.estoqueMinimo !== undefined
+          ? String(produto.estoqueMinimo)
+          : "",
       permiteObservacao:
         produto?.permiteObservacao !== undefined
           ? !!produto.permiteObservacao
@@ -487,6 +494,14 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
       return false;
     }
 
+    if (formData.controlarEstoque && formData.estoqueMinimo !== "" && formData.estoqueMinimo != null) {
+      const minimo = Number(formData.estoqueMinimo);
+      if (!Number.isInteger(minimo) || minimo < 0 || minimo > 100000) {
+        showNotification("O aviso de estoque baixo deve ser um número inteiro de 0 a 100000.", "warning");
+        return false;
+      }
+    }
+
     if (temVariacoes) {
       const ok = formData.variacoes.every(
         (v) =>
@@ -586,6 +601,10 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
         gruposOpcionais: (formData.gruposOpcionais || []).map(
           normalizeGrupoToPayload
         ),
+        controlarEstoque: !!formData.controlarEstoque,
+        estoqueMinimo: formData.controlarEstoque && formData.estoqueMinimo !== "" && formData.estoqueMinimo !== null && formData.estoqueMinimo !== undefined
+          ? Number(formData.estoqueMinimo)
+          : null,
         permiteObservacao: !!formData.permiteObservacao,
         maxObservacaoChars: formData.permiteObservacao
           ? Number(formData.maxObservacaoChars || 0)
@@ -979,6 +998,47 @@ const EditProductModal = ({ produto, onClose, onSaved }) => {
                       Sem variações. Se tiver tamanhos ou sabores, adicione aqui.
                     </div>
                   )}
+                </div>
+              </SectionCard>
+
+              <SectionCard
+                title="Controle de estoque"
+                subtitle="Baixa a cada pedido e avisa no sino quando estiver acabando"
+                icon={Package}
+                isDark={isDark}
+              >
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className={subtleCardClass}>
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className={["text-sm font-extrabold", isDark ? "text-white" : "text-zinc-900"].join(" ")}>
+                          Controlar estoque?
+                        </p>
+                        <p className={["text-xs", isDark ? "text-white/45" : "text-zinc-600"].join(" ")}>
+                          Cada pedido desconta do estoque{temVariacoes ? " da variação" : ""}. Zerou, o cliente não consegue pedir. Pedido cancelado devolve.
+                        </p>
+                      </div>
+                      <Toggle
+                        checked={formData.controlarEstoque}
+                        onChange={() => setField("controlarEstoque", !formData.controlarEstoque)}
+                        isDark={isDark}
+                        disabled={saving}
+                      />
+                    </div>
+                  </div>
+
+                  <Field label="Avisar quando restar (unidades)" isDark={isDark}>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100000"
+                      placeholder="Ex: 5 (vazio = só quando esgotar)"
+                      disabled={!formData.controlarEstoque}
+                      className={[inputClass, !formData.controlarEstoque ? (isDark ? "opacity-50" : "bg-zinc-100") : ""].join(" ")}
+                      value={formData.estoqueMinimo}
+                      onChange={(e) => setField("estoqueMinimo", e.target.value)}
+                    />
+                  </Field>
                 </div>
               </SectionCard>
 

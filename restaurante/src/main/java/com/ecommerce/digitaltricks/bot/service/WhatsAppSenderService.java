@@ -25,7 +25,10 @@ public class WhatsAppSenderService {
     private final boolean enabled;
     private final String versao;
     private final CifraSegredos cifra;
-    private final WebClient webClient = WebClient.builder().baseUrl("https://graph.facebook.com").build();
+    /** Mídia do WhatsApp: imagem até 5 MB, documento/áudio/vídeo até 16 MB (baixamos até esse limite). */
+    public static final int LIMITE_MIDIA = 16 * 1024 * 1024;
+    private final WebClient webClient = WebClient.builder().baseUrl("https://graph.facebook.com")
+            .codecs(c -> c.defaultCodecs().maxInMemorySize(LIMITE_MIDIA + 1024 * 1024)).build();
 
     public WhatsAppSenderService(@Value("${whatsapp.enabled:true}") boolean enabled,
                                  @Value("${whatsapp.api-version:v25.0}") String versao,
@@ -59,6 +62,91 @@ public class WhatsAppSenderService {
                 "type", "text",
                 "text", Map.of("body", message)
         ));
+    }
+
+    /**
+     * Mensagem interativa: botões de resposta ({@code type=button}) ou botão com link ({@code type=cta_url}).
+     * Só vale dentro da janela de 24h, como o texto livre.
+     */
+    public String enviarInterativo(NumeroWhatsapp numero, String to, Map<String, Object> interativo) {
+        if (!enabled) return "{\"localOnly\":true,\"sent\":false}";
+        return enviar(numero.getPhoneNumberId(), cifra.abrir(numero.getToken()), Map.of(
+                "messaging_product", "whatsapp",
+                "to", paraInternacional(to),
+                "type", "interactive",
+                "interactive", interativo));
+    }
+
+    /** Arquivo de mídia baixado da Meta. */
+    public record Midia(byte[] bytes, String tipo) {}
+
+    /** Mídia enviada: resposta da Meta (com o wamid) e o id do arquivo, para mostrar no painel. */
+    public record EnvioMidia(String resposta, String midiaId) {}
+
+    /** Baixa a mídia recebida (ou enviada) pelo id na Meta. O link da Meta expira; o id vale por 30 dias. */
+    public Midia baixarMidia(NumeroWhatsapp numero, String midiaId) {
+        if (!enabled) throw new FalhaWhatsApp("O envio pelo WhatsApp está desativado neste ambiente.");
+        String token = cifra.abrir(numero.getToken());
+        try {
+            String info = webClient.get().uri("/{versao}/{id}", versao, midiaId)
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve().bodyToMono(String.class).block(TEMPO_LIMITE);
+            JsonNode no = JSON.readTree(info == null ? "{}" : info);
+            String url = no.path("url").asText("");
+            if (!url.startsWith("https://")) throw new FalhaWhatsApp("A Meta não devolveu o arquivo.");
+            if (no.path("file_size").asLong(0) > LIMITE_MIDIA) throw new FalhaWhatsApp("Arquivo grande demais para abrir no painel.");
+            byte[] bytes = webClient.get().uri(java.net.URI.create(url))
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve().bodyToMono(byte[].class).block(Duration.ofSeconds(30));
+            return new Midia(bytes == null ? new byte[0] : bytes, no.path("mime_type").asText("application/octet-stream"));
+        } catch (WebClientResponseException e) {
+            throw new FalhaWhatsApp(mensagemDaMeta(e));
+        } catch (FalhaWhatsApp e) {
+            throw e;
+        } catch (Exception e) {
+            throw new FalhaWhatsApp("Não foi possível baixar o arquivo da Meta agora.");
+        }
+    }
+
+    /**
+     * Sobe o arquivo para a Meta e envia ao cliente. {@code tipo}: image ou document.
+     * A legenda vai junto (no documento, também o nome do arquivo).
+     */
+    public EnvioMidia enviarMidia(NumeroWhatsapp numero, String to, String tipo, byte[] bytes, String mime, String nomeArquivo, String legenda) {
+        if (!enabled) return new EnvioMidia("{\"localOnly\":true,\"sent\":false}", null);
+        String token = cifra.abrir(numero.getToken());
+        String midiaId;
+        try {
+            var partes = new org.springframework.http.client.MultipartBodyBuilder();
+            partes.part("messaging_product", "whatsapp");
+            partes.part("type", mime);
+            partes.part("file", new org.springframework.core.io.ByteArrayResource(bytes) {
+                @Override public String getFilename() { return nomeArquivo == null || nomeArquivo.isBlank() ? "arquivo" : nomeArquivo; }
+            }).contentType(org.springframework.http.MediaType.parseMediaType(mime));
+            String resposta = webClient.post().uri("/{versao}/{phoneNumberId}/media", versao, numero.getPhoneNumberId())
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA)
+                    .body(org.springframework.web.reactive.function.BodyInserters.fromMultipartData(partes.build()))
+                    .retrieve().bodyToMono(String.class).block(Duration.ofSeconds(60));
+            midiaId = JSON.readTree(resposta == null ? "{}" : resposta).path("id").asText(null);
+            if (midiaId == null) throw new FalhaWhatsApp("A Meta não aceitou o arquivo.");
+        } catch (WebClientResponseException e) {
+            throw new FalhaWhatsApp(mensagemDaMeta(e));
+        } catch (FalhaWhatsApp e) {
+            throw e;
+        } catch (Exception e) {
+            throw new FalhaWhatsApp("Não foi possível enviar o arquivo para a Meta agora.");
+        }
+        Map<String, Object> conteudo = new java.util.LinkedHashMap<>();
+        conteudo.put("id", midiaId);
+        if (legenda != null && !legenda.isBlank()) conteudo.put("caption", legenda);
+        if ("document".equals(tipo) && nomeArquivo != null) conteudo.put("filename", nomeArquivo);
+        String resposta = enviar(numero.getPhoneNumberId(), token, Map.of(
+                "messaging_product", "whatsapp",
+                "to", paraInternacional(to),
+                "type", tipo,
+                tipo, conteudo));
+        return new EnvioMidia(resposta, midiaId);
     }
 
     /**

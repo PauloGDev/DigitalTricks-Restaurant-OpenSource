@@ -533,7 +533,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                                   : "bg-red-50 text-red-700 border-red-100",
                               ].join(" ")}
                             >
-                              {disponivel ? `Disponível (${estoque})` : "Esgotado"}
+                              {disponivel ? "Disponível" : "Esgotado"}
                             </span>
 
                             {temDesconto ? (
@@ -665,7 +665,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                                         ].join(" ")}
                                       >
                                         {disponivel
-                                          ? `Disponível (${safeNumber(i.estoque, 0)})`
+                                          ? "Disponível"
                                           : "Esgotado"}
                                       </span>
                                     ) : null}
@@ -762,7 +762,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                                       ].join(" ")}
                                     >
                                       {disponivel
-                                        ? `Disponível (${safeNumber(i.estoque, 0)})`
+                                        ? "Disponível"
                                         : "Esgotado"}
                                     </span>
                                   ) : null}
@@ -836,11 +836,12 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                   <div>
                     <p className="text-sm font-extrabold text-zinc-900">Quantidade</p>
                     <p className="text-xs text-zinc-500">
-                      {hasVars
-                        ? variacaoSelecionada
-                          ? `Máximo: ${estoqueAtivo}`
-                          : "Selecione uma opção para definir o limite"
-                        : `Máximo: ${estoqueAtivo}`}
+                      {/* A quantidade em estoque não aparece para o cliente; o limite continua valendo. */}
+                      {hasVars && !variacaoSelecionada
+                        ? "Selecione uma opção primeiro"
+                        : emEstoque && quantidade >= Math.max(1, estoqueAtivo)
+                          ? "Você chegou ao máximo disponível agora"
+                          : "Quantas unidades você quer?"}
                     </p>
                   </div>
 

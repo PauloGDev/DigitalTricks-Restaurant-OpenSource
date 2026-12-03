@@ -56,7 +56,6 @@ export default function useMeusPedidos({ apiUrlRaw, itemsPerPage = 6 }) {
           },
         });
 
-        console.log("STATUS =>", res.status);
 
         if (res.status === 401 || res.status === 403) {
           if (!alive) return;
@@ -70,7 +69,6 @@ export default function useMeusPedidos({ apiUrlRaw, itemsPerPage = 6 }) {
         }
 
         const data = await res.json().catch(() => []);
-        console.log("DATA =>", data[0]); 
 
         const lista = Array.isArray(data)
           ? data
@@ -83,14 +81,13 @@ export default function useMeusPedidos({ apiUrlRaw, itemsPerPage = 6 }) {
         );
 
         if (!alive) return;
-        setPedidos(lista);
+        setPedidos(ordenados);
       } catch (e) {
         console.error("Erro fetch pedidos:", e);
         if (!alive) return;
         setPedidos([]);
       } finally {
-        if (!alive) return;
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     })();
 

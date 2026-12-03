@@ -48,8 +48,10 @@ public class AnalyticsService {
         Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
-        boolean possuiAcesso = usuarioEmpresaRepository
-                .existsByUsuarioIdAndEmpresaIdAndAtivoTrue(usuario.getId(), empresaId);
+        boolean possuiAcesso = usuarioEmpresaRepository.findByUsuarioUsernameAndAtivoTrue(username).stream()
+                .anyMatch(v -> v.getEmpresa().getId().equals(empresaId)
+                    && (v.getPapel() == com.ecommerce.digitaltricks.admin.enums.PapelEmpresa.DONO
+                    || v.getPapel() == com.ecommerce.digitaltricks.admin.enums.PapelEmpresa.GERENTE));
 
         if (!possuiAcesso) {
             throw new ForbiddenException("Você não tem acesso a esta empresa");

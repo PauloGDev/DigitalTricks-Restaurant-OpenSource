@@ -65,6 +65,7 @@ public class PedidoFacadeService {
     private final com.ecommerce.digitaltricks.customer.service.EnderecoGeocodingService enderecoGeocodingService;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final com.ecommerce.digitaltricks.order.repository.CupomRepository cupomRepository;
+    private final com.ecommerce.digitaltricks.product.service.EstoqueService estoque;
 
     public PedidoFacadeService(
             AgendaPedidoService agenda, PedidoRepository pedidoRepository,
@@ -82,8 +83,10 @@ public class PedidoFacadeService {
             com.ecommerce.digitaltricks.customer.repository.EnderecoRepository enderecoRepository,
             com.ecommerce.digitaltricks.customer.service.EnderecoGeocodingService enderecoGeocodingService,
             org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
-            com.ecommerce.digitaltricks.order.repository.CupomRepository cupomRepository) {
+            com.ecommerce.digitaltricks.order.repository.CupomRepository cupomRepository,
+            com.ecommerce.digitaltricks.product.service.EstoqueService estoque) {
         this.agenda = agenda;
+        this.estoque = estoque;
         this.clienteRepository = clienteRepository;
         this.enderecoRepository = enderecoRepository;
         this.enderecoGeocodingService = enderecoGeocodingService;
@@ -151,6 +154,7 @@ public class PedidoFacadeService {
         if (precoUnitario == null) {
             throw new IllegalArgumentException("Preço base não encontrado para o produto: " + produto.getId());
         }
+        com.ecommerce.digitaltricks.product.service.EstoqueService.conferir(produto, variacaoSelecionada, i.quantidade());
 
         precoUnitario = produto.calcularPrecoComPromocao(precoUnitario);
         validarGruposObrigatorios(produto, i.opcionais());
@@ -555,6 +559,8 @@ public class PedidoFacadeService {
         pedido.setSubtotal(subtotal);
         pedido.setDescontoCupom(descontoCupom);
         pedido.setCupomCodigo(cupom != null ? cupom.getCodigo() : null);
+        if (pedidoRequest.numeroMesa() != null && !com.ecommerce.digitaltricks.plano.PlanoService.permite(empresa, com.ecommerce.digitaltricks.plano.Recurso.MESAS, java.time.Instant.now()))
+            throw new com.ecommerce.digitaltricks.plano.PlanoInsuficienteException(com.ecommerce.digitaltricks.plano.Recurso.MESAS);
         pedido.setNumeroMesa(pedidoRequest.numeroMesa());
 
         // Código de acesso: o navegador que fez o pedido acompanha e paga sem login. Só o hash fica no banco.
@@ -566,6 +572,8 @@ public class PedidoFacadeService {
         pedido.setConteudoConfirmacaoHash(conteudoHash);
         pedido.setVinculadoAConta(autenticado);
 
+        // Por último antes de gravar: se faltar estoque, nada do pedido fica salvo.
+        estoque.baixar(pedido);
         Pedido salvo = pedidoRepository.save(pedido);
 
         if (cupom != null) {
@@ -595,6 +603,9 @@ public class PedidoFacadeService {
     }
 
     public PedidoDTO toDTO(Pedido pedido) { return toDTO(pedido, null); }
+
+    /** Lançamento pela equipe (balcão/mesa) também baixa o estoque. */
+    public void baixarEstoque(Pedido pedido) { estoque.baixar(pedido); }
 
     /** Código entregue na criação ou recuperação mediante a chave secreta da confirmação. */
     public PedidoDTO toDTO(Pedido pedido, String codigoAcesso) {
@@ -639,8 +650,22 @@ public class PedidoFacadeService {
                 pedido.getPrazoFrete(),
                 pedido.getNumeroMesa(), pedido.getAgendadoPara(), pedido.getEntregadorUsuarioId(), pedido.getObservacao(),
                 pedido.getEmpresa() != null ? pedido.getEmpresa().getId() : null,
-                codigoAcesso
+                codigoAcesso,
+                pedido.getEmpresa() != null ? pedido.getEmpresa().getSlug() : null,
+                pedido.getEmpresa() != null ? pedido.getEmpresa().getNomeFantasia() : null,
+                pedido.getEmpresa() != null ? pedido.getEmpresa().getLogoUrl() : null,
+                null
         );
+    }
+
+    /** Para a página de acompanhamento: inclui quando cada etapa aconteceu. */
+    public PedidoDTO toDTOAcompanhamento(Pedido pedido) {
+        PedidoDTO d = toDTO(pedido);
+        return new PedidoDTO(d.id(), d.data(), d.total(), d.subTotal(), d.tipoPagamento(), d.status(), d.statusPagamento(),
+                d.motivoCancelamento(), d.origemCancelamento(), d.enderecoEntrega(), d.tipoEntrega(), d.pagamentoNaEntrega(),
+                d.itens(), d.nomeCompleto(), d.cpf(), d.telefone(), d.email(), d.servicoFrete(), d.valorFrete(), d.prazoFrete(),
+                d.numeroMesa(), d.agendadoPara(), d.entregadorUsuarioId(), d.observacao(), d.empresaId(), d.codigoAcesso(),
+                d.empresaSlug(), d.empresaNome(), d.empresaLogoUrl(), pedidoStatusService.etapas(pedido.getId()));
     }
 
     private ItemPedidoDTO toItemDTO(ItemPedido item) {

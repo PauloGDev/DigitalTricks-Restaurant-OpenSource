@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { CheckCircle2, ConciergeBell, Loader2, Plus, Receipt, RefreshCw, X } from "lucide-react";
+import { ArrowRightLeft, CheckCircle2, ConciergeBell, Divide, Loader2, Plus, Receipt, RefreshCw, X } from "lucide-react";
 import { apiFetch as fetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useNotification } from "../../context/NotificationContext";
 import { respostaJson } from "../../utils/checkoutLocal.js";
 import { Workspace, PageHeading, Metrics, EmptyState, SectionNav } from "./DashboardUI";
+import { dividirConta, resumoDivisao } from "../../utils/divisaoConta.js";
 
 const moeda = v => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const FORMAS = { CARTAO: "Cartão", DINHEIRO: "Dinheiro", PIX: "PIX" };
@@ -47,6 +48,10 @@ export default function GerenciarMesas({ isDark = true, empresaId }) {
   const [forma, setForma] = useState("");
   const [acao, setAcao] = useState("");
   const [novas, setNovas] = useState(null);
+  const [modo, setModo] = useState("");
+  const [pessoas, setPessoas] = useState("2");
+  const [destino, setDestino] = useState("");
+  const [selecionados, setSelecionados] = useState([]);
   const base = `${API_BASE_URL}/empresas/${empresaId}/mesas`;
   const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` });
 
@@ -79,10 +84,12 @@ export default function GerenciarMesas({ isDark = true, empresaId }) {
   async function executar(caminho, corpo, mensagem) {
     setAcao(caminho);
     try {
-      await fetch(`${base}/${aberta}/${caminho}`, { method: "POST", headers: headers(), body: JSON.stringify(corpo || {}) }).then(respostaJson);
+      const resposta = await fetch(`${base}/${aberta}/${caminho}`, { method: "POST", headers: headers(), body: JSON.stringify(corpo || {}) }).then(respostaJson);
       showNotification(mensagem, "success");
       await carregar();
       if (caminho === "fechar-conta") setAberta(null);
+      // Depois de transferir, mostra a mesa que recebeu os pedidos.
+      if (caminho === "transferir") { setModo(""); setAberta(resposta.numero); }
     } catch (e) { showNotification(e.message, "error"); }
     finally { setAcao(""); }
   }
@@ -97,7 +104,13 @@ export default function GerenciarMesas({ isDark = true, empresaId }) {
     finally { setAcao(""); }
   }
 
-  const abrir = m => { setAberta(m.numero); setForma(m.formaPagamentoPedida || ""); };
+  const abrir = m => { setAberta(m.numero); setForma(m.formaPagamentoPedida || ""); setModo(""); setPessoas(String(m.dividirEm > 1 ? m.dividirEm : 2)); };
+  const alternarModo = m => {
+    setModo(atual => atual === m ? "" : m);
+    if (m === "transferir") { setDestino(""); setSelecionados(mesaAberta?.pedidos.map(p => p.id) || []); }
+  };
+  const outrasMesas = mesaAberta ? mesas.filter(m => m.numero !== mesaAberta.numero) : [];
+  const partes = mesaAberta && modo === "dividir" ? dividirConta(mesaAberta.aPagar, pessoas) : [];
 
   return (
     <Workspace isDark={isDark}>
@@ -127,7 +140,7 @@ export default function GerenciarMesas({ isDark = true, empresaId }) {
               </span>
               <span className={`mt-3 inline-flex w-fit rounded-md border px-2 py-0.5 text-xs font-bold ${s.classe}`}>{s.rotulo}</span>
               {m.situacao !== "LIVRE" && <span className="mt-3 block text-sm text-[var(--dw-text)]"><strong className="tabular-nums">{moeda(m.total)}</strong><span className="block text-xs text-[var(--dw-muted)]">{m.pedidos.length} {m.pedidos.length === 1 ? "pedido" : "pedidos"} · há {desde(m.abertaEm)}</span></span>}
-              {m.situacao === "CONTA" && m.formaPagamentoPedida && <span className="mt-1 block text-xs font-semibold text-emerald-500">Vai pagar com {FORMAS[m.formaPagamentoPedida]}</span>}
+              {m.situacao === "CONTA" && m.formaPagamentoPedida && <span className="mt-1 block text-xs font-semibold text-emerald-500">Vai pagar com {FORMAS[m.formaPagamentoPedida]}{m.dividirEm > 1 ? ` · dividir em ${m.dividirEm}` : ""}</span>}
             </button>
           </li>;
         })}
@@ -136,7 +149,7 @@ export default function GerenciarMesas({ isDark = true, empresaId }) {
       {mesaAberta && <Janela titulo={`Mesa ${mesaAberta.numero}`} onFechar={() => setAberta(null)}>
         {mesaAberta.situacao === "LIVRE" ? <p className="dw-muted mt-4">Mesa livre. Quando o cliente fizer o primeiro pedido ou chamar o garçom, a comanda abre sozinha.</p> : <>
           {mesaAberta.garcomChamadoEm && <p className="mt-4 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm font-semibold text-amber-500"><ConciergeBell className="h-4 w-4" />Chamando o garçom há {desde(mesaAberta.garcomChamadoEm)}</p>}
-          {mesaAberta.contaPedidaEm && <p className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-500"><Receipt className="h-4 w-4" />Pediu a conta há {desde(mesaAberta.contaPedidaEm)}{mesaAberta.formaPagamentoPedida ? ` · ${FORMAS[mesaAberta.formaPagamentoPedida]}` : ""}</p>}
+          {mesaAberta.contaPedidaEm && <p className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-500"><Receipt className="h-4 w-4" />Pediu a conta há {desde(mesaAberta.contaPedidaEm)}{mesaAberta.formaPagamentoPedida ? ` · ${FORMAS[mesaAberta.formaPagamentoPedida]}` : ""}{mesaAberta.dividirEm > 1 ? ` · dividir em ${mesaAberta.dividirEm} (${resumoDivisao(mesaAberta.aPagar, mesaAberta.dividirEm, moeda)})` : ""}</p>}
           <ul className="mt-4 divide-y divide-[var(--dw-border)] rounded-2xl border border-[var(--dw-border)]">
             {mesaAberta.pedidos.length ? mesaAberta.pedidos.map(p => <li key={p.id} className="p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold">Pedido #{p.id}{p.cliente ? ` · ${p.cliente}` : ""}</span><span className="dw-tag">{STATUS[p.status] || p.status}</span></div>
@@ -149,6 +162,39 @@ export default function GerenciarMesas({ isDark = true, empresaId }) {
             <div className="flex justify-between"><dt className="text-[var(--dw-muted)]">Já pago</dt><dd className="font-semibold tabular-nums">{moeda(mesaAberta.pago)}</dd></div>
             <div className="flex justify-between border-t border-[var(--dw-border)] pt-2 text-base"><dt className="font-bold">A receber</dt><dd className="font-extrabold tabular-nums">{moeda(mesaAberta.aPagar)}</dd></div>
           </dl>
+          {mesaAberta.pedidos.length > 0 && <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={modo === "dividir"} className={`dw-button ${modo === "dividir" ? "dw-button-primary" : ""}`} disabled={Number(mesaAberta.aPagar) <= 0} onClick={() => alternarModo("dividir")}><Divide className="h-4 w-4" />Dividir a conta</button>
+            <button type="button" aria-pressed={modo === "transferir"} className={`dw-button ${modo === "transferir" ? "dw-button-primary" : ""}`} disabled={!outrasMesas.length} onClick={() => alternarModo("transferir")}><ArrowRightLeft className="h-4 w-4" />Transferir</button>
+          </div>}
+          {modo === "dividir" && <section className="mt-3 rounded-2xl border border-[var(--dw-border)] p-4" aria-label="Dividir a conta">
+            <label className="block text-sm font-bold" htmlFor="pessoas-mesa">Dividir {moeda(mesaAberta.aPagar)} entre quantas pessoas?</label>
+            <div className="mt-2 flex items-center gap-2">
+              <button type="button" className="dw-button" aria-label="Menos uma pessoa" onClick={() => setPessoas(p => String(Math.max(2, Number(p || 2) - 1)))}>−</button>
+              <input id="pessoas-mesa" type="number" min={2} max={50} inputMode="numeric" className="dw-select w-20 text-center" value={pessoas} onChange={e => setPessoas(e.target.value)} />
+              <button type="button" className="dw-button" aria-label="Mais uma pessoa" onClick={() => setPessoas(p => String(Math.min(50, Number(p || 1) + 1)))}>+</button>
+            </div>
+            {partes.length > 1 ? <p className="mt-3 text-lg font-extrabold" aria-live="polite">{resumoDivisao(mesaAberta.aPagar, pessoas, moeda)}</p>
+              : <p className="dw-muted mt-3">Informe de 2 a 50 pessoas.</p>}
+            <p className="dw-muted mt-1">Divide o que falta pagar. Pedidos já pagos pelo celular ficam de fora.</p>
+          </section>}
+          {modo === "transferir" && <section className="mt-3 rounded-2xl border border-[var(--dw-border)] p-4" aria-label="Transferir pedidos">
+            <fieldset><legend className="text-sm font-bold">Quais pedidos vão para a outra mesa?</legend>
+              <ul className="mt-2 space-y-1">{mesaAberta.pedidos.map(p => <li key={p.id}><label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--dw-brand)]" checked={selecionados.includes(p.id)} onChange={e => setSelecionados(lista => e.target.checked ? [...lista, p.id] : lista.filter(id => id !== p.id))} />
+                <span>Pedido #{p.id}{p.cliente ? ` · ${p.cliente}` : ""} · <span className="tabular-nums">{moeda(p.total)}</span></span></label></li>)}</ul>
+            </fieldset>
+            <label className="mt-3 block text-sm font-bold" htmlFor="mesa-destino">Mesa de destino</label>
+            <select id="mesa-destino" className="dw-select mt-1 w-full" value={destino} onChange={e => setDestino(e.target.value)}>
+              <option value="">Escolha a mesa</option>
+              {outrasMesas.map(m => <option key={m.numero} value={m.numero}>Mesa {m.numero}{m.situacao === "LIVRE" ? " · livre" : ` · ocupada (${moeda(m.total)})`}</option>)}
+            </select>
+            <button type="button" className="dw-button dw-button-primary mt-3 w-full" disabled={!!acao || !destino || !selecionados.length}
+              onClick={() => executar("transferir", { destino: Number(destino), pedidoIds: selecionados.length === mesaAberta.pedidos.length ? [] : selecionados },
+                `${selecionados.length === 1 ? "Pedido transferido" : "Pedidos transferidos"} para a mesa ${destino}.`)}>
+              {acao === "transferir" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRightLeft className="h-4 w-4" />}
+              {destino ? `Transferir para a mesa ${destino}` : "Transferir"}</button>
+            {selecionados.length === mesaAberta.pedidos.length && <p className="dw-muted mt-2">Com todos os pedidos transferidos, a mesa {mesaAberta.numero} fica livre.</p>}
+          </section>}
           <div className="mt-5 grid gap-2">
             {mesaAberta.garcomChamadoEm && <button type="button" className="dw-button" disabled={!!acao} onClick={() => executar("atender-chamado", null, `Chamado da mesa ${mesaAberta.numero} atendido.`)}>
               {acao === "atender-chamado" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Atender chamado</button>}

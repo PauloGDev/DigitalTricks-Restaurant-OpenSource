@@ -6,6 +6,15 @@ import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useNotification } from "../../context/NotificationContext";
 import { respostaJson } from "../../utils/checkoutLocal.js";
 import { CATEGORIAS, carregarPreferencias, salvarPreferencias } from "../../utils/notificacoesPainel.js";
+import { ativarPush, desativarPush, estadoPush, sincronizarPush, suportaPush, consultarConfiguracaoPush, EVENTO_PUSH } from "../../utils/pushPainel.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+
+/** Limites de "pedido parado" (minutos; 0 desliga). */
+const LIMITES = [
+  { chave: "minutosAlertaAceite", id: "minutos-aceite", titulo: "Esperando aceite", sufixo: "min sem aceite", max: 240, padrao: 5 },
+  { chave: "minutosAlertaPreparo", id: "minutos-preparo", titulo: "No preparo", sufixo: "min em preparo", max: 600, padrao: 30 },
+  { chave: "minutosAlertaEntrega", id: "minutos-entrega", titulo: "Na entrega", sufixo: "min em rota", max: 600, padrao: 45 },
+];
 
 const STATUS_CLIENTE = [
   ["avisarEmPreparo", "Pedido aceito", "Quando a loja aceita e começa o preparo."],
@@ -27,6 +36,18 @@ Interruptor.propTypes = { checked: PropTypes.bool, onChange: PropTypes.func, lab
 
 /** Aba "Notificações" do Perfil: avisos deste aparelho e avisos de status para os clientes. */
 export default function NotificacoesConfig({ empresaId }) {
+  const {user}=useAuth();
+  const [pushAtivo,setPushAtivo]=useState(()=>estadoPush()?.usuarioId===String(user?.id) && estadoPush()?.empresaId===String(empresaId));
+  const [pushOcupado,setPushOcupado]=useState(false);
+  const [pushServidor,setPushServidor]=useState(null);
+  const configPush=pushServidor?.empresaId===empresaId ? pushServidor.config : null;
+  useEffect(()=>{
+    let ativo=true;
+    if(empresaId && suportaPush()) consultarConfiguracaoPush(empresaId)
+      .then(config=>{if(ativo)setPushServidor({empresaId,config});})
+      .catch(()=>{if(ativo)setPushServidor({empresaId,config:{disponivel:false,erro:true}});});
+    return()=>{ativo=false;};
+  },[empresaId]);
   const { showNotification } = useNotification();
   const [aparelho, setAparelho] = useState(carregarPreferencias);
   const [permissao, setPermissao] = useState(() => (typeof Notification === "undefined" ? "indisponivel" : Notification.permission));
@@ -43,7 +64,23 @@ export default function NotificacoesConfig({ empresaId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empresaId]);
 
-  const mudarAparelho = (chave, valor) => setAparelho(salvarPreferencias({ ...aparelho, [chave]: valor }));
+  useEffect(()=>{
+    const atualizar=()=>setPushAtivo(estadoPush()?.usuarioId===String(user?.id) && estadoPush()?.empresaId===String(empresaId));
+    window.addEventListener(EVENTO_PUSH,atualizar);return()=>window.removeEventListener(EVENTO_PUSH,atualizar);
+  },[user?.id,empresaId]);
+  const mudarAparelho = (chave, valor) => {
+    const preferencias=salvarPreferencias({ ...aparelho, [chave]: valor });setAparelho(preferencias);
+    sincronizarPush(user?.id,empresaId,preferencias).catch(()=>showNotification('Preferências locais salvas. Não foi possível atualizar o push; tente novamente.','error'));
+  };
+  async function mudarPush(valor) {
+    setPushOcupado(true);
+    try {
+      if(valor) await ativarPush(user.id,empresaId,aparelho,configPush);else await desativarPush();
+      setPushAtivo(valor);setPermissao(Notification.permission);
+      showNotification(valor?'Avisos com o painel fechado ativados neste aparelho.':'Avisos com o painel fechado desativados.','success');
+    } catch(e) {showNotification(e.message,'error');}
+    finally {setPushOcupado(false);}
+  }
 
   async function ativarNavegador(valor) {
     if (!valor) { mudarAparelho("navegador", false); return; }
@@ -65,8 +102,8 @@ export default function NotificacoesConfig({ empresaId }) {
   async function salvarCliente() {
     setSalvando(true); setErro("");
     try {
-      const corpo = Object.fromEntries(["clienteWhatsapp", "clienteEmail", "modeloStatusWhatsapp", "minutosAlertaAceite", ...STATUS_CLIENTE.map(([k]) => k)].map(k => [k, cliente[k]]));
-      if (corpo.minutosAlertaAceite === "" || corpo.minutosAlertaAceite == null) corpo.minutosAlertaAceite = original.minutosAlertaAceite;
+      const corpo = Object.fromEntries(["clienteWhatsapp", "clienteEmail", "modeloStatusWhatsapp", ...LIMITES.map(l => l.chave), ...STATUS_CLIENTE.map(([k]) => k)].map(k => [k, cliente[k]]));
+      for (const { chave } of LIMITES) if (corpo[chave] === "" || corpo[chave] == null) corpo[chave] = original[chave];
       const salvo = await fetch(url, { method: "PUT", headers: headers(), body: JSON.stringify(corpo) }).then(respostaJson);
       setCliente(salvo); setOriginal(salvo);
       showNotification("Preferências do restaurante salvas.", "success");
@@ -88,27 +125,34 @@ export default function NotificacoesConfig({ empresaId }) {
             checked={aparelho.navegador && permissao === "granted"} disabled={permissao === "indisponivel"} onChange={ativarNavegador} />
         </div>
         {aparelho.navegador && permissao === "granted" && <button type="button" className="dw-button mt-3" onClick={testarAviso}><Send className="h-4 w-4" />Mostrar aviso de teste</button>}
+        <div className="mt-3"><Interruptor label="Avisar com o painel fechado" checked={pushAtivo} disabled={pushOcupado || !suportaPush() || (!pushAtivo && !configPush?.disponivel)} onChange={mudarPush}
+          description={pushOcupado?'Atualizando este aparelho…':!suportaPush()?'Disponível em navegadores compatíveis. No iPhone/iPad, adicione o painel à Tela de Início e abra por esse ícone.':!configPush?'Verificando disponibilidade…':configPush.erro?'Não foi possível verificar os avisos. Reabra esta aba para tentar novamente.':!configPush.disponivel?'Os avisos com o painel fechado não estão disponíveis neste ambiente.':'Receba um aviso mesmo sem uma aba do painel aberta. Ao sair da conta, os avisos são desligados neste aparelho.'} /></div>
+        <p className="dw-muted mt-2">O aviso na tela bloqueada não mostra nomes ou dados de pedidos. A entrega depende da conexão e das permissões de notificação do aparelho.</p>
         <p className="mt-5 text-sm font-bold text-[var(--dw-text)]">O que avisar</p>
         <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {CATEGORIAS.map(c => <Interruptor key={c.chave} label={c.rotulo} description={c.descricao} checked={aparelho[c.chave]} onChange={v => mudarAparelho(c.chave, v)} />)}
         </div>
-        <p className="dw-muted mt-3">Salvo automaticamente. A lista do sino guarda os últimos 100 avisos neste navegador.</p>
+        <p className="dw-muted mt-3">Salvo automaticamente neste aparelho. O sino guarda seus últimos 100 avisos na sua conta, iguais em qualquer computador.</p>
       </section>
 
       {/* Pedido parado (vale para toda a equipe) */}
       {cliente && <section className="dw-panel">
         <div className="flex items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-500"><Timer className="h-5 w-5" aria-hidden="true" /></span>
-          <div><h3 className="dw-panel-title">Pedido parado</h3><p className="dw-muted">Avisa a equipe quando um pedido fica em “Recebido” sem ser aceito. Vale para todos os aparelhos do restaurante.</p></div>
+          <div><h3 className="dw-panel-title">Pedido parado</h3><p className="dw-muted">Avisa a equipe quando um pedido demora em uma etapa. Vale para todos os aparelhos do restaurante.</p></div>
         </div>
-        <label className="mt-5 flex flex-wrap items-center gap-3 text-sm font-bold text-[var(--dw-text)]" htmlFor="minutos-aceite">
-          Avisar depois de
-          <input id="minutos-aceite" type="number" inputMode="numeric" min={0} max={240} className="dw-select w-24 text-center"
-            value={cliente.minutosAlertaAceite ?? 5}
-            onChange={e => setCliente({ ...cliente, minutosAlertaAceite: e.target.value === "" ? "" : Math.max(0, Math.min(240, Number(e.target.value))) })} />
-          minutos sem aceite
-        </label>
-        <p className="dw-muted mt-2">Use 0 para desligar. Cada pedido gera um aviso só, no sino e com som.</p>
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
+          {LIMITES.map(({ chave, id, titulo, sufixo, max, padrao }) => <label key={chave} htmlFor={id} className="rounded-xl border border-[var(--dw-border)] p-3 text-sm font-bold text-[var(--dw-text)]">
+            {titulo}
+            <span className="mt-2 flex items-center gap-2 font-normal text-[var(--dw-muted)]">
+              <input id={id} type="number" inputMode="numeric" min={0} max={max} className="dw-select w-20 text-center"
+                value={cliente[chave] ?? padrao}
+                onChange={e => setCliente({ ...cliente, [chave]: e.target.value === "" ? "" : Math.max(0, Math.min(max, Number(e.target.value))) })} />
+              {sufixo}
+            </span>
+          </label>)}
+        </div>
+        <p className="dw-muted mt-2">Use 0 para desligar. Cada pedido gera um aviso só de cada tipo, no sino e com som.</p>
       </section>}
 
       {/* Para os clientes */}

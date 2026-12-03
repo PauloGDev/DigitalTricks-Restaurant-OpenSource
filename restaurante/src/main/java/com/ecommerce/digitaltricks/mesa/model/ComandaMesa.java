@@ -32,6 +32,8 @@ public class ComandaMesa {
     private LocalDateTime contaPedidaEm;
     /** Como o cliente disse que vai pagar: DINHEIRO, CARTAO ou PIX. */
     private String formaPagamentoPedida;
+    /** Em quantas pessoas o cliente pediu para dividir a conta (nulo: sem divisão). */
+    private Integer contaDividirEm;
     /** Como a conta foi paga, informado pela equipe ao fechar. */
     private String formaPagamentoFechamento;
 
@@ -54,6 +56,8 @@ public class ComandaMesa {
     public void setContaPedidaEm(LocalDateTime v) { contaPedidaEm = v; }
     public String getFormaPagamentoPedida() { return formaPagamentoPedida; }
     public void setFormaPagamentoPedida(String v) { formaPagamentoPedida = v; }
+    public Integer getContaDividirEm() { return contaDividirEm; }
+    public void setContaDividirEm(Integer v) { contaDividirEm = v; }
     public String getFormaPagamentoFechamento() { return formaPagamentoFechamento; }
 
     public void fechar(LocalDateTime quando, String usuario, String forma) {

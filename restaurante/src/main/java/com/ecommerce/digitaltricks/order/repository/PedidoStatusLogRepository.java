@@ -8,6 +8,7 @@ import java.util.List;
 
 @Repository
 public interface PedidoStatusLogRepository extends JpaRepository<PedidoStatusLog, Long> {
+    List<PedidoStatusLog> findByPedidoIdInOrderByDataAsc(java.util.Collection<Long> ids);
     interface EntradaPreparo {
         Long getPedidoId();
         java.time.LocalDateTime getEntradaEm();

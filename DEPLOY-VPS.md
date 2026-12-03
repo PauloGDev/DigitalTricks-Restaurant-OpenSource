@@ -13,6 +13,63 @@ A VPS (Ubuntu 24.04) já hospeda outros sites pelo **Nginx**, cada um com backen
 
 Os arquivos-modelo estão em `deploy/`.
 
+## Sessão, privacidade e HSTS — 03/12/2026, 16h48 (Fortaleza)
+
+Frontend atual: `seguranca-20261203`; backend permanece `push-20261203`.
+
+- Correções de respostas de sessão atrasadas, perfil/ofertas/histórico do cliente, disponibilidade de push antes de pedir permissão e canal `contato@digitaltricks.com.br` na Política de Privacidade.
+- HTML ativo SHA-256: `e5ff634521518fdeba0c58775c87a2d7d6f5b670e580525305385a170ea8b002`. JAR preservado: `35b0aff78ff85037617f28785f8fac2c03730d71561c962192d8b683d399675f`.
+- Artefatos e logs: `/opt/app/geste/releases/seguranca-20261203/`; frontend anterior em `/opt/app/geste/frontend/dist.antes-seguranca-20261203`. Marcador de publicação: `2026-12-03T19:48:37+00:00`. Sem migração nem reinício de backend.
+- HSTS: `max-age=2592000`, sem preload/includeSubDomains. Script `deploy/configurar-hsts.py` prepara outro arquivo somente após detectar HTTPS no virtual host. Configuração anterior, nova, script de ativação e log preservados na release. Nginx validado antes de reload, com rollback preparado; conferidos domínio raiz, www, API e 404 de asset. Marcador `hsts-publicado`: `2026-12-03T19:44:16+00:00`.
+- Cabeçalho repetido nos locations que definem Cache-Control, conforme a [regra de herança do Nginx](https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header); header do upstream ocultado para evitar duplicação. Não utiliza `add_header_inherit`, indisponível no Nginx 1.24 da VPS.
+- Validação: **159 testes backend e 74 frontend**, build de produção com API pública. HTML, manifesto e worker conferidos pela ativação; cinco JS públicos (index, Perfil, GerenciarPerfil e Política) com SHA-256 igual ao build. Login/API/página de privacidade HTTP 200, backend ativo e `NRestarts=0`.
+- Revisão visual local concluída por navegador isolado: QR desktop/mobile/temas, download e folha PDF, avisos agrupados, divisão/transferência, modais e estoque. Limites e evidências em `UX-REDESIGN-NOTAS.md`. Nada disso constitui homologação de integrações externas ou painel autenticado na produção.
+
+## QR Code e avisos agrupados publicados — 03/12/2026, 16h33 (Fortaleza)
+
+Frontend atual: `qrcode-avisos-20261203`; backend permanece `push-20261203`. Publicação apenas de frontend, com QR Code responsivo e agrupamento de avisos temporários por situação, preservando histórico individual.
+
+- HTML ativo SHA-256: `a4788cc59f1a03c08baad699c49177795213b9cb3f2c21a56f11608fed982229`.
+- JAR preservado SHA-256: `35b0aff78ff85037617f28785f8fac2c03730d71561c962192d8b683d399675f`. Sem migrações, mudança de configuração ou reinício do backend.
+- Release privada: `/opt/app/geste/releases/qrcode-avisos-20261203`, com pacote, `SHA256SUMS`, script, log, HTML/worker/manifesto conferidos e hashes ativos. Marcador `2026-12-03T19:33:25+00:00`.
+- Versão anterior preservada em `/opt/app/geste/frontend/dist.antes-qrcode-avisos-20261203`. Ativação com lock, verificação do hash anterior e rollback de diretórios em caso de erro; assets antigos mantidos para abas abertas. Reversão não foi necessária.
+- Validação local: 68 testes frontend e build de produção, `VITE_API_URL=https://www.digitaltricks.com.br/api`. Pacote e evidências locais em `.publicar/qrcode-avisos-20261203/`.
+- Verificação pública: HTML/worker/manifesto iguais aos artefatos ativos; JS/CSS de QR Code, contexto de notificações e arquivos index (seis arquivos) HTTP 200 e SHA-256 iguais ao build. Login e API de disponibilidade HTTP 200; Nginx/backend ativos, `NRestarts=0`.
+- Limite: visual desktop escuro conferido na rodada anterior; mobile/tema claro, impressão/download e interação real dos avisos ainda aguardam revisão. Automação visual indisponível/inconsistente nesta rodada. Nenhum dado de teste criado em produção nem envio externo realizado.
+
+## Push do painel publicado — 03/12/2026, 16h15 (Fortaleza)
+
+Versão atual do backend: `push-20261203`; frontend final: `push-20261203-ajuste` (evita avisos duplicados entre aba e push e serve o manifesto com tipo JSON). As publicações abaixo são históricas.
+
+- JAR ativo: SHA-256 `35b0aff78ff85037617f28785f8fac2c03730d71561c962192d8b683d399675f`.
+- HTML ativo: SHA-256 `b5014ee651b901de17800103a9d85585214568ea0464c88308b7de6e080ffb70`.
+- Artefatos, manifests e scripts guardados em `/opt/app/geste/releases/push-20261203` e `/opt/app/geste/releases/push-20261203-ajuste`. Marcador da ativação final: `2026-12-03T19:15:50+00:00`.
+- Backup do banco anterior à ativação em `push-20261203/backup-pre-ativacao.sql.gz`, íntegro; JAR anterior em `app.anterior.jar` e configuração anterior em `geste.env.anterior` no mesmo diretório privado. Frontends anteriores em `/opt/app/geste/frontend/dist.antes-push-20261203` e `dist.antes-push-20261203-ajuste`. Scripts revertem artefatos/configuração se a ativação falhar; não houve reversão.
+- Migração `20261211_push_painel.sql` aplicada duas vezes na cópia restaurada `geste_validacao_push_20261203`, sob papel `geste`, antes da produção. Tabela `inscricao_push` na produção pertence a `geste` e estava vazia na conferência.
+- `deploy/configurar-push.py` gera o par VAPID ES256 via OpenSSL diretamente na VPS; não imprime chaves, preserva chaves existentes e grava com modo 600. A geração/idempotência foi testada em arquivo fictício. `PUSH_ENABLED=true`; `PUSH_PUBLIC_KEY` é a chave pública não comprimida em base64url; `PUSH_PRIVATE_KEY` é PKCS8 DER em base64url. Nunca colocar a privada em variáveis `VITE_*`. O contato VAPID é a URL pública do site.
+- Validação: **155 testes backend e 60 frontend aprovados**, builds concluídos. Cobertura inclui isolamento entre usuário/loja, papéis, opt-in/categorias, bloqueio de endpoints indevidos, JWT VAPID assinado, fila/retentativas, inscrição expirada, vínculo revogado, atualização concorrente, logout e clique no service worker. Transporte externo simulado nos testes; nenhum push real enviado.
+- Verificação pública: Home, login, API de disponibilidade, `/dashboard-manifest.json` (`application/json`) e `/dashboard-push-sw.js` (`application/javascript`) responderam 200. API de configuração push sem login respondeu 403. Nginx e backend ativos, zero reinícios automáticos e nenhum `ERROR` observado após a ativação.
+- A ativação fica em **Perfil → Notificações → Avisar com o painel fechado**. A inscrição vale por 30 dias e é renovada ao abrir o painel; ao sair, o navegador cancela a inscrição e fecha os avisos exibidos. O servidor revalida o vínculo antes do envio. As mensagens externas são sinais sem payload; o aparelho mostra um texto genérico e abre o painel autenticado. O service worker não intercepta requisições nem armazena páginas ou credenciais em cache.
+- **Ainda não homologado:** recebimento real com a aba fechada, permissões e comportamento do sistema operacional, revisão visual completa dos fluxos. Navegador integrado indisponível; manter a homologação em aberto até testar no aparelho. Produção continua sem restaurante real, conforme decisão do dono.
+
+Referências de protocolo usadas na implementação: [VAPID — RFC 8292](https://www.rfc-editor.org/rfc/rfc8292), [Web Push Protocol](https://web.dev/articles/push-notifications-web-push-protocol) e [Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API).
+
+## Pacote completo publicado — 03/12/2026, 15h54 (Fortaleza)
+
+Versão ativa: `pacote-20261203-final`, preparada a partir do diretório de trabalho sobre `06355bd`, incluindo as alterações locais de mesas, avisos, mídia/status de WhatsApp e estoque, além da correção de precisão dos horários das comandas. Frontend compilado com `VITE_API_URL=https://www.digitaltricks.com.br/api`.
+
+- **JAR ativo:** SHA-256 `675ecefa60dd5c90a39618ae9946c30e654e6adb8b8bae5fb4b82213815c277a`.
+- **HTML ativo:** SHA-256 `d5bd0e94051597e58d26a4c54e49f129c19f5c62755ef830db04f2b39b2ecf5f`.
+- **Pacote e evidências na VPS:** `/opt/app/geste/releases/pacote-20261203-final/`. Contém `SHA256SUMS`, `ativar.sh`, `migracoes.sql`, logs de validação/produção, `artefatos-ativos.sha256` e marcador `publicado` (`2026-12-03T18:54:46+00:00`).
+- **Backup anterior à ativação:** `backup-pre-ativacao.sql.gz` no mesmo diretório, com acesso restrito e integridade gzip conferida. JAR anterior em `app.anterior.jar`; frontend anterior em `/opt/app/geste/frontend/dist.antes-pacote-20261203-final`. Assets antigos preservados no novo `dist/assets` para abas abertas.
+- **Migrações aplicadas:** `20261206_mesa_transferir_dividir`, `20261207_aviso_painel`, `20261208_atraso_preparo_entrega`, `20261209_whatsapp_status_midia`, `20261210_controle_estoque`. Antes da produção, restauração de backup e dupla execução no PostgreSQL isolado `geste_validacao_pacote_20261203`. Na produção, execução transacional com `SET ROLE geste`; 14 novas colunas, tabela de avisos, proprietário e acesso à sequência confirmados.
+- **Validação:** 147 testes backend e 54 frontend aprovados; builds concluídos. API local conferiu pedido presencial, transferência de R$ 6,50 entre mesas, pedido de divisão em três pessoas, quitação da conta e leitura do sino persistida após novo login. Teste de regressão reproduziu o total zero antes da correção.
+- **Ativação:** verifica hashes e versão anterior, preserva artefatos, para o backend, faz backup, aplica migrações e reinicia. Reverte os artefatos automaticamente se a ativação/saúde falhar; as migrações aditivas permanecem. Não foi necessário reverter. Nginx passou na checagem de configuração.
+- **Verificação pública:** Home, login, API de disponibilidade e assets do HTML responderam HTTP 200; HTML público igual ao build. API de mesas sem autenticação respondeu 403. Backend e Nginx ativos, zero reinícios automáticos e nenhum registro `ERROR` observado na inicialização conferida.
+- **Limites da homologação:** revisão visual dos novos fluxos ficou parcial quando o acesso ao navegador se tornou indisponível. Produção ainda sem restaurantes; painel logado em produção, pagamentos, WhatsApp e demais serviços externos não foram homologados com contas reais.
+
+As seções abaixo preservam o histórico de publicações anteriores; os hashes acima identificam a versão atual.
+
 ## Publicação do frontend — 03/12/2026
 
 Dashboard simplificado e divisão do bundle publicados a partir de `.publicar/dashboard-20261203/dist`, com API `https://www.digitaltricks.com.br/api`. Não houve alteração do JAR, banco, configuração do Nginx ou reinício do backend.

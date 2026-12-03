@@ -57,6 +57,22 @@ class FluxosCriticosTest {
     static final String ENDERECO = ",\"endereco\":{\"cep\":\"60000000\",\"logradouro\":\"Rua Teste\",\"numero\":\"10\",\"bairro\":\"Centro\",\"cidade\":\"Fortaleza\",\"uf\":\"CE\"}";
     Empresa empresa(String slug) {var e=new Empresa();e.setNomeFantasia(slug);e.setCnpj(slug);e.setSlug(slug);e.setLatitude(-3.7);e.setLongitude(-38.5);e.setTaxaEntregaFixa(8d);e.setAceitaDelivery(true);e.setAceitaRetirada(true);return empresas.saveAndFlush(e);}
     String payload(int qty,double freight) {return "{\"tipoEntrega\":\"DELIVERY\",\"tipoPagamento\":\"PAY_ON_DELIVERY\",\"pagamentoNaEntrega\":{\"metodo\":\"CASH\",\"precisaTroco\":false},\"frete\":{\"valor\":"+freight+"},\"itens\":[{\"produtoId\":"+produto.getId()+",\"quantidade\":"+qty+"}]"+ENDERECO+"}";}
+    @Test void analytics360FiltraExportaEImpedeOutraUnidade() throws Exception {
+        var item=new ItemPedido(produto,"Preço histórico",2,new BigDecimal("10"),null);
+        var p=new Pedido();p.setEmpresa(empresa);p.setCliente(cliente);p.setData(java.time.LocalDateTime.now().minusDays(1));p.setItens(new ArrayList<>(List.of(item)));p.setTotal(new BigDecimal("25"));p.setValorFrete(8d);p.setDescontoCupom(new BigDecimal("3"));p.setStatus(StatusPedido.ENTREGUE);p.setStatusPagamento(StatusPagamento.APROVADO);p.setTipoPagamento(TipoPagamento.PIX);pedidos.saveAndFlush(p);
+        String rota="/api/empresas/"+empresa.getId()+"/analytics360";
+        mvc.perform(get(rota).header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.resumo.vendas").value(17)).andExpect(jsonPath("$.produtos[0].receita").value(17)).andExpect(jsonPath("$.clientes.novos").value(1));
+        mvc.perform(get(rota).param("modalidade","MESA").header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.resumo.pedidos").value(0));
+        mvc.perform(get(rota).param("unidade",outra.getId().toString()).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        mvc.perform(get(rota+"/exportar").param("formato","xlsx").header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(header().string("Content-Type","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+        mvc.perform(get(rota+"/exportar").param("unidade",outra.getId().toString()).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        mvc.perform(put(rota+"/preferencias").header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content("{\"cards\":[\"vendas\"],\"metas\":{\"vendas\":500}}" )).andExpect(status().isOk());
+        mvc.perform(get(rota+"/preferencias").header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.metas.vendas").value(500));
+    }
+    @Test void analyticsRestritoAGestaoMesmoComRoleAdminNoToken() throws Exception {
+        var v=vinculos.findByUsuarioUsernameAndAtivoTrue(jwt.extractUsername(staff)).getFirst();v.setPapel(PapelEmpresa.ATENDENTE);vinculos.saveAndFlush(v);
+        for(String path:List.of("analytics","analytics360","analytics360/exportar","analytics360/preferencias"))mvc.perform(get("/api/empresas/"+empresa.getId()+"/"+path).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+    }
     @Test void impedeAdministradorDeOutraEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+outra.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());}
     @Test void permiteAdministradorDaEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+empresa.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isOk());}
     @Test void clienteNaoAcessaPedidosAdmin() throws Exception {mvc.perform(get("/api/pedidos/admin?page=0&size=10").header("Authorization","Bearer "+client)).andExpect(status().isForbidden());}
@@ -84,6 +100,27 @@ class FluxosCriticosTest {
         cliente.setStatus(Arrays.stream(StatusUsuario.values()).filter(s -> s!=StatusUsuario.ATIVO).findFirst().orElseThrow());
         clientes.saveAndFlush(cliente);
         assertThrows(org.springframework.security.authentication.BadCredentialsException.class,()->sessions.rotate(original));
+    }
+    @Test void equipeInativaPerdeAcessoMesmoComJwtAindaValido() throws Exception {
+        var u=usuarios.findByUsername(jwt.extractUsername(staff)).orElseThrow();
+        String refresh=sessions.create(staff);
+        u.setStatus(Arrays.stream(StatusUsuario.values()).filter(s -> s!=StatusUsuario.ATIVO).findFirst().orElseThrow());
+        usuarios.flush();
+        mvc.perform(get("/api/admin/empresas/"+empresa.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isUnauthorized());
+        assertThrows(org.springframework.security.authentication.BadCredentialsException.class,()->sessions.rotate(refresh));
+    }
+    @Test void vinculoRevogadoBloqueiaJwtAntigo() throws Exception {
+        var v=vinculos.findByUsuarioUsernameAndAtivoTrue(jwt.extractUsername(staff)).get(0);
+        v.setAtivo(false);vinculos.saveAndFlush(v);
+        mvc.perform(get("/api/admin/empresas/"+empresa.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+    }
+    @Test void papelAtualValeMaisQueRoleAdminDoJwtAntigo() throws Exception {
+        var v=vinculos.findByUsuarioUsernameAndAtivoTrue(jwt.extractUsername(staff)).get(0);
+        v.setPapel(PapelEmpresa.ATENDENTE);vinculos.saveAndFlush(v);
+        mvc.perform(put("/api/admin/empresas/"+empresa.getId()+"/fidelidade/config").header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"pontosPorPedido\":3,\"pontosPorValor\":0.1}" )).andExpect(status().isForbidden());
+    }
+    @Test void renovacaoELogoutRejeitamOrigemExterna() throws Exception {
+        for(String rota:List.of("refresh","logout")) mvc.perform(post("/api/auth/"+rota).header("Origin","https://outro-site.invalid")).andExpect(status().isForbidden());
     }
     @Test void rejeitaWebhookSemAssinatura() throws Exception {mvc.perform(post("/api/webhooks/mercadopago").contentType(MediaType.APPLICATION_JSON).content("{\"data\":{\"id\":\"1\"}}")).andExpect(status().isUnauthorized());mvc.perform(post("/webhooks/whatsapp").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());}
     @Test void exportaPdfValidoECsv() throws Exception {byte[] pdf=reports.pdf(empresa.getId(),java.time.LocalDate.now(),java.time.LocalDate.now());try(var doc=org.apache.pdfbox.Loader.loadPDF(pdf)){assertEquals(1,doc.getNumberOfPages());}assertTrue(new String(reports.csv(empresa.getId(),java.time.LocalDate.now(),java.time.LocalDate.now()),java.nio.charset.StandardCharsets.UTF_8).contains("Pedido;Data"));}

@@ -216,7 +216,7 @@ public class PedidoAdminController {
         p.setTipoPagamento(TipoPagamento.PAY_ON_DELIVERY);var pg=new PagamentoNaEntrega();pg.setMetodo(req.metodo());pg.setPrecisaTroco(false);p.setPagamentoNaEntrega(pg);
         p.setStatusPagamento(req.pagamentoRecebido()?StatusPagamento.APROVADO:StatusPagamento.PENDENTE);
         p.setStatus(req.finalizarDireto()?StatusPedido.ENTREGUE:itens.stream().anyMatch(ItemPedido::isNecessitaPreparo)?StatusPedido.EM_PREPARO:StatusPedido.PRONTO);
-        pedidos.saveAndFlush(p);status.registrarStatusInicial(p);notificacoes.notificarNovoPedido(p);return view(p,true);
+        facade.baixarEstoque(p);pedidos.saveAndFlush(p);status.registrarStatusInicial(p);notificacoes.notificarNovoPedido(p);return view(p,true);
     }
     private static Map<String,Object> map(Object... pairs) { Map<String,Object> m=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],pairs[i+1]);return m; }
 }

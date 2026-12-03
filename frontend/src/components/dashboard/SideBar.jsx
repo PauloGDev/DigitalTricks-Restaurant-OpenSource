@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
 import {
   Armchair,
   Package,
@@ -18,18 +19,20 @@ import {
   QrCode,
   Trophy,
   MessageCircle,
+  Lock,
 } from "lucide-react";
+import { permite, nomePlano, RECURSOS } from "../../utils/planos.js";
 import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../../context/http.js";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useAuth } from "../../context/AuthContext";
 import { buildPermissions, normalizeRoles } from "../../utils/acl";
 
-function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark, badge = 0, badgeLabel }) {
+function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark, badge = 0, badgeLabel, bloqueado }) {
   return (
     <button
       onClick={onClick}
-      aria-label={badge > 0 ? `${label}, ${badgeLabel || badge}` : undefined}
+      aria-label={bloqueado ? `${label}, disponível no plano ${bloqueado}` : badge > 0 ? `${label}, ${badgeLabel || badge}` : undefined}
       className={[
         "group w-full rounded-2xl border px-4 py-3 text-left transition-all duration-300",
         "flex items-center gap-3",
@@ -74,7 +77,8 @@ function NavItemButton({ active, onClick, icon: Icon, label, hint, isDark, badge
         ) : null}
       </span>
 
-      {badge > 0 && (
+      {bloqueado && <Lock aria-hidden="true" className={["h-4 w-4 shrink-0", active ? "text-white" : isDark ? "text-white/45" : "text-zinc-400"].join(" ")} />}
+      {!bloqueado && badge > 0 && (
         <span aria-hidden="true" className={["grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold", active ? "bg-white text-brand-700" : "bg-[#25D366] text-white"].join(" ")}>
           {badge > 99 ? "99+" : badge}
         </span>
@@ -152,8 +156,12 @@ function SectionTitle({ children, isDark }) {
   );
 }
 
-const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notificationControl }) => {
+const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notificationControl, plano }) => {
   const { user, logout: authLogout } = useAuth();
+  // Item fora do plano: continua no menu com cadeado e leva à explicação de como liberar.
+  const bloqueio = recurso => (permite(plano, recurso) ? undefined : nomePlano(RECURSOS[recurso].minimo));
+  const mesasLiberadas = permite(plano, "MESAS"), whatsappLiberado = permite(plano, "WHATSAPP");
+  const gestao = !user?.papel || ["DONO", "GERENTE"].includes(user.papel);
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {
     const query = window.matchMedia('(max-width: 767px)');
@@ -173,7 +181,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
   const [mesasChamando, setMesasChamando] = useState(0);
   useEffect(() => {
     const empresaId = user?.empresaId;
-    if (!empresaId) return undefined;
+    if (!empresaId || !mesasLiberadas) return undefined;
     let ativo = true, espera = null;
     const contar = () => apiFetch(`${API_BASE_URL}/empresas/${empresaId}/mesas`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
       .then(res => (res.ok ? res.json() : null))
@@ -184,13 +192,13 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
     window.addEventListener("geste-mesas", aoEvento);
     const timer = setInterval(contar, 60000);
     return () => { ativo = false; clearTimeout(espera); clearInterval(timer); window.removeEventListener("geste-mesas", aoEvento); };
-  }, [user?.empresaId]);
+  }, [user?.empresaId, mesasLiberadas]);
 
   // Conversas do WhatsApp com mensagens não lidas: contador no item Atendimento.
   const [conversasNaoLidas, setConversasNaoLidas] = useState(0);
   useEffect(() => {
     const empresaId = user?.empresaId;
-    if (!empresaId) return undefined;
+    if (!empresaId || !whatsappLiberado) return undefined;
     let ativo = true, espera = null;
     const contar = () => apiFetch(`${API_BASE_URL}/empresas/${empresaId}/atendimento/conversas`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
       .then(res => (res.ok ? res.json() : null))
@@ -201,7 +209,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
     window.addEventListener("geste-atendimento", aoEvento);
     const timer = setInterval(contar, 60000);
     return () => { ativo = false; clearTimeout(espera); clearInterval(timer); window.removeEventListener("geste-atendimento", aoEvento); };
-  }, [user?.empresaId]);
+  }, [user?.empresaId, whatsappLiberado]);
 
   // Endereço público do cardápio deste restaurante (o link antigo ia para /produtos, rota inexistente).
   const [slugLoja, setSlugLoja] = useState(null);
@@ -417,6 +425,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     label="Mesas"
                     hint="Comandas, chamados e contas"
                     badge={mesasChamando}
+                    bloqueado={bloqueio("MESAS")}
                     badgeLabel={`${mesasChamando} ${mesasChamando === 1 ? "mesa chamando" : "mesas chamando"}`}
                     isDark={isDark}
                   />
@@ -431,6 +440,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     label="Atendimento"
                     hint="Conversas do WhatsApp"
                     badge={conversasNaoLidas}
+                    bloqueado={bloqueio("WHATSAPP")}
                     badgeLabel={`${conversasNaoLidas} ${conversasNaoLidas === 1 ? "conversa com mensagem não lida" : "conversas com mensagens não lidas"}`}
                     isDark={isDark}
                   />
@@ -447,7 +457,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     isDark={isDark}
                   />
 
-                  <NavItemButton
+                  {gestao && <NavItemButton
                     active={section === "analytics"}
                     onClick={() => {
                       changeSection("analytics");
@@ -457,7 +467,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     label="Analytics"
                     hint="Métricas e desempenho"
                     isDark={isDark}
-                  />
+                  />}
 
                   <NavItemButton
                     active={section === "qrcode"}
@@ -480,18 +490,19 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     icon={Trophy}
                     label="Fidelidade"
                     hint="Pontos, níveis e recompensas"
+                    bloqueado={bloqueio("FIDELIDADE")}
                     isDark={isDark}
                   />
 
                   <NavItemButton
-                    active={section === "perfil"}
+                    active={section === "restaurante"}
                     onClick={() => {
-                      changeSection("perfil");
+                      changeSection("restaurante");
                       closeMobile();
                     }}
                     icon={Store}
-                    label="Perfil do restaurante"
-                    hint="Dados, endereço e Mercado Pago"
+                    label="Meu restaurante"
+                    hint={plano?.emTeste ? `Teste grátis · ${plano.diasTeste} ${plano.diasTeste === 1 ? "dia" : "dias"}` : plano ? `Plano ${nomePlano(plano.planoEfetivo)}` : "Dados da loja, plano e conexões"}
                     isDark={isDark}
                   />
                 </div>
@@ -614,5 +625,11 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
     </>
   );
 };
+
+NavItemButton.propTypes = { active: PropTypes.bool, onClick: PropTypes.func, icon: PropTypes.elementType.isRequired, label: PropTypes.string.isRequired, hint: PropTypes.string, isDark: PropTypes.bool, badge: PropTypes.number, badgeLabel: PropTypes.string, bloqueado: PropTypes.string };
+NavItemLink.propTypes = { to: PropTypes.string.isRequired, icon: PropTypes.elementType.isRequired, label: PropTypes.string.isRequired, hint: PropTypes.string, isDark: PropTypes.bool };
+SectionTitle.propTypes = { children: PropTypes.node, isDark: PropTypes.bool };
+Sidebar.propTypes = { section: PropTypes.string, changeSection: PropTypes.func.isRequired, sidebarOpen: PropTypes.bool, setSidebarOpen: PropTypes.func.isRequired, notificationControl: PropTypes.node,
+  plano: PropTypes.shape({ emTeste: PropTypes.bool, diasTeste: PropTypes.number, planoEfetivo: PropTypes.string, recursos: PropTypes.object }) };
 
 export default Sidebar;

@@ -49,18 +49,20 @@ public class MesaService {
     private final EmpresaRepository empresas;
     private final NotificacaoPedidoService notificacoes;
     private final SimpMessagingTemplate messaging;
+    private final com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService avisos;
 
     public MesaService(MesaRepository mesas, ComandaMesaRepository comandas, PedidoRepository pedidos, PedidoStatusLogRepository logs,
-                       EmpresaRepository empresas, NotificacaoPedidoService notificacoes, SimpMessagingTemplate messaging) {
+                       EmpresaRepository empresas, NotificacaoPedidoService notificacoes, SimpMessagingTemplate messaging,
+                       com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService avisos) {
         this.mesas = mesas; this.comandas = comandas; this.pedidos = pedidos; this.logs = logs;
-        this.empresas = empresas; this.notificacoes = notificacoes; this.messaging = messaging;
+        this.empresas = empresas; this.notificacoes = notificacoes; this.messaging = messaging; this.avisos = avisos;
     }
 
     /* ───────────── Equipe ───────────── */
 
     @Transactional
     public List<Map<String, Object>> listar(Long empresaId) {
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         // Mesa usada num pedido (QR Code ou balcão) entra na lista mesmo sem cadastro prévio.
         for (Integer numero : pedidos.mesasComPedidoDesde(empresaId, agora.minus(JANELA_ABERTURA)))
             if (numero != null && numero > 0 && numero <= 9999 && mesas.findByEmpresaIdAndNumero(empresaId, numero).isEmpty())
@@ -119,7 +121,7 @@ public class MesaService {
         List<Pedido> lista = pedidosDa(c);
         if (lista.stream().anyMatch(p -> p.getStatus() == StatusPedido.AGUARDANDO_PAGAMENTO))
             throw new IllegalArgumentException("Há pedido desta mesa aguardando pagamento online. Confirme ou cancele esse pedido antes de fechar a conta.");
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         for (Pedido p : lista) {
             if (p.getStatus() == StatusPedido.CANCELADO || p.getTipoPagamento() != TipoPagamento.PAY_ON_DELIVERY
                     || p.getStatusPagamento() != StatusPagamento.PENDENTE) continue;
@@ -136,6 +138,42 @@ public class MesaService {
         return resumo(numero, c, false);
     }
 
+    /**
+     * Passa pedidos da conta aberta de uma mesa para outra (cliente trocou de mesa ou juntou mesas).
+     * Sem {@code pedidoIds}, passa todos. A mesa de origem que fica sem pedidos é liberada.
+     */
+    @Transactional
+    public Map<String, Object> transferir(Long empresaId, int origem, Integer destino, Collection<Long> pedidoIds, String usuario) {
+        if (destino == null) throw new IllegalArgumentException("Escolha a mesa de destino.");
+        if (destino == origem) throw new IllegalArgumentException("Escolha uma mesa diferente da atual.");
+        exigirMesa(empresaId, destino);
+        ComandaMesa c = comandaAtual(empresaId, origem, false).orElseThrow(() -> new IllegalArgumentException("A mesa " + origem + " não tem conta aberta."));
+        List<Pedido> daMesa = pedidosDa(c);
+        Set<Long> escolhidos = pedidoIds == null || pedidoIds.isEmpty() ? null : new HashSet<>(pedidoIds);
+        List<Pedido> mover = daMesa.stream().filter(p -> escolhidos == null || escolhidos.contains(p.getId())).toList();
+        if (mover.isEmpty() || (escolhidos != null && mover.size() != escolhidos.size()))
+            throw new IllegalArgumentException("Escolha pedidos que estão na conta da mesa " + origem + ".");
+        LocalDateTime agora = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        for (Pedido p : mover) {
+            p.setNumeroMesa(destino);
+            p.setMesaTransferidaEm(agora);
+            pedidos.save(p);
+            PedidoStatusLog l = new PedidoStatusLog(p, p.getStatus(), agora);
+            l.setStatusAnterior(p.getStatus()); l.setResponsavel(usuario); l.setMotivo("Transferido da mesa " + origem + " para a mesa " + destino);
+            logs.save(l);
+        }
+        pedidos.flush();
+        if (mover.size() == daMesa.size()) {
+            // Mesa de origem ficou vazia: libera, sem forma de pagamento (nada foi cobrado nela).
+            c.fechar(agora, usuario, null);
+            comandas.save(c);
+        }
+        comandaAtual(empresaId, destino, false);
+        publicar(empresaId, "MESA_ATUALIZADA", origem, null);
+        publicar(empresaId, "MESA_ATUALIZADA", destino, null);
+        return resumo(destino, comandaAtual(empresaId, destino, false).orElse(null), false);
+    }
+
     /* ───────────── Cliente (celular na mesa) ───────────── */
 
     @Transactional
@@ -150,7 +188,7 @@ public class MesaService {
         Empresa e = empresa(slug);
         exigirMesa(e.getId(), numero);
         ComandaMesa c = comandaAtual(e.getId(), numero, true).orElseThrow();
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         if (c.getGarcomChamadoEm() == null || c.getGarcomChamadoEm().isBefore(agora.minus(INTERVALO_CHAMADO))) {
             c.setGarcomChamadoEm(agora); // novo chamado (ou reforço depois de 1 min sem atendimento)
             comandas.save(c);
@@ -160,7 +198,8 @@ public class MesaService {
     }
 
     @Transactional
-    public Map<String, Object> pedirConta(String slug, int numero, String forma) {
+    public Map<String, Object> pedirConta(String slug, int numero, String forma, Integer pessoas) {
+        Integer dividirEm = pessoas == null || pessoas <= 1 ? null : Math.min(pessoas, 50);
         String formaNormalizada = forma == null ? "" : forma.trim().toUpperCase(Locale.ROOT);
         if (!FORMAS.contains(formaNormalizada)) throw new IllegalArgumentException("Escolha como vai pagar: dinheiro, cartão ou PIX.");
         Empresa e = empresa(slug);
@@ -169,14 +208,15 @@ public class MesaService {
                 .orElseThrow(() -> new IllegalArgumentException("Ainda não há pedidos nesta mesa."));
         Map<String, Object> antes = resumo(numero, c, true);
         if (((BigDecimal) antes.get("total")).signum() == 0) throw new IllegalArgumentException("Ainda não há pedidos nesta mesa.");
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         boolean repetido = c.getContaPedidaEm() != null && formaNormalizada.equals(c.getFormaPagamentoPedida())
-                && c.getContaPedidaEm().isAfter(agora.minus(INTERVALO_CHAMADO));
+                && Objects.equals(dividirEm, c.getContaDividirEm()) && c.getContaPedidaEm().isAfter(agora.minus(INTERVALO_CHAMADO));
         if (!repetido) {
             c.setContaPedidaEm(agora);
             c.setFormaPagamentoPedida(formaNormalizada);
+            c.setContaDividirEm(dividirEm);
             comandas.save(c);
-            publicar(e.getId(), "MESA_CONTA", numero, formaNormalizada);
+            publicar(e.getId(), "MESA_CONTA", numero, formaNormalizada, dividirEm);
         }
         return resumo(numero, c, true);
     }
@@ -190,20 +230,28 @@ public class MesaService {
     Optional<ComandaMesa> comandaAtual(Long empresaId, int numero, boolean criarSemPedido) {
         Optional<ComandaMesa> aberta = comandas.findFirstByEmpresaIdAndNumeroMesaAndAbertaTrueOrderByAbertaEmDesc(empresaId, numero);
         if (aberta.isPresent()) return aberta;
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         LocalDateTime desde = agora.minus(JANELA_ABERTURA);
         LocalDateTime ultimaFechada = comandas.findFirstByEmpresaIdAndNumeroMesaAndAbertaFalseOrderByFechadaEmDesc(empresaId, numero)
                 .map(ComandaMesa::getFechadaEm).orElse(null);
         if (ultimaFechada != null && ultimaFechada.isAfter(desde)) desde = ultimaFechada.plusNanos(1000);
-        Optional<Pedido> primeiro = pedidos.findByEmpresaIdAndNumeroMesaAndDataGreaterThanEqualOrderByDataAsc(empresaId, numero, desde)
+        Optional<Pedido> primeiro = pedidos.pedidosDaMesaDesde(empresaId, numero, desde)
                 .stream().filter(p -> p.getStatus() != StatusPedido.CANCELADO).findFirst();
         if (primeiro.isEmpty() && !criarSemPedido) return Optional.empty();
-        return Optional.of(comandas.save(new ComandaMesa(empresaId, numero, primeiro.map(Pedido::getData).orElse(agora))));
+        return Optional.of(comandas.save(new ComandaMesa(empresaId, numero, primeiro.map(MesaService::naMesaDesde).orElse(agora))));
     }
 
     List<Pedido> pedidosDa(ComandaMesa c) {
-        return pedidos.findByEmpresaIdAndNumeroMesaAndDataGreaterThanEqualOrderByDataAsc(c.getEmpresaId(), c.getNumeroMesa(), c.getAbertaEm())
-                .stream().filter(p -> c.getFechadaEm() == null || !p.getData().isAfter(c.getFechadaEm())).toList();
+        return pedidos.pedidosDaMesaDesde(c.getEmpresaId(), c.getNumeroMesa(), c.getAbertaEm().truncatedTo(java.time.temporal.ChronoUnit.MICROS))
+                .stream().filter(p -> c.getFechadaEm() == null || !naMesaDesde(p).isAfter(c.getFechadaEm())).toList();
+    }
+
+    /** Desde quando o pedido está na mesa atual: a hora do pedido ou a da transferência. */
+    static LocalDateTime naMesaDesde(Pedido p) {
+        LocalDateTime horario = p.getMesaTransferidaEm() != null ? p.getMesaTransferidaEm() : p.getData();
+        // TIMESTAMP(6) não guarda nanossegundos. A entidade gerenciada pode ainda ter
+        // o valor original depois do flush; usá-lo como limite excluía o próprio pedido.
+        return horario.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     }
 
     /** Resumo da mesa. A versão pública não leva nome, telefone nem dados de pagamento do cliente. */
@@ -236,6 +284,7 @@ public class MesaService {
             r.put("garcomChamadoEm", c.getGarcomChamadoEm());
             r.put("contaPedidaEm", c.getContaPedidaEm());
             r.put("formaPagamentoPedida", c.getFormaPagamentoPedida());
+            r.put("dividirEm", c.getContaDividirEm());
             if (!c.isAberta()) { r.put("fechadaEm", c.getFechadaEm()); r.put("formaPagamentoFechamento", c.getFormaPagamentoFechamento()); }
         }
         r.put("pedidos", lista);
@@ -257,13 +306,36 @@ public class MesaService {
 
     private static BigDecimal nz(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
 
+    private static final Map<String, String> FORMAS_TEXTO = Map.of("CARTAO", "cartão", "DINHEIRO", "dinheiro", "PIX", "PIX");
+
+    /** Aviso do sino: mesa chamou o garçom ou pediu a conta. Textos iguais aos do painel. */
+    static com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService.Aviso avisoDoPainel(String tipo, int numero, String forma, Integer dividirEm) {
+        String chave = "mesa-" + numero + "-" + ("MESA_GARCOM".equals(tipo) ? "garcom" : "conta") + "-" + System.currentTimeMillis();
+        if ("MESA_GARCOM".equals(tipo))
+            return new com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService.Aviso(chave, "mesas", "Mesa " + numero + " chamou o garçom",
+                    "O cliente está esperando atendimento na mesa.", "mesas", true, false, null, null, numero, false);
+        if ("MESA_CONTA".equals(tipo))
+            return new com.ecommerce.digitaltricks.notificacao.service.AvisoPainelService.Aviso(chave, "mesas", "Mesa " + numero + " pediu a conta",
+                    "Vai pagar com " + FORMAS_TEXTO.getOrDefault(forma, "a forma escolhida no celular") + (dividirEm != null && dividirEm > 1 ? ", dividida em " + dividirEm + " pessoas" : "") + ".",
+                    "mesas", true, false, null, null, numero, false);
+        return null;
+    }
+
     /** Avisa o painel depois que a transação for gravada. */
-    private void publicar(Long empresaId, String tipo, int numero, String forma) {
+    private void publicar(Long empresaId, String tipo, int numero, String forma) { publicar(empresaId, tipo, numero, forma, null); }
+
+    private void publicar(Long empresaId, String tipo, int numero, String forma, Integer dividirEm) {
         Map<String, Object> evento = new LinkedHashMap<>();
         evento.put("tipo", tipo);
         evento.put("empresaId", empresaId);
         evento.put("numeroMesa", numero);
         if (forma != null) evento.put("formaPagamento", forma);
+        if (dividirEm != null) evento.put("dividirEm", dividirEm);
+        var aviso = avisoDoPainel(tipo, numero, forma, dividirEm);
+        if (aviso != null) {
+            avisos.registrar(empresaId, aviso); // sino de cada pessoa da equipe, com a mesma chave do evento
+            evento.put("avisoChave", aviso.chave());
+        }
         evento.put("criadoEm", LocalDateTime.now().toString());
         String destino = "/topic/empresas/" + empresaId + "/mesas";
         Runnable enviar = () -> {

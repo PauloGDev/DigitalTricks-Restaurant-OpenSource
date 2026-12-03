@@ -5,8 +5,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
     private final EmpresaAccessInterceptor interceptor;
-    public WebMvcConfig(EmpresaAccessInterceptor interceptor) { this.interceptor = interceptor; }
+    private final com.ecommerce.digitaltricks.plano.PlanoInterceptor planos;
+    public WebMvcConfig(EmpresaAccessInterceptor interceptor, com.ecommerce.digitaltricks.plano.PlanoInterceptor planos) { this.interceptor = interceptor; this.planos = planos; }
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(interceptor).addPathPatterns("/api/empresas/**", "/api/admin/empresas/**");
+        registry.addInterceptor(planos).addPathPatterns("/api/empresas/**", "/api/admin/empresas/**", "/api/public/restaurantes/*/mesas/**");
     }
 }

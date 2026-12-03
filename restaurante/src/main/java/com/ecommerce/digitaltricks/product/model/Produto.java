@@ -43,6 +43,13 @@ public class Produto {
     private BigDecimal precoBase;
     private Integer estoque;
 
+    /** Liga a baixa automática a cada pedido. Desligado, o estoque é só informativo, como sempre foi. */
+    @Column(columnDefinition = "boolean default false")
+    private Boolean controlarEstoque = false;
+
+    /** Avisa a equipe no sino quando o estoque chegar a este número. */
+    private Integer estoqueMinimo;
+
     private String imagemUrl;
     private String imagemPublicId;
 
@@ -150,6 +157,10 @@ public class Produto {
 
         if (estoque != null && estoque < 0) {
             throw new IllegalArgumentException("Estoque não pode ser negativo.");
+        }
+
+        if (estoqueMinimo != null && (estoqueMinimo < 0 || estoqueMinimo > 100000)) {
+            throw new IllegalArgumentException("O aviso de estoque baixo deve ficar entre 0 e 100000.");
         }
 
         if (maxObservacaoChars < 0) {
@@ -323,6 +334,10 @@ public class Produto {
 
     public Integer getEstoque() { return estoque; }
     public void setEstoque(Integer estoque) { this.estoque = estoque; }
+    public boolean isControlarEstoque() { return Boolean.TRUE.equals(controlarEstoque); }
+    public void setControlarEstoque(Boolean controlarEstoque) { this.controlarEstoque = Boolean.TRUE.equals(controlarEstoque); }
+    public Integer getEstoqueMinimo() { return estoqueMinimo; }
+    public void setEstoqueMinimo(Integer estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
 
     public String getImagemUrl() { return imagemUrl; }
     public void setImagemUrl(String imagemUrl) { this.imagemUrl = imagemUrl; }

@@ -188,6 +188,8 @@ public class ProdutoService {
         produto.setDescricao(dto.descricao());
         produto.setPrecoBase(dto.precoBase());
         produto.setEstoque(dto.estoque());
+        produto.setControlarEstoque(dto.controlarEstoque());
+        produto.setEstoqueMinimo(dto.estoqueMinimo());
 
         produto.setPermiteObservacao(dto.permiteObservacao());
         produto.setMaxObservacaoChars(dto.maxObservacaoChars());
@@ -254,6 +256,11 @@ public class ProdutoService {
         produto.setDescricao(dto.descricao());
         produto.setPrecoBase(dto.precoBase());
         produto.setEstoque(dto.estoque());
+        // Telas antigas não mandam o controle de estoque: nesse caso fica como estava.
+        if (dto.controlarEstoque() != null) {
+            produto.setControlarEstoque(dto.controlarEstoque());
+            produto.setEstoqueMinimo(dto.estoqueMinimo());
+        }
         produto.setPermiteObservacao(dto.permiteObservacao());
         produto.setMaxObservacaoChars(dto.maxObservacaoChars());
 
@@ -412,7 +419,9 @@ public class ProdutoService {
                 p.getInicioOferta(),
                 p.getFimOferta(),
                 p.getPrecoPromocional(),
-                p.isOfertaVigente()
+                p.isOfertaVigente(),
+                p.isControlarEstoque(),
+                p.getEstoqueMinimo()
         );
     }
 

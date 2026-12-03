@@ -66,6 +66,6 @@ public class PedidoClienteController {
             return ResponseEntity.status(403).build();
         }
 
-        return ResponseEntity.ok(pedidoFacadeService.toDTO(pedido));
+        return ResponseEntity.ok(pedidoFacadeService.toDTOAcompanhamento(pedido));
     }
 }

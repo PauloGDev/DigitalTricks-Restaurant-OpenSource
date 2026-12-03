@@ -9,4 +9,6 @@ import java.util.List;
 public interface MensagemWhatsappRepository extends JpaRepository<MensagemWhatsapp, Long> {
     /** Mais recentes primeiro (o serviço inverte para exibir em ordem). */
     List<MensagemWhatsapp> findByConversaIdOrderByCriadoEmDescIdDesc(Long conversaId, Pageable pagina);
+    java.util.Optional<MensagemWhatsapp> findFirstByWamid(String wamid);
+    java.util.Optional<MensagemWhatsapp> findByIdAndConversaId(Long id, Long conversaId);
 }

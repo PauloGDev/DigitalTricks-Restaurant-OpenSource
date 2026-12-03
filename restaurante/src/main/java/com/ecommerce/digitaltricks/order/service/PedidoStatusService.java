@@ -20,8 +20,10 @@ public class PedidoStatusService {
     private final ClienteEmpresaService fidelidade;
     private final NotificacaoPedidoService notificacoes;
     private final ApplicationEventPublisher eventos;
-    public PedidoStatusService(PedidoRepository pedidos, PedidoStatusLogRepository logs, ClienteEmpresaService fidelidade, NotificacaoPedidoService notificacoes, ApplicationEventPublisher eventos) {
-        this.pedidos=pedidos; this.logs=logs; this.fidelidade=fidelidade; this.notificacoes=notificacoes; this.eventos=eventos;
+    private final com.ecommerce.digitaltricks.product.service.EstoqueService estoque;
+    public PedidoStatusService(PedidoRepository pedidos, PedidoStatusLogRepository logs, ClienteEmpresaService fidelidade, NotificacaoPedidoService notificacoes, ApplicationEventPublisher eventos,
+                               com.ecommerce.digitaltricks.product.service.EstoqueService estoque) {
+        this.pedidos=pedidos; this.logs=logs; this.fidelidade=fidelidade; this.notificacoes=notificacoes; this.eventos=eventos; this.estoque=estoque;
     }
     private String autor() {
         var auth=SecurityContextHolder.getContext().getAuthentication();
@@ -41,7 +43,7 @@ public class PedidoStatusService {
         if(novo==StatusPedido.CANCELADO && (motivo==null || motivo.isBlank())) throw new IllegalArgumentException("Informe o motivo do cancelamento");
         var anterior=pedido.getStatus(); pedido.setStatus(novo);
         pedidos.save(pedido); registrar(pedido,anterior,motivo);
-        if(novo==StatusPedido.CANCELADO) fidelidade.estornarFidelidadeSeNecessario(pedido);
+        if(novo==StatusPedido.CANCELADO) { fidelidade.estornarFidelidadeSeNecessario(pedido); estoque.devolver(pedido); }
         else fidelidade.processarFidelidadeSeElegivel(pedido);
         notificacoes.notificarAtualizacao(pedido,"STATUS");
         // Aviso ao cliente (WhatsApp/e-mail) só depois de gravar, conforme as preferências da loja.
@@ -62,6 +64,15 @@ public class PedidoStatusService {
         if(pedido.getStatus()==StatusPedido.CANCELADO) return pedido;
         pedido.setMotivoCancelamento(motivo); pedido.setOrigemCancelamento(origem);
         return alterar(pedido,StatusPedido.CANCELADO,detalhe.trim());
+    }
+    /** Primeira vez que o pedido chegou em cada situação. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, LocalDateTime> etapas(Long pedidoId) {
+        var etapas = new java.util.LinkedHashMap<String, LocalDateTime>();
+        if (pedidoId == null) return etapas;
+        for (var log : logs.findByPedidoIdOrderByDataAsc(pedidoId))
+            if (log.getStatus() != null) etapas.putIfAbsent(log.getStatus().name(), log.getData());
+        return etapas;
     }
     public List<StatusPedido> getProximosStatus(Pedido pedido) { return PedidoWorkflow.proximos(pedido); }
     public TransicaoInfo analisarTransicao(Pedido pedido, StatusPedido destino) {

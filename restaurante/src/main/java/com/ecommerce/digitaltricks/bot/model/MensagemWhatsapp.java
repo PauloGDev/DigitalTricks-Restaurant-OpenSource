@@ -45,6 +45,19 @@ public class MensagemWhatsapp {
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
+    /** Situação na Meta: ENVIADA, ENTREGUE, LIDA ou FALHOU (atualizada pelos avisos de status). */
+    @Column(length = 12)
+    private String status;
+    private Instant statusEm;
+
+    /** Mídia (imagem, áudio, vídeo, documento): id na Meta, tipo (MIME) e nome do arquivo. */
+    @Column(length = 128)
+    private String midiaId;
+    @Column(length = 100)
+    private String midiaTipo;
+    @Column(length = 200)
+    private String midiaNome;
+
     public Long getId() { return id; }
     public Conversa getConversa() { return conversa; }
     public void setConversa(Conversa conversa) { this.conversa = conversa; }
@@ -62,4 +75,14 @@ public class MensagemWhatsapp {
     public void setFalha(String falha) { this.falha = falha; }
     public Instant getCriadoEm() { return criadoEm; }
     public void setCriadoEm(Instant criadoEm) { this.criadoEm = criadoEm; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public Instant getStatusEm() { return statusEm; }
+    public void setStatusEm(Instant statusEm) { this.statusEm = statusEm; }
+    public String getMidiaId() { return midiaId; }
+    public void setMidiaId(String midiaId) { this.midiaId = midiaId; }
+    public String getMidiaTipo() { return midiaTipo; }
+    public void setMidiaTipo(String midiaTipo) { this.midiaTipo = midiaTipo; }
+    public String getMidiaNome() { return midiaNome; }
+    public void setMidiaNome(String midiaNome) { this.midiaNome = midiaNome; }
 }
