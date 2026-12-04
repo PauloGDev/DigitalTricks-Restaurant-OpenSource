@@ -138,7 +138,7 @@ export default function OfertasCarousel({ produtos = [], onAdicionar }) {
 
   return (
     <>
-      <section className="space-y-4">
+      <section className="loja-ofertas space-y-4">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
             <Percent className="h-5 w-5" />
@@ -176,7 +176,7 @@ export default function OfertasCarousel({ produtos = [], onAdicionar }) {
                 key={produto.id}
                 type="button"
                 onClick={() => handleOpenProduto(produto)}
-                className="group min-w-[285px] max-w-[285px] snap-start overflow-hidden rounded-[2rem] border border-zinc-200 bg-white text-left shadow-sm transition hover:-translate-y-1 sm:min-w-[320px] sm:max-w-[320px]"
+                className="loja-oferta group min-w-[285px] max-w-[285px] snap-start overflow-hidden rounded-[2rem] border border-zinc-200 bg-white text-left shadow-sm transition hover:-translate-y-1 sm:min-w-[320px] sm:max-w-[320px]"
               >
                 <div className="relative h-44 w-full overflow-hidden bg-zinc-100">
                   <img

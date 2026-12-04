@@ -128,7 +128,7 @@ export default function RestaurantHero({
   const horariosDetalhados = buildHorariosDetalhados(restaurante?.horariosFuncionamento);
 
   return (
-    <section className="relative overflow-hidden bg-zinc-50 pb-4 sm:pb-6">
+    <section className="loja-hero relative overflow-hidden bg-zinc-50 pb-4 sm:pb-6">
       <div className="relative h-[200px] sm:h-[260px] lg:h-[300px]">
         {capaSrc ? (
           <>
@@ -144,7 +144,7 @@ export default function RestaurantHero({
             <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-black/50" />
           </>
         ) : (
-          <div className="relative h-full w-full bg-gradient-to-br from-brand-600 via-brand-500 to-brand-300">
+          <div className="loja-capa-padrao relative h-full w-full bg-gradient-to-br from-brand-600 via-brand-500 to-brand-300">
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/40" />
           </div>
         )}
@@ -164,7 +164,7 @@ export default function RestaurantHero({
       </div>
 
       <div className="relative z-10 mx-auto -mt-16 max-w-7xl px-4 sm:-mt-20 sm:px-6 lg:px-8">
-        <div className="rounded-[1.5rem] border border-zinc-200/80 bg-white p-4 shadow-[0_10px_40px_rgba(0,0,0,0.08)] sm:p-5">
+        <div className="loja-hero-painel rounded-[1.5rem] border border-zinc-200/80 bg-white p-4 shadow-[0_10px_40px_rgba(0,0,0,0.08)] sm:p-5">
           <div className="flex items-start gap-4">
             <div className="relative -mt-8 sm:-mt-12 h-20 w-20 shrink-0 overflow-hidden rounded-[1.25rem] border-4 border-white bg-zinc-100 shadow-lg sm:h-24 sm:w-24 sm:rounded-[1.5rem]">
               {logoSrc ? (
@@ -195,7 +195,7 @@ export default function RestaurantHero({
                 </p>
               )}
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-600">
+              <div className="loja-hero-metadados mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-600">
                 <span className="inline-flex items-center gap-1">
                   <Star className="h-3.5 w-3.5 text-amber-500" />
                   <span className="font-bold text-zinc-900">

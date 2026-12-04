@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {destinoCardapio,progressoPedido,pagamentoPedido} from '../src/utils/acompanhamentoPedido.js';
+test('retorno usa o restaurante do pedido antes do slug antigo do navegador',()=>{assert.equal(destinoCardapio({empresaSlug:'loja-correta'},{restaurante:'loja-antiga'}),'/restaurante/loja-correta');assert.equal(destinoCardapio({},null,{restaurante:'loja'}),'/restaurante/loja');assert.equal(destinoCardapio({empresaSlug:'https://externo.com'}),null);});
+test('delivery pronto não aparece falsamente em rota',()=>{assert.equal(progressoPedido({tipoEntrega:'DELIVERY',status:'PRONTO'}).label,'Pronto para sair');assert.equal(progressoPedido({tipoEntrega:'DELIVERY',status:'SAIU_PARA_ENTREGA'}).indice,2);});
+test('retirada e mesa têm etapas próprias',()=>{assert.equal(progressoPedido({tipoEntrega:'RETIRADA',status:'AGUARDANDO_RETIRADA'}).label,'Pronto para retirar');assert.equal(progressoPedido({tipoEntrega:'MESA',status:'PRONTO'}).label,'Pronto para servir');assert.equal(progressoPedido({tipoEntrega:'RETIRADA',status:'RETIRADO'}).indice,3);});
+test('cancelamento e pagamento não simulam progresso concluído',()=>{assert.equal(progressoPedido({status:'CANCELADO'}).indice,-1);assert.equal(progressoPedido({status:'AGUARDANDO_PAGAMENTO'}).icone,'pagamento');assert.equal(pagamentoPedido({tipoPagamento:'PAY_ON_DELIVERY',statusPagamento:'ESTORNADO'}),'Pagamento estornado');});

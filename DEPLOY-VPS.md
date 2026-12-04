@@ -1,5 +1,19 @@
 # Publicação na VPS
 
+## Publicação — 04/12/2026, 09h22 (Fortaleza)
+
+Release `/opt/app/geste/releases/rodada-20261204`, frontend e backend publicados; inclui Analytics/planos da rodada anterior, frete mínimo/km grátis, acompanhamento/carrinho, aparência e estoque avançado/custos.
+
+- JAR SHA-256: `78787efc4d3e9a42069c968bd4b6f10ec71c3e4d1d0769406f1f9653945c541f`.
+- `dist/index.html` SHA-256: `48f7b31d22fe2b6dee6b187bab63c0aec228bd953f0547550d4c87171ae72487`.
+- Migrações `20261212_analytics.sql`, `20261213_planos.sql`, `20261214_frete.sql`, `20261215_aparencia.sql` e `20261216_insumos.sql` aplicadas com `SET ROLE geste` em transação.
+- Antes da publicação: schema da produção copiado para `geste_validacao_20261204`, dupla execução das migrações, inicialização do JAR final em Java 21/Hibernate `validate`, checagem HTTP 200. Serviço temporário `geste-validacao-20261204` encerrado após conferir hashes; banco isolado preservado.
+- Na ativação: hashes do pacote e versão anterior conferidos; Nginx validado; backup `backup-pre-ativacao.sql.gz` íntegro; JAR/configuração anteriores no diretório privado; frontend anterior em `/opt/app/geste/frontend/dist.antes-rodada-20261204`. Assets antigos preservados para abas abertas. Reversão automática disponível no script; não foi usada.
+- HTML, worker, manifesto e API HTTPS comparados/verificados; backend e Nginx ativos, `NRestarts=0`. Produção continua com zero restaurantes; homologação autenticada com restaurante real permanece pendente.
+- Leitura dos timestamps legados no Analytics: `app.storage-time-zone` pode definir explicitamente a origem; padrão usa o fuso da JVM (UTC na VPS). Apresentação e virada de dia continuam seguindo o filtro escolhido, normalmente Fortaleza.
+- Testes e limitações funcionais no primeiro bloco de `PENDENCIAS.md` e em `FUNCIONALIDADES.md`.
+
+
 A VPS (Ubuntu 24.04) já hospeda outros sites pelo **Nginx**, cada um com backend Java como serviço do sistema e HTTPS pelo **Certbot**. O Geste segue o mesmo padrão:
 
 | Peça | Onde |

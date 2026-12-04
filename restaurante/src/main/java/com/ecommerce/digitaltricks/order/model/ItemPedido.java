@@ -49,6 +49,22 @@ public class ItemPedido {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalOpcionais = BigDecimal.ZERO;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "item_pedido_id")
+    private List<com.ecommerce.digitaltricks.estoque.ConsumoInsumo> consumos = new ArrayList<>();
+    public List<com.ecommerce.digitaltricks.estoque.ConsumoInsumo> getConsumos() { return consumos; }
+
+    /** null indica custo não registrado, jamais custo zero. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(precision = 19, scale = 6)
+    private BigDecimal custoIngredientes;
+    public BigDecimal getCustoIngredientes() { return custoIngredientes; }
+    public void setCustoIngredientes(BigDecimal value) { custoIngredientes = value; }
+    private Boolean custoCompleto;
+    public boolean isCustoCompleto() { return Boolean.TRUE.equals(custoCompleto); }
+    public void setCustoCompleto(boolean value) { custoCompleto = value; }
+
     public ItemPedido() {}
 
     public ItemPedido(

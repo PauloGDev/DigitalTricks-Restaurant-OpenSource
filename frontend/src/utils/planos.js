@@ -31,7 +31,7 @@ export const RECURSOS = {
 };
 
 /** Seções do painel que dependem do plano. */
-export const RECURSO_DA_SECAO = { mesas: "MESAS", atendimento: "WHATSAPP", fidelidade: "FIDELIDADE" };
+export const RECURSO_DA_SECAO = { insumos: "INSUMOS_CUSTOS", mesas: "MESAS", atendimento: "WHATSAPP", fidelidade: "FIDELIDADE" };
 
 export const nomePlano = id => PLANOS.find(p => p.id === id)?.nome || "Essencial";
 export const brl = v => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

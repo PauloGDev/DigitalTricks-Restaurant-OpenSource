@@ -457,6 +457,7 @@ const Sidebar = ({ section, changeSection, sidebarOpen, setSidebarOpen, notifica
                     isDark={isDark}
                   />
 
+                  {gestao && <NavItemButton active={section === "insumos"} onClick={() => { changeSection("insumos"); closeMobile(); }} icon={Package} label="Insumos e custos" hint="Inventário e fichas técnicas" bloqueado={bloqueio("INSUMOS_CUSTOS")} isDark={isDark} />}
                   {gestao && <NavItemButton
                     active={section === "analytics"}
                     onClick={() => {

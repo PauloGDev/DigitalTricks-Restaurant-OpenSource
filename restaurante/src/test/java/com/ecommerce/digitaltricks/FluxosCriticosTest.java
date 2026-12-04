@@ -57,11 +57,75 @@ class FluxosCriticosTest {
     static final String ENDERECO = ",\"endereco\":{\"cep\":\"60000000\",\"logradouro\":\"Rua Teste\",\"numero\":\"10\",\"bairro\":\"Centro\",\"cidade\":\"Fortaleza\",\"uf\":\"CE\"}";
     Empresa empresa(String slug) {var e=new Empresa();e.setNomeFantasia(slug);e.setCnpj(slug);e.setSlug(slug);e.setLatitude(-3.7);e.setLongitude(-38.5);e.setTaxaEntregaFixa(8d);e.setAceitaDelivery(true);e.setAceitaRetirada(true);return empresas.saveAndFlush(e);}
     String payload(int qty,double freight) {return "{\"tipoEntrega\":\"DELIVERY\",\"tipoPagamento\":\"PAY_ON_DELIVERY\",\"pagamentoNaEntrega\":{\"metodo\":\"CASH\",\"precisaTroco\":false},\"frete\":{\"valor\":"+freight+"},\"itens\":[{\"produtoId\":"+produto.getId()+",\"quantidade\":"+qty+"}]"+ENDERECO+"}";}
+    @Autowired com.ecommerce.digitaltricks.estoque.InsumosService insumos;
+    @Autowired com.ecommerce.digitaltricks.product.service.EstoqueService estoque;
+    @Test void aparenciaRestritaAoDonoEPlanoComFallbackPublico() throws Exception {
+        String rota="/api/empresas/"+empresa.getId()+"/aparencia", body="{\"cor\":\"#e9ab30\",\"tema\":\"ESCURO\",\"layout\":\"LISTA\"}";
+        empresa.setTesteAte(null);empresa.setPlano("ESSENCIAL");empresas.saveAndFlush(empresa);
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        empresa.setPlano("GESTAO");empresas.saveAndFlush(empresa);
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.tema").value("ESCURO"));
+        mvc.perform(get("/api/public/restaurantes/"+empresa.getSlug())).andExpect(status().isOk()).andExpect(jsonPath("$.aparencia.layout").value("LISTA"));
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content(body.replace("#e9ab30","red"))).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/empresas/"+outra.getId()+"/aparencia").header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        var v=vinculos.findByUsuarioUsernameAndAtivoTrue(jwt.extractUsername(staff)).getFirst();v.setPapel(PapelEmpresa.GERENTE);vinculos.saveAndFlush(v);
+        mvc.perform(put(rota).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        empresa.setPlano("ESSENCIAL");empresas.saveAndFlush(empresa);
+        mvc.perform(get("/api/public/restaurantes/"+empresa.getSlug())).andExpect(status().isOk()).andExpect(jsonPath("$.aparencia.tema").value("CLARO"));
+        assertEquals("ESCURO",empresa.getVisualTema());
+    }
+    private com.ecommerce.digitaltricks.estoque.Insumo prepararInsumo() {
+        empresa.setPlano("GESTAO");empresas.saveAndFlush(empresa);
+        var i=insumos.criar(empresa.getId(),jwt.extractUsername(staff),new com.ecommerce.digitaltricks.estoque.InsumosService.NovoInsumo("Farinha","G",BigDecimal.ZERO));
+        insumos.movimentar(empresa.getId(),i.id,jwt.extractUsername(staff),new com.ecommerce.digitaltricks.estoque.InsumosService.Movimento("compra-1","COMPRA",new BigDecimal("2"),"KG",new BigDecimal("20"),"Compra"));
+        insumos.salvarFicha(empresa.getId(),produto.getId(),jwt.extractUsername(staff),new com.ecommerce.digitaltricks.estoque.InsumosService.Ficha(true,0L,BigDecimal.ONE,List.of(new com.ecommerce.digitaltricks.estoque.InsumosService.Ingrediente(i.id,new BigDecimal("250"),"G"))));
+        return i;
+    }
+    @Test void excluirProdutoSemVendaRemoveFichaSemApagarInsumo() throws Exception {
+        var i=prepararInsumo();
+        mvc.perform(delete("/api/empresas/"+empresa.getId()+"/produtos/"+produto.getId()).header("Authorization","Bearer "+staff)).andExpect(status().isOk());
+        assertFalse(produtos.existsById(produto.getId()));assertTrue(((List<?>)insumos.consultar(empresa.getId(),jwt.extractUsername(staff),0).get("insumos")).stream().anyMatch(x->x instanceof com.ecommerce.digitaltricks.estoque.Insumo salvo && salvo.id.equals(i.id)));
+    }
+    @Test void excluirProdutoVendidoPreservaFichaECusto() throws Exception {
+        prepararInsumo();var p=pedidoComInsumo(1);
+        mvc.perform(delete("/api/empresas/"+empresa.getId()+"/produtos/"+produto.getId()).header("Authorization","Bearer "+staff)).andExpect(status().isOk());
+        assertTrue(produtos.existsById(produto.getId()));assertFalse(produto.isAtivo());assertEquals(0,p.getItens().getFirst().getCustoIngredientes().compareTo(new BigDecimal("2.5")));
+    }
+    private Pedido pedidoComInsumo(int quantidade) {
+        var p=new Pedido();p.setEmpresa(empresa);p.setCliente(cliente);p.setTotal(BigDecimal.valueOf(30L*quantidade));p.setStatus(StatusPedido.RECEBIDO);p.setStatusPagamento(StatusPagamento.APROVADO);p.setTipoPagamento(TipoPagamento.PIX);
+        p.getItens().add(new ItemPedido(produto,produto.getNome(),quantidade,new BigDecimal("30"),null));estoque.baixar(p);return pedidos.saveAndFlush(p);
+    }
+    @Test void consumoHistoricoIdempotenteEDevolucaoAoCustoOriginal() {
+        var i=prepararInsumo();var p=pedidoComInsumo(2);var item=p.getItens().getFirst();
+        assertEquals(0,i.saldo.compareTo(new BigDecimal("1500")));assertEquals(0,item.getCustoIngredientes().compareTo(new BigDecimal("5")));
+        estoque.baixar(p);assertEquals(0,i.saldo.compareTo(new BigDecimal("1500")));
+        insumos.movimentar(empresa.getId(),i.id,jwt.extractUsername(staff),new com.ecommerce.digitaltricks.estoque.InsumosService.Movimento("compra-2","COMPRA",new BigDecimal("1.5"),"KG",new BigDecimal("45"),"Novo custo"));
+        assertEquals(0,i.custoMedio.compareTo(new BigDecimal("0.02")));assertEquals(0,item.getCustoIngredientes().compareTo(new BigDecimal("5")));
+        estoque.devolver(p,true);estoque.devolver(p,true);assertEquals(0,i.saldo.compareTo(new BigDecimal("3500")));assertTrue(item.getConsumos().getFirst().devolvido);
+    }
+    @Test void cancelamentoDepoisDoPreparoNaoDevolveIngrediente() {var i=prepararInsumo();var p=pedidoComInsumo(1);estoque.devolver(p,false);assertEquals(0,i.saldo.compareTo(new BigDecimal("1750")));assertFalse(p.getItens().getFirst().getConsumos().getFirst().devolvido);}
+    @Test void faltaDeIngredienteImpedePedidoEUnidadesIncompativeis() {
+        var i=prepararInsumo();assertThrows(IllegalArgumentException.class,()->pedidoComInsumo(9));assertEquals(0,i.saldo.compareTo(new BigDecimal("2000")));
+        assertThrows(IllegalArgumentException.class,()->com.ecommerce.digitaltricks.estoque.InsumosService.converter(BigDecimal.ONE,"L","G"));
+    }
+    @Test void compraRepetidaNaoDuplicaSaldoEIsolaRestaurantes() throws Exception {
+        var i=prepararInsumo();insumos.movimentar(empresa.getId(),i.id,jwt.extractUsername(staff),new com.ecommerce.digitaltricks.estoque.InsumosService.Movimento("compra-1","COMPRA",new BigDecimal("2"),"KG",new BigDecimal("20"),"Compra"));assertEquals(0,i.saldo.compareTo(new BigDecimal("2000")));
+        mvc.perform(get("/api/empresas/"+outra.getId()+"/insumos").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        var v=vinculos.findByUsuarioUsernameAndAtivoTrue(jwt.extractUsername(staff)).getFirst();v.setPapel(PapelEmpresa.ATENDENTE);vinculos.saveAndFlush(v);
+        mvc.perform(get("/api/empresas/"+empresa.getId()+"/insumos").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+    }
+    @Test void analyticsUsaCustoHistoricoComCoberturaENaoVazaNoEssencial() throws Exception {
+        prepararInsumo();var p=pedidoComInsumo(2);p.setStatus(StatusPedido.ENTREGUE);p.setDescontoCupom(new BigDecimal("10"));pedidos.saveAndFlush(p);
+        String rota="/api/empresas/"+empresa.getId()+"/analytics360";
+        mvc.perform(get(rota).header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.custos.cmv").value(5)).andExpect(jsonPath("$.custos.vendasComCusto").value(50)).andExpect(jsonPath("$.custos.resultadoIngredientes").value(45)).andExpect(jsonPath("$.custos.coberturaCusto").value(100));
+        empresa.setTesteAte(null);empresa.setPlano("ESSENCIAL");empresas.saveAndFlush(empresa);
+        mvc.perform(get(rota).header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.custos").doesNotExist()).andExpect(jsonPath("$.custosProdutos").doesNotExist());
+    }
     @Test void analytics360FiltraExportaEImpedeOutraUnidade() throws Exception {
         var item=new ItemPedido(produto,"Preço histórico",2,new BigDecimal("10"),null);
         var p=new Pedido();p.setEmpresa(empresa);p.setCliente(cliente);p.setData(java.time.LocalDateTime.now().minusDays(1));p.setItens(new ArrayList<>(List.of(item)));p.setTotal(new BigDecimal("25"));p.setValorFrete(8d);p.setDescontoCupom(new BigDecimal("3"));p.setStatus(StatusPedido.ENTREGUE);p.setStatusPagamento(StatusPagamento.APROVADO);p.setTipoPagamento(TipoPagamento.PIX);pedidos.saveAndFlush(p);
         String rota="/api/empresas/"+empresa.getId()+"/analytics360";
-        mvc.perform(get(rota).header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.resumo.vendas").value(17)).andExpect(jsonPath("$.produtos[0].receita").value(17)).andExpect(jsonPath("$.clientes.novos").value(1));
+        mvc.perform(get(rota).header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.meta.fusoOrigem").value(java.time.ZoneId.systemDefault().getId())).andExpect(jsonPath("$.resumo.vendas").value(17)).andExpect(jsonPath("$.produtos[0].receita").value(17)).andExpect(jsonPath("$.clientes.novos").value(1));
         mvc.perform(get(rota).param("modalidade","MESA").header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(jsonPath("$.resumo.pedidos").value(0));
         mvc.perform(get(rota).param("unidade",outra.getId().toString()).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
         mvc.perform(get(rota+"/exportar").param("formato","xlsx").header("Authorization","Bearer "+staff)).andExpect(status().isOk()).andExpect(header().string("Content-Type","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
@@ -72,6 +136,15 @@ class FluxosCriticosTest {
     @Test void analyticsRestritoAGestaoMesmoComRoleAdminNoToken() throws Exception {
         var v=vinculos.findByUsuarioUsernameAndAtivoTrue(jwt.extractUsername(staff)).getFirst();v.setPapel(PapelEmpresa.ATENDENTE);vinculos.saveAndFlush(v);
         for(String path:List.of("analytics","analytics360","analytics360/exportar","analytics360/preferencias"))mvc.perform(get("/api/empresas/"+empresa.getId()+"/"+path).header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+    }
+    @Test void atualizaOrigemDoFreteAoMudarEndereco() throws Exception {
+        org.mockito.Mockito.doAnswer(inv->{Empresa e=inv.getArgument(0);assertNull(e.getLatitude());e.setLatitude(-3.8);e.setLongitude(-38.6);return null;}).when(geocoding).enriquecerEmpresa(org.mockito.ArgumentMatchers.any(Empresa.class));
+        mvc.perform(put("/api/empresas/"+empresa.getId()).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content("{\"nomeFantasia\":\"Loja\",\"cnpj\":\"12345678000190\",\"logradouro\":\"Rua Nova\",\"numero\":\"42\",\"cidade\":\"Fortaleza\",\"uf\":\"CE\",\"taxaEntregaMinima\":6,\"freteGratisAteKm\":2,\"raioEntregaKm\":10}"))
+          .andExpect(status().isOk()).andExpect(jsonPath("$.latitude").value(-3.8)).andExpect(jsonPath("$.taxaEntregaMinima").value(6)).andExpect(jsonPath("$.freteGratisAteKm").value(2));
+        org.mockito.Mockito.verify(geocoding).enriquecerEmpresa(org.mockito.ArgumentMatchers.any(Empresa.class));
+    }
+    @Test void rejeitaConfiguracaoDeFreteNegativa() throws Exception {
+        mvc.perform(put("/api/empresas/"+empresa.getId()).header("Authorization","Bearer "+staff).contentType(MediaType.APPLICATION_JSON).content("{\"nomeFantasia\":\"Loja\",\"cnpj\":\"12345678000190\",\"taxaEntregaMinima\":-5}" )).andExpect(status().isBadRequest());
     }
     @Test void impedeAdministradorDeOutraEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+outra.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());}
     @Test void permiteAdministradorDaEmpresa() throws Exception {mvc.perform(get("/api/admin/empresas/"+empresa.getId()+"/niveis-fidelidade").header("Authorization","Bearer "+staff)).andExpect(status().isOk());}

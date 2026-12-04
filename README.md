@@ -1,5 +1,7 @@
 # Digital Tricks Restaurantes
 
+> Estado atualizado em 04/12/2026: veja [o inventário de funcionalidades](FUNCIONALIDADES.md), [as pendências atuais](PENDENCIAS.md) e [a publicação](DEPLOY-VPS.md). As descrições gerais abaixo incluem referências históricas anteriores às últimas rodadas.
+
 Plataforma full-stack para restaurantes com cardapio digital, checkout, painel operacional, pagamentos e programa de fidelidade.
 
 Este projeto esta sendo preparado para uso open source. A base atual ja cobre fluxo de cliente, operacao do restaurante e integracoes de pagamento, mas ainda existem areas em consolidacao, especialmente testes automatizados e partes do dashboard de fidelidade.

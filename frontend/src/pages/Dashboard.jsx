@@ -5,6 +5,7 @@ import DashboardNotifications from "../components/dashboard/DashboardNotificatio
 import PageTitle from "../context/PageTitle";
 import Sidebar from "../components/dashboard/SideBar";
 // Cada aba é carregada só quando aberta: o painel inicial não baixa o código de todas as seções.
+const GerenciarInsumos = lazy(() => import("../components/dashboard/GerenciarInsumos"));
 const GerenciarProdutos = lazy(() => import("../components/dashboard/GerenciarProdutos"));
 const GerenciarUsuarios = lazy(() => import("../components/dashboard/GerenciarUsuarios"));
 const GerenciarClientes = lazy(() => import("../components/dashboard/GerenciarClientes"));
@@ -63,7 +64,7 @@ const Dashboard = () => {
       const hash = window.location.hash.replace("#", "");
 
       if (
-        ["produtos", "usuarios", "clientes", "pedidos", "mesas", "cupons", "analytics", "perfil", "restaurante", "qrcode", "fidelidade", "atendimento"].includes(hash)
+        ["insumos", "produtos", "usuarios", "clientes", "pedidos", "mesas", "cupons", "analytics", "perfil", "restaurante", "qrcode", "fidelidade", "atendimento"].includes(hash)
       ) {
         // "Perfil" agora fica dentro de "Meu restaurante".
         setSection(hash === "perfil" ? "restaurante" : hash);
@@ -90,6 +91,7 @@ const Dashboard = () => {
   const irParaPedidos = () => changeSection("pedidos");
 
   const renderSection = {
+    insumos: <GerenciarInsumos key={empresaId} isDark={isDark} empresaId={empresaId} />,
     produtos: <GerenciarProdutos user={user} />,
     usuarios: <GerenciarUsuarios isDark={isDark} empresaId={empresaId} />,
     clientes: <GerenciarClientes isDark={isDark} empresaId={empresaId} />,
@@ -106,13 +108,15 @@ const Dashboard = () => {
   const gestao = ["DONO", "GERENTE"].includes(user?.papel);
   const conteudo = recursoDaSecao && !permite(plano, recursoDaSecao)
     ? <PlanoBloqueado recurso={recursoDaSecao} isDark={isDark} />
-    : section === "analytics" && user?.papel && !gestao
-    ? <Workspace isDark={isDark}><div className="dw-empty" role="note"><h3 className="dw-panel-title">Analytics é da gestão</h3><p className="dw-muted">Só dono e gerente veem os números do restaurante.</p></div></Workspace>
+    : ["analytics", "insumos"].includes(section) && user?.papel && !gestao
+    ? <Workspace isDark={isDark}><div className="dw-empty" role="note"><h3 className="dw-panel-title">Área da gestão</h3><p className="dw-muted">Só dono e gerente veem os números do restaurante.</p></div></Workspace>
     : renderSection;
 
   const sectionLabel =
     section === "pedidos"
       ? "Pedidos"
+      : section === "insumos"
+      ? "Insumos e fichas técnicas"
       : section === "produtos"
       ? "Cardápio"
       : section === "cupons"

@@ -9,7 +9,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 
 /** Mesmo snapshot e definições do painel. Sem fórmulas provenientes de textos do cadastro. */
 public final class AnalyticsExportador {
- public static final Set<String> TABELAS=Set.of("pedidos","produtos","serie","modalidades","pagamentos","status","cupons","cancelamentos","pares","adicionais","clientes","estoque","mesas","filas","unidades","bairros");
+ public static final Set<String> TABELAS=Set.of("custosProdutos","pedidos","produtos","serie","modalidades","pagamentos","status","cupons","cancelamentos","pares","adicionais","clientes","estoque","mesas","filas","unidades","bairros");
  @SuppressWarnings("unchecked")
  public static byte[] exportar(Map<String,Object> snapshot,String tabela,String colunas,String formato)throws IOException{
    if(!TABELAS.contains(tabela))throw new IllegalArgumentException("Relatório desconhecido");

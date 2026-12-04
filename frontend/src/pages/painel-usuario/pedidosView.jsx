@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import PageTitle from "../../context/PageTitle";
 import {
@@ -293,6 +294,7 @@ export default function PedidosView({
                       </span>
                     </div>
 
+                    <Link to={`/pedidos-local/${pedido.id}`} className="inline-flex mt-4 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white">Acompanhar pedido</Link>
                     <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
                       {hasTrack ? (
                         <a

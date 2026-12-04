@@ -1,3 +1,5 @@
+import AparenciaRestaurante from "./AparenciaRestaurante.jsx";
+import PropTypes from "prop-types";
 import { Workspace, PageHeading } from "./DashboardUI";
 import PlanoAssinatura from "./plano/PlanoAssinatura.jsx";
 import PlanoBloqueado from "./plano/PlanoBloqueado.jsx";
@@ -68,7 +70,11 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
     taxaEntregaFixa: 5.99,
     valorPorKm: 1.5,
     pedidoMinimoDelivery: 20,
-    valorFreteGratis: 80,
+    valorFreteGratis: null,
+    taxaEntregaMinima: 0,
+    freteGratisAteKm: 0,
+    latitude: null,
+    longitude: null,
   });
 
   const [mpStatus, setMpStatus] = useState({
@@ -111,13 +117,17 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
             taxaEntregaFixa: data.taxaEntregaFixa ?? 5.99,
             valorPorKm: data.valorPorKm ?? 1.5,
             pedidoMinimoDelivery: data.pedidoMinimoDelivery ?? 20,
-            valorFreteGratis: data.valorFreteGratis ?? 80,
+            valorFreteGratis: data.valorFreteGratis ?? null,
+            taxaEntregaMinima: data.taxaEntregaMinima ?? 0,
+            freteGratisAteKm: data.freteGratisAteKm ?? 0,
+            latitude: data.latitude ?? null,
+            longitude: data.longitude ?? null,
           });
         }
       })
       .catch(() => showNotification("Erro ao carregar dados da empresa.", "error"))
       .finally(() => setLoading(false));
-  }, [empresaId]);
+  }, [empresaId, showNotification]);
 
   // Carrega status do MercadoPago
   useEffect(() => {
@@ -134,13 +144,15 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
   }, [empresaId]);
 
   const updateForm = useCallback((key, val) => {
-    setForm((prev) => ({ ...prev, [key]: val }));
+    setForm((prev) => ({ ...prev, ...(['cep','logradouro','numero','bairro','cidade','uf'].includes(key) ? {latitude:null,longitude:null} : {}), [key]: val }));
     setDirty(true);
   }, []);
 
   const handleSalvar = async () => {
     if (!form.nomeFantasia) return showNotification("Nome fantasia é obrigatório.", "error");
     if (!form.cnpj) return showNotification("CNPJ é obrigatório.", "error");
+    if (['raioEntregaKm','taxaEntregaFixa','valorPorKm','pedidoMinimoDelivery','taxaEntregaMinima','freteGratisAteKm'].some(key => !Number.isFinite(Number(form[key])) || Number(form[key]) < 0)) return showNotification("Use valores de entrega maiores ou iguais a zero.", "error");
+    if (Number(form.freteGratisAteKm) > Number(form.raioEntregaKm)) return showNotification("O frete grátis deve ficar dentro do raio de entrega.", "error");
 
     setSaving(true);
     try {
@@ -153,9 +165,11 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
         body: JSON.stringify(form)
       });
       if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        throw new Error(text || "Erro ao atualizar empresa.");
+        const error = await res.json().catch(() => ({}));
+        throw new Error(error.message || "Erro ao atualizar empresa.");
       }
+      const saved = await res.json();
+      setForm(prev => ({...prev,latitude:saved.latitude ?? null,longitude:saved.longitude ?? null}));
       showNotification("Dados atualizados com sucesso!", "success");
       setDirty(false);
     } catch (e) {
@@ -239,6 +253,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
 
   const tabs = [
     { id: "geral", label: "Dados gerais", icon: Store },
+    { id: "aparencia", label: "Aparência e logotipo", icon: Store },
     { id: "plano", label: "Plano e assinatura", icon: CreditCard },
     { id: "endereco", label: "Endereço", icon: MapPin },
     { id: "entrega", label: "Entrega / Retirada", icon: Clock },
@@ -266,6 +281,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           <p className="dw-muted mt-4 hidden lg:block">As alterações nos dados e nas formas de atendimento precisam ser salvas. Conexões são gerenciadas separadamente.</p>
         </aside>
         <div className="min-w-0 space-y-4">
+      {tab === "aparencia" && <AparenciaRestaurante key={empresaId} empresaId={empresaId} permitido={permite(plano, "TEMAS")} />}
       {/* Geral */}
       {tab === "geral" && (
         <div className={`rounded-2xl border p-4 sm:p-6 ${isDark ? "border-white/10 bg-white/[0.04]" : "border-zinc-200 bg-white"}`}>
@@ -415,6 +431,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
           </h3>
 
           <div className="mt-6 space-y-4">
+            <p className="dw-muted">O raio e a tarifa por km usam a distância em linha reta entre as coordenadas da loja e do endereço. Não representam o percurso pelas ruas. O endereço é conferido novamente ao confirmar o pedido.</p>
             {/* Toggles */}
             <ToggleField
               label="Aceita delivery"
@@ -439,7 +456,7 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
               </label>
               <input
                 type="number"
-                aria-label="Raio de entrega em km" value={form.raioEntregaKm}
+                min="0" step="0.1" aria-label="Raio de entrega em km" value={form.raioEntregaKm}
                 onChange={(e) => updateForm("raioEntregaKm", Number(e.target.value))}
                 className={`w-full mt-1 rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 ${isDark ? "border-white/10 bg-white/5 text-white" : "border-zinc-200 bg-white"}`}
               />
@@ -482,7 +499,11 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
             </div>
           </div>
 
-
+          <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[['taxaEntregaMinima','Taxa mínima de entrega (R$)','Piso da tarifa: o maior valor entre esta taxa e taxa fixa + distância × valor por km.'],['freteGratisAteKm','Frete grátis até (km)','Zero desliga. Dentro desta distância, o frete é grátis e não aplica a taxa mínima.']].map(([key,label,help])=><label key={key} className="block text-sm font-semibold">{label}<input type="number" min="0" step="0.01" value={form[key]} onChange={e=>updateForm(key,Number(e.target.value))} className="dw-select w-full mt-2"/><span className="dw-muted block mt-2">{help}</span></label>)}
+          </div>
+          <p className="dw-muted mt-4">O raio máximo sempre prevalece. {form.valorFreteGratis != null ? `A regra já cadastrada de frete grátis para compras a partir de R$ ${Number(form.valorFreteGratis).toFixed(2).replace('.',',')} também continua válida.` : 'Não há gratuidade por valor de compra cadastrada.'} A gratuidade não dispensa o pedido mínimo.</p>
+          <details className="mt-5 border-t border-current/10 pt-4"><summary className="text-sm font-semibold cursor-pointer">Localização usada no cálculo</summary><p className="dw-muted mt-3">Ao mudar o endereço da loja, a localização será recalculada ao salvar. Se necessário, informe as duas coordenadas corretas manualmente.</p><div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">{[['latitude','Latitude',90],['longitude','Longitude',180]].map(([key,label,max])=><label key={key} className="text-sm">{label}<input type="number" step="any" min={-max} max={max} value={form[key]??''} placeholder="Localizar pelo endereço" onChange={e=>updateForm(key,e.target.value===''?null:Number(e.target.value))} className="dw-select w-full mt-2"/></label>)}</div></details>
         </div>
       )}
 
@@ -620,10 +641,12 @@ export default function GerenciarPerfil({ isDark = true, empresaId }) {
       )}
         </div>
       </div>
-      {tab !== "whatsapp" && tab !== "notificacoes" && <div className="dw-savebar"><p role="status" className="dw-muted">{dirty ? "Você tem alterações para salvar." : "Dados do restaurante carregados."}</p><button className="dw-button dw-button-primary" onClick={handleSalvar} disabled={saving || !dirty}>{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4"/>}{saving ? "Salvando…" : "Salvar alterações"}</button></div>}
+      {!["whatsapp", "notificacoes", "aparencia", "plano"].includes(tab) && <div className="dw-savebar"><p role="status" className="dw-muted">{dirty ? "Você tem alterações para salvar." : "Dados do restaurante carregados."}</p><button className="dw-button dw-button-primary" onClick={handleSalvar} disabled={saving || !dirty}>{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4"/>}{saving ? "Salvando…" : "Salvar alterações"}</button></div>}
     </Workspace>
   );
 }
+
+GerenciarPerfil.propTypes = { isDark: PropTypes.bool, empresaId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]) };
 
 function ToggleField({ label, description, value, onChange, isDark }) {
   return (
@@ -648,3 +671,4 @@ function ToggleField({ label, description, value, onChange, isDark }) {
     </div>
   );
 }
+ToggleField.propTypes = {label:PropTypes.string,description:PropTypes.string,value:PropTypes.bool,onChange:PropTypes.func,isDark:PropTypes.bool};

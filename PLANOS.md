@@ -142,3 +142,11 @@ Decisão anterior do dono mantida: cobrança via **assinatura Mercado Pago**.
 - Downgrade não apaga dados: só bloqueia o uso do que saiu do plano.
 - Configurações da conta e do plano ficam na aba **Meu restaurante** do painel, que substitui "Perfil" (o perfil da loja fica dentro dela).
 - Cobrança real (assinatura Mercado Pago), anual, adicionais e franquia de armazenamento: pendentes de implementação.
+
+
+## Atualização de recursos — 04/12/2026
+
+- Gestão: temas/cores/layouts com prévia e estoque por ingredientes/fichas técnicas/custos históricos implementados. Logo continua usando o fluxo existente.
+- Analytics Gestão: CMV e resultado após ingredientes por produto, com cobertura explícita e exportação; não representa lucro líquido.
+- Downgrade da aparência retorna o cardápio público ao padrão, preservando configurações. Receitas já ativadas continuam baixando ingredientes para impedir venda sem controle; o dono pode voltar ao controle básico pelo editor do produto.
+- Cobrança, adicionais e limites comerciais continuam nas pendências do inventário `FUNCIONALIDADES.md`.

@@ -132,6 +132,21 @@ public class Empresa {
 
     private Double raioEntregaKm;
     private Double taxaEntregaFixa;
+    private Double taxaEntregaMinima;
+    private String visualCor;
+    private String visualTema;
+    private String visualLayout;
+    public String getVisualCor(){return visualCor;}
+    public void setVisualCor(String v){visualCor=v;}
+    public String getVisualTema(){return visualTema;}
+    public void setVisualTema(String v){visualTema=v;}
+    public String getVisualLayout(){return visualLayout;}
+    public void setVisualLayout(String v){visualLayout=v;}
+    private Double freteGratisAteKm;
+    public Double getTaxaEntregaMinima() { return taxaEntregaMinima; }
+    public void setTaxaEntregaMinima(Double valor) { taxaEntregaMinima = valor; }
+    public Double getFreteGratisAteKm() { return freteGratisAteKm; }
+    public void setFreteGratisAteKm(Double valor) { freteGratisAteKm = valor; }
     private Double valorPorKm;
     private Double pedidoMinimoDelivery;
     private Double valorFreteGratis;

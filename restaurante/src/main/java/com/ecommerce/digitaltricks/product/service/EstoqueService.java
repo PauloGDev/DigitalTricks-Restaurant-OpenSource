@@ -27,8 +27,10 @@ public class EstoqueService {
     private final VariacaoRepository variacoes;
     private final EntityManager em;
     private final AvisoPainelService avisos;
+    private final com.ecommerce.digitaltricks.estoque.InsumosService insumos;
 
-    public EstoqueService(ProdutoRepository produtos, VariacaoRepository variacoes, EntityManager em, AvisoPainelService avisos) {
+    public EstoqueService(ProdutoRepository produtos, VariacaoRepository variacoes, EntityManager em, AvisoPainelService avisos, com.ecommerce.digitaltricks.estoque.InsumosService insumos) {
+        this.insumos = insumos;
         this.produtos = produtos;
         this.variacoes = variacoes;
         this.em = em;
@@ -37,7 +39,7 @@ public class EstoqueService {
 
     /** Quanto há para vender; null quando o produto não controla estoque (sem limite). */
     public static Integer disponivel(Produto produto, Variacao variacao) {
-        if (produto == null || !produto.isControlarEstoque()) return null;
+        if (produto == null || produto.isEstoqueAvancado() || !produto.isControlarEstoque()) return null;
         return variacao != null ? variacao.getEstoque() : produto.getEstoque();
     }
 
@@ -55,6 +57,7 @@ public class EstoqueService {
     @Transactional
     public void baixar(Pedido pedido) {
         if (pedido == null || pedido.getItens() == null) return;
+        insumos.baixar(pedido);
         Map<String, Alvo> porAlvo = agrupar(pedido.getItens(), false);
         for (Alvo alvo : porAlvo.values()) {
             int alterados = alvo.variacao != null
@@ -76,8 +79,11 @@ public class EstoqueService {
 
     /** Devolve ao estoque o que este pedido baixou (pedido cancelado). Só uma vez por item. */
     @Transactional
-    public void devolver(Pedido pedido) {
+    public void devolver(Pedido pedido) { devolver(pedido, true); }
+
+    public void devolver(Pedido pedido, boolean antesDoPreparo) {
         if (pedido == null || pedido.getItens() == null) return;
+        insumos.devolver(pedido, antesDoPreparo);
         for (Alvo alvo : agrupar(pedido.getItens(), true).values()) {
             if (alvo.variacao != null) variacoes.devolverEstoque(alvo.variacao.getId(), alvo.quantidade);
             else produtos.devolverEstoque(alvo.produto.getId(), alvo.quantidade);
@@ -113,7 +119,7 @@ public class EstoqueService {
             if (produto == null) continue;
             if (soBaixados) {
                 if (!item.isEstoqueBaixado()) continue;
-            } else if (disponivel(produto, item.getVariacao()) == null) continue;
+            } else if (item.isEstoqueBaixado() || item.getCustoIngredientes() != null || disponivel(produto, item.getVariacao()) == null) continue;
             Variacao variacao = item.getVariacao();
             String chave = variacao != null ? "v" + variacao.getId() : "p" + produto.getId();
             Alvo alvo = porAlvo.computeIfAbsent(chave, k -> new Alvo(produto, variacao));

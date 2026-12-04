@@ -56,5 +56,9 @@ public record AtualizarEmpresaRequest(
 
         String logoUrl,
         String categoriaPreview,
-        Object horariosFuncionamento
+        Object horariosFuncionamento,
+        @jakarta.validation.constraints.PositiveOrZero Double taxaEntregaMinima,
+        @jakarta.validation.constraints.PositiveOrZero Double freteGratisAteKm,
+        @jakarta.validation.constraints.DecimalMin("-90") @jakarta.validation.constraints.DecimalMax("90") Double latitude,
+        @jakarta.validation.constraints.DecimalMin("-180") @jakarta.validation.constraints.DecimalMax("180") Double longitude
 ) {}

@@ -1,3 +1,5 @@
+import { estiloAparencia, normalizarAparencia } from "../utils/aparenciaLoja.js";
+import "./aparencia-loja.css";
 import { API_BASE_URL } from "../config/apiConfig.js";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -214,7 +216,8 @@ const MenuPublico = () => {
         slug,
         email: data.email || null,
         telefone: data.telefone || null,
-        logoUrl: data.logoUrl,
+        aparencia: normalizarAparencia(data.aparencia),
+  logoUrl: data.logoUrl,
         logo: data.logoUrl || restauranteFallback.logo,
         capa: restauranteFallback.capa,
         avaliacao: data.avaliacao || 4.8,
@@ -505,7 +508,7 @@ const MenuPublico = () => {
   }
 
   return (
-    <div className="min-h-screen bg-canvas pb-24 md:pb-10">
+    <div style={estiloAparencia(restauranteView.aparencia)} data-layout={normalizarAparencia(restauranteView.aparencia).layout} className="loja-visual min-h-screen pb-24 md:pb-10">
       <RestaurantHero
         restaurante={restauranteView}
         endereco={null}
@@ -520,7 +523,7 @@ const MenuPublico = () => {
         />
       </div>
 
-      <section className="sticky top-0 z-30 mt-6 border-b border-zinc-200/80 bg-white/85 shadow-sm backdrop-blur-xl">
+      <section className="loja-categorias sticky top-0 z-30 mt-6 border-b border-zinc-200/80 bg-white/85 shadow-sm backdrop-blur-xl">
         <div className="mx-auto max-w-7xl space-y-3 px-4 py-4 sm:px-6 lg:px-8">
           <CategorySelector
             categorias={categoriasDisponiveis}
@@ -549,7 +552,7 @@ const MenuPublico = () => {
                 <XCircle className="h-6 w-6" /> Nenhum item encontrado.
               </div>
             ) : (
-              <motion.div variants={containerVariants} initial="initial" animate="animate" exit="exit" className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-3">
+              <motion.div variants={containerVariants} initial="initial" animate="animate" exit="exit" className="loja-produtos grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-3">
                 {searchList.map((produto) => (
                   <ProdutoCard
                     key={produto.id}
@@ -589,7 +592,7 @@ const MenuPublico = () => {
                         {sec.error ? "Erro ao carregar itens." : "Nenhum item nesta categoria."}
                       </div>
                     ) : (
-                      <motion.div variants={containerVariants} initial="initial" animate="animate" exit="exit" className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-3">
+                      <motion.div variants={containerVariants} initial="initial" animate="animate" exit="exit" className="loja-produtos grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-3">
                         {sec.items.map((produto) => (
                           <ProdutoCard
                             key={produto.id}

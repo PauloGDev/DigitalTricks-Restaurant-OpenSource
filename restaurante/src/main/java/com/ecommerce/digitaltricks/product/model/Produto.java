@@ -50,6 +50,10 @@ public class Produto {
     /** Avisa a equipe no sino quando o estoque chegar a este número. */
     private Integer estoqueMinimo;
 
+    private Boolean estoqueAvancado = false;
+    public boolean isEstoqueAvancado() { return Boolean.TRUE.equals(estoqueAvancado); }
+    public void setEstoqueAvancado(boolean value) { estoqueAvancado = value; }
+
     private String imagemUrl;
     private String imagemPublicId;
 

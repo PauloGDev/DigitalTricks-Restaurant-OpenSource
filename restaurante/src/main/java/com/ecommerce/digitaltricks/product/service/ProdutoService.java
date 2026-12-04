@@ -34,6 +34,8 @@ import java.util.*;
 @Service
 public class ProdutoService {
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
     private final ProdutoRepository produtoRepository;
     private final CategoriaRepository categoriaRepository;
     private final Cloudinary cloudinary;
@@ -189,6 +191,7 @@ public class ProdutoService {
         produto.setPrecoBase(dto.precoBase());
         produto.setEstoque(dto.estoque());
         produto.setControlarEstoque(dto.controlarEstoque());
+            if (Boolean.TRUE.equals(dto.controlarEstoque())) produto.setEstoqueAvancado(false);
         produto.setEstoqueMinimo(dto.estoqueMinimo());
 
         produto.setPermiteObservacao(dto.permiteObservacao());
@@ -259,6 +262,7 @@ public class ProdutoService {
         // Telas antigas não mandam o controle de estoque: nesse caso fica como estava.
         if (dto.controlarEstoque() != null) {
             produto.setControlarEstoque(dto.controlarEstoque());
+            if (Boolean.TRUE.equals(dto.controlarEstoque())) produto.setEstoqueAvancado(false);
             produto.setEstoqueMinimo(dto.estoqueMinimo());
         }
         produto.setPermiteObservacao(dto.permiteObservacao());
@@ -317,18 +321,22 @@ public class ProdutoService {
         produto.getVariacoes().addAll(novas);
     }
 
+    @Transactional
     public String excluirOuDesativarProduto(Long empresaId, Long id, String username) {
         validarAcessoEmpresa(empresaId, username);
 
         Produto produto = produtoRepository.findByIdAndEmpresaId(id, empresaId)
                 .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
 
-        if (produto.getPedidos() > 0) {
+        em.lock(produto, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        boolean vendido = em.createQuery("select count(i) from ItemPedido i where i.produto.id=:id", Long.class).setParameter("id", id).getSingleResult() > 0;
+        if (produto.getPedidos() > 0 || vendido) {
             produto.setAtivo(false);
             produtoRepository.saveAndFlush(produto);
             return "Produto desativado (havia pedidos vinculados)";
         }
 
+        em.createQuery("delete from FichaIngrediente where produtoId=:id").setParameter("id", id).executeUpdate();
         produtoRepository.delete(produto);
         return "Produto excluído definitivamente";
     }

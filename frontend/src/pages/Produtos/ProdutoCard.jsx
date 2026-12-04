@@ -63,6 +63,7 @@ const getProdutoPricing = (produto) => {
 };
 
 const pickTotalStock = (produto) => {
+  if (produto?.controlarEstoque === false) return Infinity;
   const vars = Array.isArray(produto?.variacoes) ? produto.variacoes : [];
   if (vars.length) {
     let total = 0;
@@ -142,7 +143,7 @@ const ProdutoCard = ({ produto, variants, onAdicionar }) => {
           onClick={handleOpenModal}
           disabled={indisponivel || precoFinalExibido <= 0}
           className={cx(
-            "w-full text-left",
+            "loja-produto w-full text-left",
             "rounded-3xl border bg-white",
             "shadow-sm hover:shadow-md transition",
             "disabled:opacity-70 disabled:cursor-not-allowed",
@@ -226,7 +227,7 @@ const ProdutoCard = ({ produto, variants, onAdicionar }) => {
               </div>
 
               <div className="shrink-0">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-zinc-50 border border-zinc-200">
+                <div className="loja-produto-imagem w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-zinc-50 border border-zinc-200">
                   <img
                     onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/placeholder-food.svg"; }}
                     src={produto?.imagemUrl || "/placeholder-food.svg"}

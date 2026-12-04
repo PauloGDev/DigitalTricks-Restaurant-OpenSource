@@ -55,7 +55,7 @@ public class Analytics360Service {
    if(ids.size()>1&&!plano.inclui(com.ecommerce.digitaltricks.plano.Plano.CRESCIMENTO))throw new com.ecommerce.digitaltricks.plano.PlanoInsuficienteException(com.ecommerce.digitaltricks.plano.Recurso.COMPARACAO_UNIDADES);
    Instant agora=Instant.now();var f=AnalyticsFiltro.de(params,Clock.fixed(agora,ZoneOffset.UTC));
    // O legado armazena LocalDateTime no fuso da aplicação. Convertemos os limites, não reinterpretamos os registros.
-   ZoneId origem=ZoneId.of(env.getProperty("app.time-zone","America/Fortaleza")), zona=ZoneId.of(f.zona());
+   ZoneId origem=ZoneId.of(env.getProperty("app.storage-time-zone",ZoneId.systemDefault().getId())), zona=ZoneId.of(f.zona());
    var desde=f.desde();var ate=f.ate(agora);var anteriorDesde=desde.minusDays(f.dias());
    var anteriorAte=anteriorDesde.plus(Duration.between(desde,ate));
    // Base das anomalias: as 8 semanas antes do início do recorte (mesmo dia da semana).
@@ -112,6 +112,8 @@ public class Analytics360Service {
      "clientes",clientes(atual,primeiras,desde.toLocalDateTime(),ate.toLocalDateTime(),30),"pedidos",pedidos(atual),"filas",filas,"mesas",mesas,"estoque",estoque,
      "unidades",grupos(atual,o->o.unidade()+" · "+o.loja()),"bairros",grupos(atual.stream().filter(o->o.modalidade().equals("DELIVERY")).toList(),Ordem::bairro),
      "inteligencia",inteligencia,"dependencias",dependencias(),"dicionario",dicionario(),"preferencias",preferencias(empresa,usuario));
+   var custos=AnalyticsCustos.calcular(registros,atual);
+   resultado.put("custos",custos.get("resumo"));resultado.put("custosProdutos",custos.get("produtos"));
    return AnalyticsPlano.filtrar(resultado,plano);
  }
  private List<Pedido> ler(List<Long> ids,LocalDateTime desde,LocalDateTime ate){
@@ -174,12 +176,12 @@ public class Analytics360Service {
    }catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalArgumentException("Preferências inválidas");}
  }
  public static List<Map<String,Object>> dependencias(){return List.of(
-   m("area","financeiro","titulo","Margem, CMV e resultado","motivo","Faltam custos históricos, fichas técnicas, taxas, tributos e despesas. Vendas não representam lucro.","contrato","custo_item { produtoId, unidadeId, vigenteDesde, custoUnitario }; despesa { categoria, competencia, valor }; repasse { pedidoId, liquidadoEm, bruto, taxa, liquido }"),
+   m("area","financeiro","titulo","Margem, CMV e resultado","motivo","Custos de ingredientes são registrados nos novos pedidos com ficha técnica. Margem de contribuição e lucro líquido ainda dependem de taxas, tributos, embalagens e despesas. Pedidos antigos ou com adicionais sem ficha ficam fora da cobertura de custos.","contrato","custo_item { produtoId, unidadeId, vigenteDesde, custoUnitario }; despesa { categoria, competencia, valor }; repasse { pedidoId, liquidadoEm, bruto, taxa, liquido }"),
    m("area","financeiro","titulo","Estornos parciais e caixa por data","motivo","O legado registra status de reembolso integral e status de pagamento, sem razão de estornos parciais ou data de liquidação.","contrato","evento_financeiro { idempotencyKey, pedidoId, tipo, valorItens, valorFrete, ocorridoEm, referenciaProvedor }"),
    m("area","marketing","titulo","Funil e atribuição","motivo","Não há sessões, carrinhos, checkouts, campanhas nem investimento registrados. Pedidos são reais; conversão e ROAS ainda não são calculáveis.","contrato","evento { eventId único, unidadeId, sessionId pseudônimo, tipo: visita|produto|carrinho|checkout|compra, ocorridoEm, pedidoId, consentimento, utm }; campanha { custo, inicio, fim }. Compra confirmada apenas pelo servidor; deduplicação por eventId e pedidoId; atribuição deve ter janela e modelo definidos."),
    m("area","clientes","titulo","Coortes, fidelidade e satisfação","motivo","A identificação usa apenas contas vinculadas; visitantes anônimos ficam fora de recorrência. Retenção exige janelas completas; NPS exige pesquisa própria.","contrato","compra identificada por clienteId; cohort por primeira compra histórica; retorno D30 somente com 30 dias completos; pesquisa { tipo, nota, respondidaEm, pedidoId }"),
    m("area","operacao","titulo","Pontualidade, estações e equipe","motivo","Os logs permitem medir preparo e deslocamento. Faltam promessa original estruturada, estações, escalas e horas trabalhadas.","contrato","promessa { pedidoId, prometidoOriginalEm imutável }; etapa { pedidoId, estacaoId, inicio, fim }; jornada { usuarioId, entrada, saida, custo autorizado }"),
-   m("area","estoque","titulo","Compras, perdas e validade","motivo","Saldo atual e mínimo estão disponíveis. Não há lotes, notas de compra, ficha de consumo ou movimentações classificadas para calcular CMV e desperdício.","contrato","movimento { id, insumoId, lote, tipo, quantidade, custo, ocorridoEm, motivo }; ficha { produtoId, insumoId, consumo, vigencia }; compra { fornecedorId, recebidoEm, itens }"),
+   m("area","estoque","titulo","Compras, perdas e validade","motivo","Insumos têm saldo, custo médio, compras, perdas e fichas técnicas. Ainda faltam lotes, validade, fornecedores e notas fiscais. Cancelamentos antes do preparo devolvem ingredientes; após preparo conservam a baixa.","contrato","movimento { id, insumoId, lote, tipo, quantidade, custo, ocorridoEm, motivo }; ficha { produtoId, insumoId, consumo, vigencia }; compra { fornecedorId, recebidoEm, itens }"),
    m("area","relatorios","titulo","Envio dos relatórios por e-mail ou WhatsApp","motivo","Relatórios em segundo plano, histórico e agendas diárias, semanais e mensais já funcionam: o arquivo fica 7 dias em Relatórios e o aviso chega no sino. Envio para canais externos ainda não está integrado.","contrato","job { usuarioId, unidades autorizadas, filtros, colunas, formato, estado, expiraEm }; agenda { frequencia, fuso, horario, destinatario autorizado }. Revalidar acesso ao executar e baixar; nunca enviar dados a destino livre."),
    m("area","unidades","titulo","Comparação de lojas equivalentes","motivo","A consolidação usa apenas unidades em que você é dono ou gerente. Comparação de mesmas lojas requer datas confiáveis de abertura/fechamento.","contrato","unidade { abertaEm, encerradaEm, fuso, viradaDia }; usar interseção de unidades ativas nos dois períodos")
  );}

@@ -1,8 +1,86 @@
 # Plano de execução — Geste
 
+## PONTO DE RETOMADA — 04/12/2026 — aparência, insumos e custos
+
+**Estado atual: publicado na VPS em 04/12/2026 às 09h22 (Fortaleza).** Release `/opt/app/geste/releases/rodada-20261204`; migrações 20261212 a 20261216 aplicadas transacionalmente, backup íntegro e artefatos/HTTPS conferidos. Backend e Nginx ativos, zero reinícios automáticos. Produção continua sem restaurantes cadastrados; não foram usados dados fictícios nela. O usuário autorizou continuar e já havia autorizado publicar na VPS. Não há nova solicitação de desligamento: manter a demo disponível.
+
+### Implementado nesta rodada
+
+- **Aparência:** Meu restaurante > Aparência e logotipo; cor, temas claro/escuro/acolhedor, grade/lista/compacto, prévia celular/desktop, restaurar/descartar/publicar. PUT protegido por dono e plano Gestão; leitura pública volta ao padrão no downgrade sem apagar a configuração. Upload reutiliza Cloudinary existente e continua pendente de homologação externa. Contraste do texto sobre a cor testado em 4.096 combinações.
+- **Estoque avançado:** nova aba Insumos e custos, inventário, compras/perdas/ajustes, custo médio ponderado, histórico, base UN/G/ML e conversão KG/L, fichas por produto/variação e rendimento. Quantidade por UN é inteira. Ativação desliga estoque básico; reativar o básico desliga o avançado.
+- **Pedidos e custos:** baixa transacional dos ingredientes, custo/composição históricos no item; cancelamento antes do preparo devolve ao custo original, após preparo conserva consumo. Idempotência de compras e baixas; bloqueio concorrente da última porção. Produto vendido é desativado preservando o histórico; excluir produto sem vendas remove sua ficha, preservando os insumos.
+- **Analytics:** CMV, vendas cobertas, resultado e margem após ingredientes, cobertura e tabela/exportação por produto. Custos ausentes são null; adicionais/remoções sem ficha ficam fora da cobertura completa; não chamar de lucro líquido. Leitura das datas legadas usa `app.storage-time-zone` ou fuso da JVM, separado do fuso de apresentação, corrigindo a VPS UTC. Descontos usam rateio com resíduo no último item.
+- **Acompanhamento:** `/pedido-confirmado/:id` e `/pedido-feito` encaminham à nova página; histórico da conta/modal ganhou acesso ao acompanhamento. Frete, carrinho e acompanhamento da rodada anterior preservados para publicação conjunta.
+- **Inventário completo:** `FUNCIONALIDADES.md`, com recursos implementados e pendências, incluindo as anotações do usuário.
+
+### Evidências e limites da validação
+
+- Backend: relatórios consolidados de **199 testes, 0 falhas/erros**; inclui concorrência, histórico de custo, isolamento, planos, exclusão/desativação, conversões e cancelamentos. A primeira execução dos dois testes novos de exclusão teve uma asserção inadequada sobre `toString` de entidade; corrigida, classe reexecutada e pacote gerado. O empacotamento anterior também precisou parar a demo porque Windows não renomeia JAR em uso; a demo passou a executar uma cópia separada.
+- Frontend: **93 testes aprovados**, build com a API de produção, lint limpo nos seis arquivos novos/centrais verificados. Não representa lint global limpo; dívida anterior preservada.
+- QA local Playwright/Brave: aparência salva e lida no cardápio, mobile/desktop sem overflow, contraste visual corrigido, compra/ficha via interface; pedido guest real da demo com duas pizzas baixou 500g e R$5 de custo, foi retirado e conciliou no Analytics; custos não aparecem na resposta pública.
+- Analytics financeiro revisado em 375/1440px, claro/escuro; CSV/XLSX/PDF baixados da demo, XLSX reaberto com tipos numéricos e sem fórmulas, PDF renderizado e inspecionado. PDF textual, sem acabamento gráfico avançado. Não foi teste no Excel desktop nem em dispositivo físico.
+- Migrações `20261212_analytics` até `20261216_insumos` executadas duas vezes em PostgreSQL isolado `geste_validacao_20261204`, a partir do schema da produção; novas tabelas pertencem a `geste`. JAR iniciado com Java 21 e Hibernate `validate`. Hash do pacote final validado e conferido na ativação. Banco isolado preservado para auditoria; serviço de validação parado.
+- Scripts e capturas no workspace do chat, `work/browser-qa`: `insumos-aparencia-20261204.cjs`, `estoque-pedido-20261204.cjs`, `analytics-20261204.cjs`; arquivos em `evidencias/20261204-*`. Logs em `.publicar/rodada-20261204-*` e pacote privado `.publicar/rodada-20261204/`.
+
+### Demo mantida aberta
+
+- API em `http://localhost:8082`, frontend em `http://localhost:5175/dashboard#insumos`. Conta fictícia `admin.sabor.da.praca` / `123456`.
+- Backend executa `.publicar/demo-20261204-rodada-final.jar`, cópia separada do `target` para permitir novos builds. Session exec backend 60274; frontend 73306. Verificar portas/PIDs antes de retomar; IDs de sessão não são persistentes entre reinícios.
+- Demo contém ingrediente Farinha QA local, compra de 2kg/R$20, receita base da Pizza Margherita com 250g, pedido #41 com duas pizzas retirado, saldo 1.500g e custo R$5 no Analytics. H2 apaga os dados ao encerrar.
+
+### Pendências reais após esta rodada
+
+1. Cobrança real Mercado Pago, renovação/anual/proporcional/carência/cancelamento, adicionais e limites comerciais conforme `PLANOS.md`.
+2. Fichas de adicionais/remoções, lotes/validade/fornecedores/notas e disponibilidade calculada de ingredientes antecipada no catálogo. Hoje o servidor bloqueia falta de ingredientes ao confirmar o pedido.
+3. Fontes adicionais de Analytics: despesas/taxas/tributos/repasse, estornos parciais, funil/aquisição/CAC/ROAS, equipe/escalas e envio externo dos relatórios; escala acima do limite atual.
+4. Rastreio geográfico do entregador.
+5. Homologação externa com primeiro restaurante/contas reais, pagamentos, WhatsApp, SMTP, Cloudinary, geocodificação, push e aparelhos Android/iOS. Não solicitar novamente as contas nesta rodada: o usuário já orientou testes locais.
+6. Processo operacional de privacidade/exclusão; contato publicado é `contato@digitaltricks.com.br`.
+7. Backup complementar e monitoramento, mantidos como etapa final por decisão do usuário. Backup diário existente na VPS preservado.
+
+
+## PONTO DE RETOMADA — 04/12/2026, 02h18 (Fortaleza) — rodada concluída; desligamento solicitado
+
+**Registro histórico.** O usuário pediu para finalizar esta rodada e desligar o computador. Alterações salvas localmente; não houve commit, deploy ou migração em produção. A demo será encerrada pelo desligamento. O Analytics/planos do commit `a548a45` foi preservado; esta rodada tratou frete, acompanhamento e carrinho.
+
+### Entregue e validado nesta rodada
+
+- **Frete:** confirmado pelo código e testes que a distância é calculada pela fórmula de Haversine entre coordenadas da loja e do destino, em linha reta, sem roteamento viário. O servidor recalcula o frete na confirmação do pedido; raio máximo continua sendo validado antes de qualquer gratuidade.
+- **Taxa mínima:** novo campo `taxaEntregaMinima` é piso da tarifa, não um acréscimo: `max(taxa mínima, taxa fixa + distância × valor por km)`. Zero não impõe piso.
+- **Frete grátis até X km:** campo `freteGratisAteKm`; zero desliga. Gratuidade por distância ou pela regra preexistente de valor da compra dispensa a taxa mínima, mas não dispensa raio máximo e pedido mínimo. Valores negativos/não finitos e km grátis acima do raio são recusados.
+- **Localização da loja:** editar endereço agora limpa coordenadas antigas e refaz a geocodificação; também aceita latitude/longitude válidas informadas pelo dono. Salvar só dados de pagamento não força geocodificação, preservando o fluxo anterior. Erro de localização mantém a alteração sem salvar e orienta corrigir endereço/coordenadas. Nova tela expõe a localização usada e explica a distância em linha reta.
+- **Acompanhamento:** `PedidosLocal.jsx` redesenhado com identidade quente/escura baseada na home, etapas reais animadas em CSS (aceite, preparo, rota/finalização), modalidades específicas para retirada/mesa e estados de pagamento/cancelamento. Movimento reduzido respeitado; itens, seleções, observações, valores, endereço e pagamento organizados; consulta também com sessão do cliente quando não há código local; polling suspende chamadas enquanto a aba está oculta.
+- **Retorno ao cardápio:** prefere `empresaSlug` retornado pelo servidor, antes do slug salvo no navegador; não mostra link chamado cardápio que leva à home quando não sabe a loja. Testado com slug local propositalmente incorreto.
+- **Vínculo automático:** preservado o componente global já existente; removido o CTA/instrução antiga de vinculação manual na página de pedidos locais. Mensagem explica o vínculo automático de pedidos elegíveis.
+- **Carrinho lateral:** refeito com dialog nativo, foco modal, Escape, restauração de foco e bloqueio de rolagem. Removidos Framer Motion, animações por item e filtros de desfoque deste componente; linhas memoizadas, imagens lazy/async e content-visibility. Sem benchmark comparativo de hardware: não declarar porcentagem de ganho. Subtotal identificado como produtos, entrega/descontos na próxima etapa.
+
+### Evidências
+
+- Backend: **190 testes, 0 falhas/erros**, `mvnw package` aprovado. Inclui novos testes de distância, limites, piso, gratuidade, coordenadas inválidas, persistência da configuração e atualização da origem por mudança de endereço.
+- Frontend: **91 testes aprovados**; build Vite final aprovado; ESLint sem apontamentos nos cinco arquivos JS/JSX novos/alterados desta rodada verificados. Isso não significa lint global limpo.
+- QA real na demo com Playwright/Brave isolado: pedido de retirada criado pela API local e acompanhado na tela; link do servidor correto apesar de slug antigo no navegador; desktop 1440 px e mobile 375 px sem overflow; carrinho abre, remove item e fecha com Escape; configurações do frete em desktop/mobile. Estado de delivery em rota foi simulado somente na resposta do navegador para inspeção visual, sem efetuar entrega real. Nenhum erro JS capturado no fluxo principal.
+- Scripts/evidências no workspace do chat: `C:/Users/psnpa/Documents/Codex/2026-12-01/h-arquivos-tricks-servicos-digital-tricks/work/browser-qa/retomada-20261204.cjs`, `frete-20261204.cjs`, imagens `evidencias/20261204-*.png`.
+- Logs no projeto: `.publicar/retomada-20261204-final.log`, `retomada-20261204-front-testes.log`, `retomada-20261204-build-final.log`. A primeira execução backend teve regressão ao salvar somente pagamentos; foi corrigida e a suíte completa passou depois.
+- **Migração nova, não aplicada em produção:** `restaurante/migrations/20261214_frete.sql`. Ainda validar PostgreSQL isolado junto às migrações anteriores de Analytics e planos antes de publicar.
+
+### Próximos passos preservados
+
+1. Personalização do restaurante: cores, temas, layouts, preview e logotipo conforme regras dos planos registrados.
+2. Estoque avançado: insumos, unidades/peso/volume, fichas técnicas, movimentações, custos históricos e integração de CMV/margens ao Analytics.
+3. Validar migrações de Analytics/planos/frete em PostgreSQL isolado; revisar exportações em leitor PDF/Excel e completar revisão visual do Analytics. Essas pendências anteriores não foram executadas nesta rodada.
+4. Rever outros pontos de entrada legados de acompanhamento (`pedido-feito`, `pedido-confirmado`, modais do histórico) para unificar a experiência; o checkout principal usa `/pedidos-local/:id`, que foi atualizado agora.
+5. Homologação externa de geocodificação/endereço real, pagamentos, WhatsApp, SMTP e push; cobrança real/limites conforme pendências do registro anterior. Não usar fixtures na produção.
+6. Backup complementar e monitoramento na etapa final. Inventário completo de funcionalidades ao concluir tudo.
+
+### Para voltar a abrir a demo após ligar o computador
+
+- Backend já empacotado: em `restaurante`, `java -jar target/restaurante-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo --server.address=127.0.0.1 --server.port=8082 --cors.allowed-origins=http://localhost:5175 --app.frontend-url=http://localhost:5175 --push.enabled=false`.
+- Frontend: em `frontend`, definir `$env:VITE_API_URL='http://localhost:8082/api'` e executar `npm run dev -- --host 127.0.0.1 --port 5175 --strictPort`.
+- Demo H2 recria seus dados ao iniciar. Conta fictícia: `admin.sabor.da.praca` / `123456`. Nenhum dado de produção foi alterado.
+
 ## PONTO DE RETOMADA — 03/12/2026 (noite) — Analytics finalizado e planos por unidade
 
-**Este bloco é o mais recente.** Nada foi publicado, commitado ou migrado em produção nesta etapa. Tudo roda só na demo local.
+**Registro histórico.** Nada foi publicado, commitado ou migrado em produção nesta etapa. Tudo roda só na demo local.
 
 ### Planos (definição do dono em `PLANOS.md`)
 

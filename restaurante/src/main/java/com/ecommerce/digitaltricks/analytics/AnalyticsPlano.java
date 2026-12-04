@@ -13,7 +13,7 @@ import java.util.*;
 public final class AnalyticsPlano {
     private AnalyticsPlano() {}
     static final Set<String> TABELAS_ESSENCIAL = Set.of("pedidos", "serie", "produtos", "modalidades");
-    private static final Set<String> SO_GESTAO = Set.of("calor", "pagamentos", "status", "cupons", "cancelamentos", "pares", "adicionais", "filas", "mesas", "estoque", "unidades", "bairros", "inteligencia");
+    private static final Set<String> SO_GESTAO = Set.of("custos", "custosProdutos", "calor", "pagamentos", "status", "cupons", "cancelamentos", "pares", "adicionais", "filas", "mesas", "estoque", "unidades", "bairros", "inteligencia");
 
     public static Plano de(Map<String, Object> snapshot) {
         Object p = snapshot.get("plano") instanceof Map<?, ?> m ? m.get("efetivo") : null;

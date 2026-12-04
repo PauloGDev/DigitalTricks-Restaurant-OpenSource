@@ -36,6 +36,9 @@ public class FreteService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pedido abaixo do mínimo para delivery");
         validarCoordenadasEmpresa(empresa);
         validarCoordenadasEndereco(endereco);
+        validarRegras(empresa);
+        if (subtotal != null && (!Double.isFinite(subtotal) || subtotal < 0))
+            throw new IllegalArgumentException("Subtotal inválido para calcular a entrega.");
 
         double distanciaKm = calcularDistanciaKm(
                 empresa.getLatitude(),
@@ -82,7 +85,7 @@ public class FreteService {
     }
 
     private void validarCoordenadasEmpresa(Empresa empresa) {
-        if (empresa.getLatitude() == null || empresa.getLongitude() == null) {
+        if (!coordenadasValidas(empresa.getLatitude(), empresa.getLongitude())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "A empresa não possui latitude/longitude configuradas."
@@ -91,7 +94,7 @@ public class FreteService {
     }
 
     private void validarCoordenadasEndereco(Endereco endereco) {
-        if (endereco.getLatitude() == null || endereco.getLongitude() == null) {
+        if (!coordenadasValidas(endereco.getLatitude(), endereco.getLongitude())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "O endereço não possui latitude/longitude configuradas."
@@ -107,6 +110,8 @@ public class FreteService {
         if (empresa.getValorFreteGratis() != null && subtotalSeguro >= empresa.getValorFreteGratis()) {
             return 0.0;
         }
+        // A área máxima já foi verificada. Zero desliga a gratuidade por distância.
+        if (empresa.getFreteGratisAteKm() != null && empresa.getFreteGratisAteKm() > 0 && distanciaKm <= empresa.getFreteGratisAteKm()) return 0.0;
 
         double valor = taxaFixa + (distanciaKm * valorPorKm);
 
@@ -114,7 +119,17 @@ public class FreteService {
             valor = 0;
         }
 
-        return valor;
+        return Math.max(valor, empresa.getTaxaEntregaMinima() == null ? 0 : empresa.getTaxaEntregaMinima());
+    }
+
+    public static boolean coordenadasValidas(Double lat, Double lon) {
+        return lat != null && lon != null && Double.isFinite(lat) && Double.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+    }
+
+    public static void validarRegras(Empresa empresa) {
+        Double[] valores = { empresa.getRaioEntregaKm(), empresa.getTaxaEntregaFixa(), empresa.getValorPorKm(), empresa.getPedidoMinimoDelivery(), empresa.getValorFreteGratis(), empresa.getTaxaEntregaMinima(), empresa.getFreteGratisAteKm() };
+        for (Double valor : valores) if (valor != null && (!Double.isFinite(valor) || valor < 0)) throw new IllegalArgumentException("Valores de entrega devem ser números finitos maiores ou iguais a zero.");
+        if (empresa.getRaioEntregaKm() != null && empresa.getFreteGratisAteKm() != null && empresa.getFreteGratisAteKm() > empresa.getRaioEntregaKm()) throw new IllegalArgumentException("A distância de frete grátis não pode ultrapassar o raio de entrega.");
     }
 
     private String estimarPrazo(double distanciaKm) {
@@ -140,6 +155,7 @@ public class FreteService {
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
                 * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
 
+        a = Math.max(0, Math.min(1, a));
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
         return R * c;

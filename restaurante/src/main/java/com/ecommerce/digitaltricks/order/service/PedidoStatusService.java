@@ -43,7 +43,7 @@ public class PedidoStatusService {
         if(novo==StatusPedido.CANCELADO && (motivo==null || motivo.isBlank())) throw new IllegalArgumentException("Informe o motivo do cancelamento");
         var anterior=pedido.getStatus(); pedido.setStatus(novo);
         pedidos.save(pedido); registrar(pedido,anterior,motivo);
-        if(novo==StatusPedido.CANCELADO) { fidelidade.estornarFidelidadeSeNecessario(pedido); estoque.devolver(pedido); }
+        if(novo==StatusPedido.CANCELADO) { fidelidade.estornarFidelidadeSeNecessario(pedido); estoque.devolver(pedido, anterior == StatusPedido.RECEBIDO || anterior == StatusPedido.AGUARDANDO_PAGAMENTO); }
         else fidelidade.processarFidelidadeSeElegivel(pedido);
         notificacoes.notificarAtualizacao(pedido,"STATUS");
         // Aviso ao cliente (WhatsApp/e-mail) só depois de gravar, conforme as preferências da loja.

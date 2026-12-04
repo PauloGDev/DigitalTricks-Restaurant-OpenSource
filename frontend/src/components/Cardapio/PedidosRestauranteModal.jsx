@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../../config/apiConfig.js";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -202,6 +203,7 @@ export default function PedidosRestauranteModal({ slug, onClose }) {
                       key={pedido.id}
                       className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm"
                     >
+                      <Link to={`/pedidos-local/${pedido.id}`} className="block px-4 pt-3 text-sm font-bold text-brand-600">Acompanhar pedido #{pedido.id}</Link>
                       {/* Order header - always visible, click to expand */}
                       <button
                         onClick={() => toggleExpand(pedido.id)}

@@ -37,12 +37,13 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
   const maxObs = Math.max(0, safeNumber(produto?.maxObservacaoChars, 0));
 
   const estoqueAtivo = useMemo(() => {
+    if (produto?.controlarEstoque === false) return 999;
     if (hasVars) return safeNumber(variacaoSelecionada?.estoque, 0);
     return safeNumber(produto?.estoque, 0);
   }, [hasVars, variacaoSelecionada, produto]);
 
   const aguardandoVariacao = hasVars && !variacaoSelecionada;
-  const emEstoque = aguardandoVariacao ? variacoes.some(v => v.ativo !== false && Number(v.estoque) > 0) : estoqueAtivo > 0;
+  const emEstoque = aguardandoVariacao ? variacoes.some(v => v.ativo !== false && (produto?.controlarEstoque === false || Number(v.estoque) > 0)) : estoqueAtivo > 0;
 
   const precoBaseAtivo = useMemo(() => {
     if (hasVars) {
@@ -471,7 +472,7 @@ export default function ProdutoModal({ produto, onClose, onAdicionar }) {
                   {variacoes.map((v) => {
                     const ativo = variacaoSelecionada?.id === v.id;
                     const estoque = safeNumber(v.estoque, 0);
-                    const disponivel = estoque > 0;
+                    const disponivel = produto?.controlarEstoque === false || estoque > 0;
 
                     const precoBase = safeNumber(v.preco, NaN);
                     const precoFinal = safeNumber(

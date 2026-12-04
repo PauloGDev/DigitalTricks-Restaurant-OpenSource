@@ -22,14 +22,14 @@ const ForgotPassword = lazy(() => import("./pages/login/ForgotPassword"));
 const RecuperarSenha = lazy(() => import("./pages/RecuperarSenha"));
 const ResetPassword = lazy(() => import("./pages/login/ResetPassword"));
 const DireitosPage = lazy(() => import("./pages/Direitos"));
-const PedidoConfirmadoPage = lazy(() => import("./components/carrinhoPage/PedidoConfirmadoPage"));
+const PedidoLegadoRedirect = lazy(() => import("./components/pedidos/PedidoLegadoRedirect"));
 const UserPanel = lazy(() => import("./pages/painel-usuario/UserPanel"));
 const Perfil = lazy(() => import("./pages/Perfil"));
 const PedidosPage = lazy(() => import("./pages/painel-usuario/PedidosPage"));
 const Login = lazy(() => import("./pages/Login"));
 const PedidosLocal = lazy(() => import("./pages/PedidosLocal"));
 const CarrinhoPage = lazy(() => import("./components/CarrinhoPage"));
-const PedidoFeitoPage = lazy(() => import("./pages/PedidoFeitoPage"));
+
 const AguardandoPagamentoPage = lazy(() => import("./pages/AguardandoPagamentoPage"));
 const RestaurantNotificationProvider = lazy(() => import("./context/RestaurantNotificationContext").then(module => ({ default: module.RestaurantNotificationProvider })));
 const DashboardTV = lazy(() => import("./components/dashboard/pedidos/DashboardTV"));
@@ -128,9 +128,9 @@ const App = () => {
 
         <Route
           path="/pedido-confirmado/:pedidoId"
-          element={<PedidoConfirmadoPage />}
+          element={<PedidoLegadoRedirect />}
         />
-        <Route path="/pedido-feito" element={<PedidoFeitoPage />} />
+        <Route path="/pedido-feito" element={<PedidoLegadoRedirect />} />
         <Route path="/aguardando-pagamento" element={<AguardandoPagamentoPage />} />
 
         <Route

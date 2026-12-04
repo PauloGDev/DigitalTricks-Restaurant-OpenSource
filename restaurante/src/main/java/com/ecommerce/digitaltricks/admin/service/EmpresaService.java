@@ -42,6 +42,8 @@ public class EmpresaService {
 
     @Autowired
     private Cloudinary cloudinary;
+    @Autowired
+    private com.ecommerce.digitaltricks.customer.service.EnderecoGeocodingService geocoding;
 
     public EmpresaService(EmpresaRepository empresaRepository,
                           UsuarioRepository usuarioRepository,
@@ -90,6 +92,7 @@ public class EmpresaService {
         empresa.setValorPorKm(request.valorPorKm());
         empresa.setPedidoMinimoDelivery(request.pedidoMinimoDelivery());
         empresa.setValorFreteGratis(request.valorFreteGratis());
+        com.ecommerce.digitaltricks.order.service.FreteService.validarRegras(empresa);
 
         String slugBase = gerarSlug(request.nomeFantasia());
         empresa.setSlug(gerarSlugUnico(slugBase, null));
@@ -180,6 +183,9 @@ public class EmpresaService {
         }
 
         Empresa empresa = vinculo.getEmpresa();
+        boolean mudouEndereco = mudou(request.cep(), empresa.getCep()) || mudou(request.logradouro(), empresa.getLogradouro())
+            || mudou(request.numero(), empresa.getNumero()) || mudou(request.bairro(), empresa.getBairro())
+            || mudou(request.cidade(), empresa.getCidade()) || mudou(request.uf(), empresa.getUf());
 
         String novoCnpj = normalizarDocumento(request.cnpj());
         if (novoCnpj == null || novoCnpj.isBlank()) {
@@ -240,10 +246,28 @@ public class EmpresaService {
         empresa.setValorPorKm(manter(request.valorPorKm(), empresa.getValorPorKm()));
         empresa.setPedidoMinimoDelivery(manter(request.pedidoMinimoDelivery(), empresa.getPedidoMinimoDelivery()));
         empresa.setValorFreteGratis(manter(request.valorFreteGratis(), empresa.getValorFreteGratis()));
+        empresa.setTaxaEntregaMinima(manter(request.taxaEntregaMinima(), empresa.getTaxaEntregaMinima()));
+        empresa.setFreteGratisAteKm(manter(request.freteGratisAteKm(), empresa.getFreteGratisAteKm()));
+        com.ecommerce.digitaltricks.order.service.FreteService.validarRegras(empresa);
+        if ((request.latitude() == null) != (request.longitude() == null)) throw new BadRequestException("Informe latitude e longitude juntas.");
+        boolean novasCoordenadas = request.latitude() != null && (!java.util.Objects.equals(request.latitude(), empresa.getLatitude()) || !java.util.Objects.equals(request.longitude(), empresa.getLongitude()));
+        if (novasCoordenadas) {
+            if (!com.ecommerce.digitaltricks.order.service.FreteService.coordenadasValidas(request.latitude(), request.longitude())) throw new BadRequestException("Coordenadas do restaurante inválidas.");
+            empresa.setLatitude(request.latitude()); empresa.setLongitude(request.longitude());
+        } else if (mudouEndereco) {
+            empresa.setLatitude(null); empresa.setLongitude(null);
+            if (empresa.getLogradouro() != null && empresa.getCidade() != null && empresa.getUf() != null) {
+                try { geocoding.enriquecerEmpresa(empresa); }
+                catch (RuntimeException e) { throw new BadRequestException("Não foi possível localizar o novo endereço. Confira os dados ou informe as coordenadas do restaurante."); }
+            }
+            if (Boolean.TRUE.equals(empresa.getAceitaDelivery()) && !com.ecommerce.digitaltricks.order.service.FreteService.coordenadasValidas(empresa.getLatitude(), empresa.getLongitude())) throw new BadRequestException("Informe o endereço completo ou as coordenadas para habilitar a entrega.");
+        }
 
         Empresa salva = empresaRepository.save(empresa);
         return toDTO(salva);
     }
+
+    private static boolean mudou(String novo, String anterior) { return novo != null && !java.util.Objects.equals(novo, anterior); }
 
     @Transactional
     public UsuarioEmpresaDTO atualizarUsuarioDaEmpresa(Long empresaId,
