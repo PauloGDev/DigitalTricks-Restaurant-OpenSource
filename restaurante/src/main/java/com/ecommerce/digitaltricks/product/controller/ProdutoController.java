@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @RestController
 public class ProdutoController {
@@ -187,7 +188,7 @@ public class ProdutoController {
             @RequestParam(defaultValue = "15") int size
     ) {
         var empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         Page<Produto> produtosPage = produtoService.listarPaginadoPublic(
                 empresa.getId(),
@@ -212,7 +213,7 @@ public class ProdutoController {
             @PathVariable String produtoSlug
     ) {
         var empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         Produto p = produtoService.buscarPorSlugPublico(empresa.getId(), produtoSlug);
         return toDTO(p);
@@ -224,7 +225,7 @@ public class ProdutoController {
             @RequestParam String categoria
     ) {
         var empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         List<Produto> produtos = produtoService.buscarTop10PorCategoria(empresa.getId(), categoria, 1);
 
@@ -242,7 +243,7 @@ public class ProdutoController {
             @RequestParam(defaultValue = "10") int limit
     ) {
         var empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         return produtoService.buscarTop10PorCategoria(empresa.getId(), categoria, limit)
                 .stream()

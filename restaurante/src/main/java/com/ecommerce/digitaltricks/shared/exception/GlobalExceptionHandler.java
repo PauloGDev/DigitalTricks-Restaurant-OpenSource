@@ -28,6 +28,27 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
     public ResponseEntity<?> handleAuthentication(Exception ex) { return buildResponse(HttpStatus.UNAUTHORIZED, "Credenciais inválidas", null); }
 
+    // Erros da própria requisição: não são falhas do servidor e não devem virar 500.
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<?> handleRotaInexistente(Exception ex) { return buildResponse(HttpStatus.NOT_FOUND, "Endereço não encontrado", null); }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<?> handleMetodo(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
+        var resposta = buildResponse(HttpStatus.METHOD_NOT_ALLOWED, "Método não permitido neste endereço", null);
+        var metodos = ex.getSupportedHttpMethods();
+        return metodos == null || metodos.isEmpty() ? resposta
+                : ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).allow(metodos.toArray(org.springframework.http.HttpMethod[]::new)).body(resposta.getBody());
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<?> handleTipoConteudo(Exception ex) { return buildResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Formato de envio não aceito", null); }
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.bind.MissingRequestHeaderException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<?> handleRequisicaoInvalida(Exception ex) { return buildResponse(HttpStatus.BAD_REQUEST, "Requisição inválida", null); }
+
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<?> handleNotFound(NotFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), null);

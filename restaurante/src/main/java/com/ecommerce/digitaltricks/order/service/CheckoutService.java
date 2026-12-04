@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @Service
 public class CheckoutService {
@@ -58,7 +59,7 @@ public class CheckoutService {
 
     public Pedido finalizarCompra(Long carrinhoId, Endereco endereco) {
         Carrinho carrinho = carrinhoRepository.findById(carrinhoId)
-                .orElseThrow(() -> new RuntimeException("Carrinho não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Carrinho não encontrado"));
 
         if (carrinho.getItens() == null || carrinho.getItens().isEmpty()) {
             throw new RuntimeException("Carrinho vazio");
@@ -71,7 +72,7 @@ public class CheckoutService {
 
         ClientePerfil perfil = cliente.getPerfil();
         if (perfil == null) {
-            throw new RuntimeException("Perfil do cliente não encontrado");
+            throw new NotFoundException("Perfil do cliente não encontrado");
         }
 
         List<ItemPedido> itensPedido = carrinho.getItens().stream()

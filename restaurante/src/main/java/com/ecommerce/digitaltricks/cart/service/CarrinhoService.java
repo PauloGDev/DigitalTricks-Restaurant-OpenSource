@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @Service
 /**
@@ -88,7 +89,7 @@ public class CarrinhoService {
     private Empresa buscarEmpresa(Long empresaId) {
         System.out.println("[CARRINHO.SERVICE] buscarEmpresa: id=" + empresaId);
         return empresaRepository.findById(empresaId)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Empresa não encontrada"));
     }
 
     private Carrinho getOrCreateCarrinho(String telefone, Long empresaId) {
@@ -136,7 +137,7 @@ public class CarrinhoService {
         Cliente cliente = carrinho.getCliente();
 
         Produto produto = produtoRepository.findById(produtoId)
-                .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Produto não encontrado"));
 
         if (produto.getEmpresa() == null || !produto.getEmpresa().getId().equals(empresaId)) {
             throw new RuntimeException("Produto não pertence à empresa informada.");
@@ -145,7 +146,7 @@ public class CarrinhoService {
         Variacao variacao = null;
         if (variacaoId != null) {
             variacao = variacaoRepository.findById(variacaoId)
-                    .orElseThrow(() -> new RuntimeException("Variação não encontrada"));
+                    .orElseThrow(() -> new NotFoundException("Variação não encontrada"));
 
             if (variacao.getProduto() == null || !variacao.getProduto().getId().equals(produto.getId())) {
                 throw new RuntimeException("Variação não pertence ao produto informado.");

@@ -23,6 +23,7 @@ import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @RestController
 @RequestMapping("/api/pagamentos")
@@ -53,7 +54,7 @@ public class PagamentoController {
         String telefone = auth.getName();
 
         return clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
     }
 
     /**
@@ -114,7 +115,7 @@ public class PagamentoController {
 
 
         Pedido pedido = pedidoRepository.buscarParaAtualizar(pedidoId)
-                .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
         var bloqueio = validarCobranca(pedido, auth, codigo);
         if (bloqueio != null) return bloqueio;
@@ -203,7 +204,7 @@ public class PagamentoController {
 
 
         Pedido pedido = pedidoRepository.buscarParaAtualizar(pedidoId)
-                .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
         var bloqueio = validarCobranca(pedido, auth, codigo);
         if (bloqueio != null) return bloqueio;

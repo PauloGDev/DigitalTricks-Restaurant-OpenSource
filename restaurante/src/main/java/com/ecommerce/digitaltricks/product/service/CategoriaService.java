@@ -12,6 +12,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @Service
 public class CategoriaService {
@@ -43,7 +44,7 @@ public class CategoriaService {
         validarAcessoEmpresa(empresaId, username);
 
         Empresa empresa = empresaRepository.findById(empresaId)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Empresa não encontrada"));
 
         if (categoria.getNome() == null || categoria.getNome().isBlank()) {
             throw new RuntimeException("Nome da categoria é obrigatório");
@@ -63,7 +64,7 @@ public class CategoriaService {
         validarAcessoEmpresa(empresaId, username);
 
         Categoria existente = categoriaRepository.findByIdAndEmpresaId(id, empresaId)
-                .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Categoria não encontrada"));
 
         String novoNome = categoriaAtualizada.getNome() != null ? categoriaAtualizada.getNome().trim() : null;
         if (novoNome == null || novoNome.isBlank()) {
@@ -84,7 +85,7 @@ public class CategoriaService {
         validarAcessoEmpresa(empresaId, username);
 
         Categoria categoria = categoriaRepository.findByIdAndEmpresaId(id, empresaId)
-                .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Categoria não encontrada"));
 
         List<Produto> produtos = produtoRepository.findByEmpresaIdAndCategorias_Id(empresaId, id);
         for (Produto produto : produtos) {
@@ -97,7 +98,7 @@ public class CategoriaService {
 
     private void validarAcessoEmpresa(Long empresaId, String username) {
         var usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
         usuarioEmpresaRepository.findByUsuarioIdAndEmpresaId(usuario.getId(), empresaId)
                 .orElseThrow(() -> new RuntimeException("Você não tem acesso a esta empresa"));

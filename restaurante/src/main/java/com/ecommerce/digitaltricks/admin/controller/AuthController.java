@@ -177,13 +177,22 @@ public class AuthController {
         String login = request.getUsername();
         String senha = request.getPassword();
 
+        if (login == null || login.isBlank() || senha == null) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas");
+        }
+
         Usuario usuario = usuarioRepository.findByUsername(login)
                 .or(() -> usuarioRepository.findByEmail(login))
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElse(null);
 
+        // Usuário inexistente passa pelo mesmo autenticador: mesma resposta (401) e tempo parecido,
+        // para não revelar quais logins existem.
         authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(usuario.getUsername(), senha)
+                new UsernamePasswordAuthenticationToken(usuario != null ? usuario.getUsername() : login, senha)
         );
+        if (usuario == null) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Credenciais inválidas");
+        }
 
         Long empresaId = usuarioEmpresaRepository
                 .findFirstByUsuarioIdAndAtivoTrueOrderByIdAsc(usuario.getId())

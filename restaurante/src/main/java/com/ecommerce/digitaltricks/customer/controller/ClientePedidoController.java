@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 /**
  * Endpoint legado para pedidos do cliente.
@@ -42,7 +43,7 @@ public class ClientePedidoController {
 
         String telefone = auth.getName();
         return clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
     }
 
     @GetMapping("/me")

@@ -12,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @RestController
 @RequestMapping("/api/public/restaurantes")
@@ -32,7 +33,7 @@ public class RestaurantePublicoController {
     @GetMapping("/{slug}")
     public ResponseEntity<EmpresaDTO> buscarPorSlug(@PathVariable String slug) {
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         EmpresaDTO dto = EmpresaDTO.de(empresa);
 
@@ -63,7 +64,7 @@ public class RestaurantePublicoController {
     @GetMapping("/{slug}/categorias")
     public ResponseEntity<List<CategoriaDTO>> listarCategorias(@PathVariable String slug) {
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         List<CategoriaDTO> categorias = categoriaRepository.findByEmpresaIdOrderByNomeAsc(empresa.getId())
                 .stream()

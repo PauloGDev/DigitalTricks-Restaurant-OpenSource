@@ -9,6 +9,7 @@ import com.ecommerce.digitaltricks.order.service.PedidoFacadeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @RestController
 @RequestMapping("/api/pedidos")
@@ -34,7 +35,7 @@ public class PedidoStatusController {
         }
         String telefone = auth.getName();
         return clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
     }
 
     @GetMapping("/{id}")
@@ -45,7 +46,7 @@ public class PedidoStatusController {
         Cliente cliente = getCliente(auth);
 
         Pedido pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Pedido não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
         if (!pedido.getCliente().getId().equals(cliente.getId())) {
             return ResponseEntity.status(403).build();

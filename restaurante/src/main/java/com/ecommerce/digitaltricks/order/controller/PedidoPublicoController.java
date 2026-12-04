@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @RestController
 @RequestMapping("/api/restaurantes/{slug}/pedidos")
@@ -65,7 +66,7 @@ public class PedidoPublicoController {
         Cliente cliente = clienteLogado ? clienteRepository.findByTelefone(authentication.getName()).orElse(null) : null;
 
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         return ResponseEntity.ok(confirmacao.confirmar(cliente, empresa, pedidoRequest, chaveConfirmacao));
     }
@@ -83,10 +84,10 @@ public class PedidoPublicoController {
         String telefone = authentication.getName();
 
         Cliente cliente = clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
 
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         List<PedidoDTO> pedidos = pedidoRepository.findByClienteIdAndEmpresaIdOrderByDataDesc(
                 cliente.getId(), empresa.getId()
@@ -126,7 +127,7 @@ public class PedidoPublicoController {
         }
 
         Empresa empresa = empresaRepository.findBySlugIgnoreCase(slug)
-                .orElseThrow(() -> new RuntimeException("Restaurante não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Restaurante não encontrado"));
 
         ClienteEmpresa ce = clienteEmpresaRepository
                 .findByClienteIdAndEmpresaId(cliente.getId(), empresa.getId())

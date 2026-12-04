@@ -30,6 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @Service
 public class ProdutoService {
@@ -179,7 +180,7 @@ public class ProdutoService {
         validarAcessoEmpresa(empresaId, username);
 
         Empresa empresa = empresaRepository.findById(empresaId)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Empresa não encontrada"));
 
         Produto produto = new Produto();
         produto.setEmpresa(empresa);
@@ -251,7 +252,7 @@ public class ProdutoService {
         validarAcessoEmpresa(empresaId, username);
 
         Produto produto = produtoRepository.findByIdAndEmpresaId(id, empresaId)
-                .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Produto não encontrado"));
 
         aplicarCamposPromocao(produto, dto);
 
@@ -326,7 +327,7 @@ public class ProdutoService {
         validarAcessoEmpresa(empresaId, username);
 
         Produto produto = produtoRepository.findByIdAndEmpresaId(id, empresaId)
-                .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Produto não encontrado"));
 
         em.lock(produto, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         boolean vendido = em.createQuery("select count(i) from ItemPedido i where i.produto.id=:id", Long.class).setParameter("id", id).getSingleResult() > 0;
@@ -502,7 +503,7 @@ public class ProdutoService {
         if (nomes == null || nomes.isEmpty()) return new ArrayList<>();
 
         Empresa empresa = empresaRepository.findById(empresaId)
-                .orElseThrow(() -> new RuntimeException("Empresa não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Empresa não encontrada"));
 
         return nomes.stream()
                 .filter(Objects::nonNull)
@@ -548,7 +549,7 @@ public class ProdutoService {
 
     private void validarAcessoEmpresa(Long empresaId, String username) {
         Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
         usuarioEmpresaRepository.findByUsuarioIdAndEmpresaId(usuario.getId(), empresaId)
                 .orElseThrow(() -> new RuntimeException("Você não tem acesso a esta empresa"));

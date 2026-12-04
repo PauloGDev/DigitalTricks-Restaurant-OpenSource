@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import com.ecommerce.digitaltricks.shared.exception.NotFoundException;
 
 @RestController
 @RequestMapping("/api/clientes")
@@ -35,7 +36,7 @@ public class ClientePerfilController {
 
         String telefone = authentication.getName();
         Cliente cliente = clienteRepository.findByTelefone(telefone)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
 
         return cliente.getId();
     }
@@ -45,7 +46,7 @@ public class ClientePerfilController {
         Long clienteId = getAuthenticatedClienteId(authentication);
 
         Cliente cliente = clienteRepository.findById(clienteId)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
 
         ClientePerfil perfil = cliente.getPerfil();
 
@@ -72,7 +73,7 @@ public class ClientePerfilController {
         Long clienteId = getAuthenticatedClienteId(authentication);
 
         Cliente cliente = clienteRepository.findById(clienteId)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
 
         ClientePerfil perfil = cliente.getPerfil();
         if (perfil == null) {
